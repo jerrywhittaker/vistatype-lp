@@ -16,6 +16,11 @@ Attribute VB_Exposed = False
 
 ' Lp_Attach_An_Lp_Template_Form
 '
+' Version: 7.0  Date: 11/29/2026 - a NEW book has no font button preselected: the
+'                                transcriber must choose VistaTypeLP Sans or Tahoma, and Okay
+'                                with neither chosen says so (430) and leaves the form open. A
+'                                re-attach still preselects the book's own face, and Tahoma is
+'                                still preselected when VistaTypeLP Sans is not installed
 ' Version: 6.9  Date: 11/24/2026 - the Spacing and Italics Settings button (Alt+T) beside Okay and
 '                                Cancel opens Spacing and Italics Settings (424). Okay and Cancel
 '                                are narrowed to share the left column (177 points each), and the
@@ -252,6 +257,13 @@ Private Sub FontSans_Click()
 End Sub
 
 Private Sub AttachOkay_Click()
+    
+    ' ** A font must be chosen - 11/29/2026 (Jerry) **
+    ' A new book opens with neither font button on, so the transcriber decides.
+    If FontSans.Value = False And FontTahoma.Value = False Then
+        Sh_Say "Choose a font for this document: VistaTypeLP Sans or Tahoma.", "VistaType LP (430)"
+        Exit Sub
+    End If
     
     ' ** Validate Custom Settings **
     
@@ -1023,20 +1035,24 @@ Private Sub UserForm_Initialize()
     '
     ' Only asked of a document that is already large print. On anything else the Normal style is
     ' whatever Word or the original author left behind, and attaching is meant to replace it.
-    ' VistaTypeLP Sans is the default for a NEW book (Jerry, 8/22/2026), but only when it is
+    ' VistaTypeLP Sans can be chosen only when it is
     ' actually on this machine. A font Word cannot find is substituted SILENTLY, and the
     ' substitute has different metrics - so a book that reads 18 point on screen prints at some
     ' other size, which is the exact fault the rescaled face exists to cure. Better to gray the
     ' choice out and say why on the button itself, which needs no extra room on a form that has
     ' none.
+    '
+    ' From 11/29/2026 (Jerry) a NEW book has neither button on: the transcriber must choose, and
+    ' AttachOkay_Click refuses Okay until one is (430). Both are cleared here, not left to the
+    ' designer, so the rule does not depend on what the .frx happens to hold.
     If Sh_Is_Font_Installed(LP_FONT_SANS) Then
         FontSans.Enabled = True
-        FontSans.Value = True
-        Lp_Base_Font_Name = LP_FONT_SANS
+        FontSans.Value = False
+        FontTahoma.Value = False
     Else
+        ' Only one face to offer, so there is nothing to choose.
         FontSans.Enabled = False
         FontTahoma.Value = True
-        Lp_Base_Font_Name = LP_FONT_TAHOMA
         ' Appended, not replaced, so the button keeps whatever wording it was given in the
         ' designer. Word only rebuilds its font list at startup, hence the second half.
         FontSans.Caption = FontSans.Caption & "  --  NOT INSTALLED (or Word needs restarting)"
