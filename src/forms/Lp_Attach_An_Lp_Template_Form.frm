@@ -16,6 +16,8 @@ Attribute VB_Exposed = False
 
 ' Lp_Attach_An_Lp_Template_Form
 '
+' Version: 7.1  Date: 11/29/2026 - both font buttons (FontSans, FontTahoma) are Tahoma 9.75,
+'                                down from 10.2, to match the point size buttons (Jerry)
 ' Version: 7.0  Date: 11/29/2026 - a NEW book has no font button preselected: the
 '                                transcriber must choose VistaTypeLP Sans or Tahoma, and Okay
 '                                with neither chosen says so (430) and leaves the form open. A
