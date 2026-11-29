@@ -38049,12 +38049,15 @@ Sub Sh_Doc_Info()
 '
 ' Shows the settings and path info of the current Document
 '
+' Version: 2.5  Date: 11/28/2026 - one more tab on "Typeface recorded at attach" and "Mirrored
+'                               Margins" (Jerry saw both short in 2.4). The message box's tab stops are
+'                               56 pixels apart, not the 48 TextRenderer gave; with 56, exactly those two
+'                               fell a stop short, so every = now sits on the fourth stop, 224 pixels in.
 ' Version: 2.4  Date: 11/28/2026 - the LP box lines its = signs up with tabs instead of spaces. A
 '                               message box draws in Segoe UI, a proportional typeface, so spaces never
-'                               lined up. Measured on VistaBuild at 9 point: tab stops every 48 pixels and
-'                               the longest label 156, so every = sits on the fourth stop (192) and each
-'                               label carries the tabs that reach it. "Paper/ScreenWidth" gets its space
-'                               back. A wider box follows, since every line now reaches past 192 (Jerry)
+'                               lined up. Label widths measured on VistaBuild at 9 point, the longest
+'                               156 pixels; each label carries the tabs that reach the same stop.
+'                               "Paper/ScreenWidth" gets its space back. A wider box follows (Jerry)
 ' Version: 2.3  Date: 11/28/2026 - the LP box (100) shows line and letter spacing in points after the
 '                               typeface lines, worked out as LP user form Spacing and Italics (424) does (Jerry)
 ' Version: 2.2  Date: 8/27/2026 - the braille branch asks Dx_Ensure_BrailleType instead of reading the
@@ -38233,7 +38236,7 @@ Sub Sh_Doc_Info()
                     & Sh_Word_Config_Line() & vbCr & vbCr _
                     & " Normal Style Font Size" & vbTab & vbTab & "= " + Trim(Lp_Base_Font_Size) & vbCr _
                     & " Typeface (Normal style)" & vbTab & vbTab & "= " + Trim(Lp_Base_Font_Name) & vbCr _
-                    & " Typeface recorded at attach" & vbTab & "= " + IntendedFontName & vbCr _
+                    & " Typeface recorded at attach" & vbTab & vbTab & "= " + IntendedFontName & vbCr _
                     & " Typeface installed here" & vbTab & vbTab & "= " + Sh_Font_Status_Text(Lp_Base_Font_Name, ActiveDocument) & vbCr _
                     & " Line Spacing" & vbTab & vbTab & vbTab & "= " + LineSpacingText & vbCr _
                     & " Letter Spacing" & vbTab & vbTab & vbTab & "= " + LetterSpacingText & vbCr _
@@ -38243,7 +38246,7 @@ Sub Sh_Doc_Info()
                     & " Bottom Margin" & vbTab & vbTab & vbTab & "= " + PBM & vbCr _
                     & " Left Margin" & vbTab & vbTab & vbTab & "= " + PLM & vbCr _
                     & " Right Margin" & vbTab & vbTab & vbTab & "= " + PRM & vbCr _
-                    & " Mirrored Margins" & vbTab & vbTab & "= " + MirrorString & vbCr _
+                    & " Mirrored Margins" & vbTab & vbTab & vbTab & "= " + MirrorString & vbCr _
                     & " Binding (Gutter) Width" & vbTab & vbTab & "= " + PPG & vbCr _
                     & " Orientation" & vbTab & vbTab & vbTab & "= " + Sh_GP_String_1 & vbCr _
                     & " Output Media Type" & vbTab & vbTab & "= " + DM & SectionNote, , "Document Settings (100)"
