@@ -18,6 +18,8 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - Sh  - 11/28/2026 - DOCUMENT SETTINGS (100/101/102), issue #57: under the recorded AutoCorrect
+'           - Sh  - 11/28/2026 - list, a second line gives what Word holds now - entry count and matching list.
 ' Notes:    - Sh  - 11/28/2026 - DOCUMENT SETTINGS (100): the = signs line up on a tab stop (Jerry).
 '           - Sh  - 11/28/2026 - DOCUMENT SETTINGS (100): shows the book's line and letter spacing in
 '           - Sh  - 11/28/2026 - points after the typeface lines, the same figures as Spacing and Italics (424).
@@ -34424,16 +34426,26 @@ End Function  '*** end of Sh_Word_Config_Line ***
 ' as it did before any of this was built. NOTHING ELSE WOULD EVER SAY SO. This line turns that
 ' into one question anyone can ask her. Jerry, 9/19/2026, on review.
 '
-' It reports what is RECORDED rather than what it can see in Word, and that is deliberate: the
-' record is what the next switch acts on, so if the two ever disagreed the record is the one worth
-' knowing. See Sh_AC_Remember, which exists to stop them disagreeing in the first place.
+' It reports what is RECORDED, because the record is what the next switch acts on. From
+' 11/28/2026 it ALSO reports what Word holds right now - the number of entries, and which saved
+' list they match - so the two can be compared on screen (Jerry, issue #57: the record said large
+' print in a braille book, and the question was whether the list or the record was behind).
+' The match is asked of Sh_AC_Identify with NO record to lean on, so a tie says so instead of
+' quietly agreeing with the record. The count needs no file at all: if it changes between an LP
+' book and a braille book, Word's list changed.
 '
-' It survives VBA's End statement, unlike the configuration line above it, because the answer is
+' The record survives VBA's End statement, unlike the configuration line above it, because it is
 ' in a file rather than a module variable.
 '
+' Version: 1.1  Date: 11/28/2026 - adds what Word holds now: entry count and matching list (#57)
 ' Version: 1.0  Date: 9/19/2026
 Public Function Sh_AutoCorrect_Line() As String
     Dim loadedNow As String
+    Dim livePlain As Object
+    Dim liveRich As Object
+    Dim seenNow As String
+    Dim liveCount As Long
+    Dim liveLine As String
 
     On Error Resume Next
     loadedNow = Sh_Setting_Read(VT_STORE_AC, VT_AC_LOADED, "")
@@ -34441,13 +34453,33 @@ Public Function Sh_AutoCorrect_Line() As String
     On Error GoTo 0
 
     Select Case loadedNow
-        Case "LP":  Sh_AutoCorrect_Line = "AutoCorrect list in use: large print"
-        Case "BRL": Sh_AutoCorrect_Line = "AutoCorrect list in use: braille"
-        Case "DEF": Sh_AutoCorrect_Line = "AutoCorrect list in use: ordinary documents"
+        Case "LP":  Sh_AutoCorrect_Line = "AutoCorrect list in use (recorded): large print"
+        Case "BRL": Sh_AutoCorrect_Line = "AutoCorrect list in use (recorded): braille"
+        Case "DEF": Sh_AutoCorrect_Line = "AutoCorrect list in use (recorded): ordinary documents"
         Case Else
             Sh_AutoCorrect_Line = "AutoCorrect list in use: not recorded - VistaType LP is NOT " _
                                 & "keeping a separate list for each kind of document on this computer"
     End Select
+
+    ' What Word holds now. Any failure here only loses this second line, never the first.
+    On Error Resume Next
+    liveCount = AutoCorrect.Entries.Count
+    If Err.Number <> 0 Then
+        liveLine = "AutoCorrect list Word holds now: could not be read"
+    Else
+        If Sh_AC_Snapshot(livePlain, liveRich) Then seenNow = Sh_AC_Identify("", livePlain)
+        Select Case seenNow
+            Case "LP":  liveLine = "matches the large print list"
+            Case "BRL": liveLine = "matches the braille list"
+            Case "DEF": liveLine = "matches the ordinary documents list"
+            Case Else:  liveLine = "cannot be matched to one saved list"
+        End Select
+        liveLine = "AutoCorrect list Word holds now: " & CStr(liveCount) & " entries, " & liveLine
+    End If
+    Err.Clear
+    On Error GoTo 0
+
+    Sh_AutoCorrect_Line = Sh_AutoCorrect_Line & vbCr & liveLine
 End Function  '*** end of Sh_AutoCorrect_Line ***
 
 Public Function Sh_Config_In_Words(ByVal cfgType As String) As String
