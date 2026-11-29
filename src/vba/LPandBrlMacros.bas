@@ -18,7 +18,8 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
-' Notes:    - Sh  - 11/28/2026 - DOCUMENT SETTINGS (100): shows the book's line and letter spacing in
+' Notes:    - Sh  - 11/28/2026 - DOCUMENT SETTINGS (100): the = signs line up on a tab stop (Jerry).
+'           - Sh  - 11/28/2026 - DOCUMENT SETTINGS (100): shows the book's line and letter spacing in
 '           - Sh  - 11/28/2026 - points after the typeface lines, the same figures as Spacing and Italics (424).
 '           - LP  - 11/27/2026 - SECOND-ATTACH CRASH (issue #56): Lp_Set_TOC_and_Print_Page_Num_Tab_Stops no
 '           - LP  - 11/27/2026 - longer calls TabStops.ClearAll, where both crash dumps die. A style already
@@ -38048,6 +38049,12 @@ Sub Sh_Doc_Info()
 '
 ' Shows the settings and path info of the current Document
 '
+' Version: 2.4  Date: 11/28/2026 - the LP box lines its = signs up with tabs instead of spaces. A
+'                               message box draws in Segoe UI, a proportional typeface, so spaces never
+'                               lined up. Measured on VistaBuild at 9 point: tab stops every 48 pixels and
+'                               the longest label 156, so every = sits on the fourth stop (192) and each
+'                               label carries the tabs that reach it. "Paper/ScreenWidth" gets its space
+'                               back. A wider box follows, since every line now reaches past 192 (Jerry)
 ' Version: 2.3  Date: 11/28/2026 - the LP box (100) shows line and letter spacing in points after the
 '                               typeface lines, worked out as LP user form Spacing and Italics (424) does (Jerry)
 ' Version: 2.2  Date: 8/27/2026 - the braille branch asks Dx_Ensure_BrailleType instead of reading the
@@ -38224,22 +38231,22 @@ Sub Sh_Doc_Info()
                           & " pt (" & Lp_Pref_Points_Text(letterShare) & " of type size)"
         MsgBox "Attached Template = " & ActiveDocument.AttachedTemplate & vbCr & vbCr _
                     & Sh_Word_Config_Line() & vbCr & vbCr _
-                    & " Normal Style Font Size      = " + Trim(Lp_Base_Font_Size) & vbCr _
-                    & " Typeface (Normal style)     = " + Trim(Lp_Base_Font_Name) & vbCr _
-                    & " Typeface recorded at attach = " + IntendedFontName & vbCr _
-                    & " Typeface installed here     = " + Sh_Font_Status_Text(Lp_Base_Font_Name, ActiveDocument) & vbCr _
-                    & " Line Spacing                = " + LineSpacingText & vbCr _
-                    & " Letter Spacing              = " + LetterSpacingText & vbCr _
-                    & " Paper/Screen Height         = " + PPH & vbCr _
-                    & " Paper/ScreenWidth           = " + PPW & vbCr _
-                    & " Top Margin                       = " + PTM & vbCr _
-                    & " Bottom Margin                 = " + PBM & vbCr _
-                    & " Left Margin                       = " + PLM & vbCr _
-                    & " Right Margin                     = " + PRM & vbCr _
-                    & " Mirrored Margins              = " + MirrorString & vbCr _
-                    & " Binding (Gutter) Width       = " + PPG & vbCr _
-                    & " Orientation                        = " + Sh_GP_String_1 & vbCr _
-                    & " Output Media Type           = " + DM & SectionNote, , "Document Settings (100)"
+                    & " Normal Style Font Size" & vbTab & vbTab & "= " + Trim(Lp_Base_Font_Size) & vbCr _
+                    & " Typeface (Normal style)" & vbTab & vbTab & "= " + Trim(Lp_Base_Font_Name) & vbCr _
+                    & " Typeface recorded at attach" & vbTab & "= " + IntendedFontName & vbCr _
+                    & " Typeface installed here" & vbTab & vbTab & "= " + Sh_Font_Status_Text(Lp_Base_Font_Name, ActiveDocument) & vbCr _
+                    & " Line Spacing" & vbTab & vbTab & vbTab & "= " + LineSpacingText & vbCr _
+                    & " Letter Spacing" & vbTab & vbTab & vbTab & "= " + LetterSpacingText & vbCr _
+                    & " Paper/Screen Height" & vbTab & vbTab & "= " + PPH & vbCr _
+                    & " Paper/Screen Width" & vbTab & vbTab & "= " + PPW & vbCr _
+                    & " Top Margin" & vbTab & vbTab & vbTab & "= " + PTM & vbCr _
+                    & " Bottom Margin" & vbTab & vbTab & vbTab & "= " + PBM & vbCr _
+                    & " Left Margin" & vbTab & vbTab & vbTab & "= " + PLM & vbCr _
+                    & " Right Margin" & vbTab & vbTab & vbTab & "= " + PRM & vbCr _
+                    & " Mirrored Margins" & vbTab & vbTab & "= " + MirrorString & vbCr _
+                    & " Binding (Gutter) Width" & vbTab & vbTab & "= " + PPG & vbCr _
+                    & " Orientation" & vbTab & vbTab & vbTab & "= " + Sh_GP_String_1 & vbCr _
+                    & " Output Media Type" & vbTab & vbTab & "= " + DM & SectionNote, , "Document Settings (100)"
                     
     ElseIf InStr(UCase(ActiveDocument.AttachedTemplate), "BRAILLE") > 0 Then
 
