@@ -52,6 +52,15 @@ decides where the choice is kept.
 - **Importing a file** (`Lp_Import_Exported_Selection_File`) gives the imported text this
   book's three settings, and converts italics the file had marked another way.
 
+## Seeing a book's spacing
+
+**Document Settings (100)** lists the book's line and letter spacing in points, after the
+typeface lines (from 11/28/2026): for example *Line Spacing = 27 pt (Multiple 1.25)* and
+*Letter Spacing = 2.15 pt (0.12 of type size)* in an 18 point book. The values are read the
+same way as above, and the points are worked out as in dialog 424, so the two always agree.
+The line spacing figure assumes Tahoma's single spacing (1.207 × the type size); for another
+typeface it is close but not exact.
+
 ## The color markers
 
 - A color marker uses its own character styles, **Italics Blue / Green / Orange / Red /

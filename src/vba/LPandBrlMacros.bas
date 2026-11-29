@@ -18,7 +18,9 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
-' Notes:    - LP  - 11/27/2026 - SECOND-ATTACH CRASH (issue #56): Lp_Set_TOC_and_Print_Page_Num_Tab_Stops no
+' Notes:    - Sh  - 11/28/2026 - DOCUMENT SETTINGS (100): shows the book's line and letter spacing in
+'           - Sh  - 11/28/2026 - points after the typeface lines, the same figures as Spacing and Italics (424).
+'           - LP  - 11/27/2026 - SECOND-ATTACH CRASH (issue #56): Lp_Set_TOC_and_Print_Page_Num_Tab_Stops no
 '           - LP  - 11/27/2026 - longer calls TabStops.ClearAll, where both crash dumps die. A style already
 '           - LP  - 11/27/2026 - holding the one right tab is left alone; otherwise its stops go one at a time.
 '           - Sh  - 11/27/2026 - DAISY/NIMAS -> Word (308): the .txt written beside the book is now an
@@ -38046,6 +38048,8 @@ Sub Sh_Doc_Info()
 '
 ' Shows the settings and path info of the current Document
 '
+' Version: 2.3  Date: 11/28/2026 - the LP box (100) shows line and letter spacing in points after the
+'                               typeface lines, worked out as LP user form Spacing and Italics (424) does (Jerry)
 ' Version: 2.2  Date: 8/27/2026 - the braille branch asks Dx_Ensure_BrailleType instead of reading the
 '                               BrailleType variable itself, so this screen and the macros cannot give
 '                               different answers - it named a SWIFT book's translation table and called
@@ -38094,6 +38098,10 @@ Sub Sh_Doc_Info()
     Dim targetSection As Section
     Dim ps As PageSetup
     Dim SectionNote As String
+    Dim lineMultiple As Double
+    Dim letterShare As Double
+    Dim LineSpacingText As String
+    Dim LetterSpacingText As String
 
     AttachedTemplate = ActiveDocument.AttachedTemplate
 
@@ -38206,12 +38214,22 @@ Sub Sh_Doc_Info()
     '*** end Get Gutter Rounded AsString ***
     
     If ActiveDocument.AttachedTemplate = "LargePrintTemplate.dotx" Then
+        ' Line and letter spacing in points, worked out the same way LP user form Spacing and
+        ' Italics (424) does (Lp_Pref_Line_Label / Lp_Pref_Letter_Label), so the two agree
+        lineMultiple = Lp_Pref_Line_Multiple(ActiveDocument)
+        letterShare = Lp_Pref_Letter_Spacing(ActiveDocument)
+        LineSpacingText = Lp_Pref_Points_Text(Int(lineMultiple * LP_TAHOMA_SINGLE * CDbl(Lp_Base_Font_Size) + 0.5)) _
+                        & " pt (Multiple " & Lp_Pref_Points_Text(lineMultiple) & ")"
+        LetterSpacingText = Lp_Pref_Points_Text(Round(letterShare * CDbl(Lp_Base_Font_Size) * 20#, 0) / 20#) _
+                          & " pt (" & Lp_Pref_Points_Text(letterShare) & " of type size)"
         MsgBox "Attached Template = " & ActiveDocument.AttachedTemplate & vbCr & vbCr _
                     & Sh_Word_Config_Line() & vbCr & vbCr _
                     & " Normal Style Font Size      = " + Trim(Lp_Base_Font_Size) & vbCr _
                     & " Typeface (Normal style)     = " + Trim(Lp_Base_Font_Name) & vbCr _
                     & " Typeface recorded at attach = " + IntendedFontName & vbCr _
                     & " Typeface installed here     = " + Sh_Font_Status_Text(Lp_Base_Font_Name, ActiveDocument) & vbCr _
+                    & " Line Spacing                = " + LineSpacingText & vbCr _
+                    & " Letter Spacing              = " + LetterSpacingText & vbCr _
                     & " Paper/Screen Height         = " + PPH & vbCr _
                     & " Paper/ScreenWidth           = " + PPW & vbCr _
                     & " Top Margin                       = " + PTM & vbCr _
@@ -38281,7 +38299,7 @@ Sub Sh_Doc_Info()
             MsgBox "Attached Template = " & ActiveDocument.AttachedTemplate & vbCr & vbCr _
                     & Sh_Word_Config_Line() & vbCr & vbCr _
                     & " Orientation                        = " + Sh_GP_String_1 & vbCr _
-                    & " Paper/Screen Height        = " + PPH & vbCr _
+                    & " Paper/Screen Height         = " + PPH & vbCr _
                     & " Paper/ScreenWidth          = " + PPW & vbCr _
                     & " Top Margin                        = " + PTM & vbCr _
                     & " Bottom Margin                  = " + PBM & vbCr _

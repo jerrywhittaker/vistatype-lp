@@ -75,6 +75,9 @@ behaving oddly, that line is the first thing to look at.
 Below it is a second line, *"AutoCorrect list in use:"*, which says which of the three replacement
 lists is loaded. See *Your AutoCorrect list is your own again* below.
 
+For a large print book, the box also shows the line spacing and letter spacing in points, just
+after the typeface lines. These are the same figures the Spacing and Italics Settings box shows.
+
 ## How typing settings get created
 
 The typing settings are created when VistaType LP is installed.
