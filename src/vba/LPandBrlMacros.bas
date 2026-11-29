@@ -18,8 +18,11 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
-' Notes:    - Sh  - 11/28/2026 - DOCUMENT SETTINGS (100/101/102), issue #57: under the recorded AutoCorrect
-'           - Sh  - 11/28/2026 - list, a second line gives what Word holds now - entry count and matching list.
+' Notes:    - Sh  - 11/28/2026 - AUTOCORRECT GUARD (issue #57): a cut list in Word is not saved over its
+'           - Sh  - 11/28/2026 - file and is put back whole; a saved table far too small is made again, never
+'           - Sh  - 11/28/2026 - put up. Logged once a session.
+'           - Sh  - 11/28/2026 - DOCUMENT SETTINGS (100/101/102): the AutoCorrect line is the recorded one
+'           - Sh  - 11/28/2026 - only again; the diagnostic line used for issue #57 is taken out (Jerry).
 ' Notes:    - Sh  - 11/28/2026 - DOCUMENT SETTINGS (100): the = signs line up on a tab stop (Jerry).
 '           - Sh  - 11/28/2026 - DOCUMENT SETTINGS (100): shows the book's line and letter spacing in
 '           - Sh  - 11/28/2026 - points after the typeface lines, the same figures as Spacing and Italics (424).
@@ -3717,6 +3720,7 @@ Private Const VT_STORE_BOOK As String = "BookApplied"
 ' (Sh_AC_Identify), and Sh_AC_Checked says that has been done and the record is right.
 Private Const VT_STORE_AC As String = "AutoCorrectTables"
 Private Const VT_AC_LOADED As String = "Loaded"
+Private Sh_AC_Guard_Logged As String       ' which guard events have been logged this session (#57)
 Private Sh_AC_Checked As Boolean     ' this session has checked Word's list against the tables
 
 ' The shape of the store, so a file written by an older build is thrown away whole rather than
@@ -34426,26 +34430,20 @@ End Function  '*** end of Sh_Word_Config_Line ***
 ' as it did before any of this was built. NOTHING ELSE WOULD EVER SAY SO. This line turns that
 ' into one question anyone can ask her. Jerry, 9/19/2026, on review.
 '
-' It reports what is RECORDED, because the record is what the next switch acts on. From
-' 11/28/2026 it ALSO reports what Word holds right now - the number of entries, and which saved
-' list they match - so the two can be compared on screen (Jerry, issue #57: the record said large
-' print in a braille book, and the question was whether the list or the record was behind).
-' The match is asked of Sh_AC_Identify with NO record to lean on, so a tie says so instead of
-' quietly agreeing with the record. The count needs no file at all: if it changes between an LP
-' book and a braille book, Word's list changed.
+' It reports what is RECORDED rather than what it can see in Word, and that is deliberate: the
+' record is what the next switch acts on, so if the two ever disagreed the record is the one worth
+' knowing. See Sh_AC_Remember, which exists to stop them disagreeing in the first place.
 '
-' The record survives VBA's End statement, unlike the configuration line above it, because it is
+' It survives VBA's End statement, unlike the configuration line above it, because the answer is
 ' in a file rather than a module variable.
 '
-' Version: 1.1  Date: 11/28/2026 - adds what Word holds now: entry count and matching list (#57)
+' Version: 1.2  Date: 11/28/2026 - back to the recorded line only. 1.1's second line, what Word
+'                               holds now, found issue #57 and was taken out again: it means
+'                               nothing to a transcriber (Jerry)
+' Version: 1.1  Date: 11/28/2026 - added what Word holds now: entry count and matching list (#57)
 ' Version: 1.0  Date: 9/19/2026
 Public Function Sh_AutoCorrect_Line() As String
     Dim loadedNow As String
-    Dim livePlain As Object
-    Dim liveRich As Object
-    Dim seenNow As String
-    Dim liveCount As Long
-    Dim liveLine As String
 
     On Error Resume Next
     loadedNow = Sh_Setting_Read(VT_STORE_AC, VT_AC_LOADED, "")
@@ -34453,33 +34451,13 @@ Public Function Sh_AutoCorrect_Line() As String
     On Error GoTo 0
 
     Select Case loadedNow
-        Case "LP":  Sh_AutoCorrect_Line = "AutoCorrect list in use (recorded): large print"
-        Case "BRL": Sh_AutoCorrect_Line = "AutoCorrect list in use (recorded): braille"
-        Case "DEF": Sh_AutoCorrect_Line = "AutoCorrect list in use (recorded): ordinary documents"
+        Case "LP":  Sh_AutoCorrect_Line = "AutoCorrect list in use: large print"
+        Case "BRL": Sh_AutoCorrect_Line = "AutoCorrect list in use: braille"
+        Case "DEF": Sh_AutoCorrect_Line = "AutoCorrect list in use: ordinary documents"
         Case Else
             Sh_AutoCorrect_Line = "AutoCorrect list in use: not recorded - VistaType LP is NOT " _
                                 & "keeping a separate list for each kind of document on this computer"
     End Select
-
-    ' What Word holds now. Any failure here only loses this second line, never the first.
-    On Error Resume Next
-    liveCount = AutoCorrect.Entries.Count
-    If Err.Number <> 0 Then
-        liveLine = "AutoCorrect list Word holds now: could not be read"
-    Else
-        If Sh_AC_Snapshot(livePlain, liveRich) Then seenNow = Sh_AC_Identify("", livePlain)
-        Select Case seenNow
-            Case "LP":  liveLine = "matches the large print list"
-            Case "BRL": liveLine = "matches the braille list"
-            Case "DEF": liveLine = "matches the ordinary documents list"
-            Case Else:  liveLine = "cannot be matched to one saved list"
-        End Select
-        liveLine = "AutoCorrect list Word holds now: " & CStr(liveCount) & " entries, " & liveLine
-    End If
-    Err.Clear
-    On Error GoTo 0
-
-    Sh_AutoCorrect_Line = Sh_AutoCorrect_Line & vbCr & liveLine
 End Function  '*** end of Sh_AutoCorrect_Line ***
 
 Public Function Sh_Config_In_Words(ByVal cfgType As String) As String
@@ -36211,6 +36189,43 @@ Failed:
 
 End Function  '*** end of Sh_AC_Remember ***
 
+Public Function Sh_AC_Shrinks_Too_Far(ByVal newCount As Long, ByVal oldCount As Long) As Boolean
+'
+' True when going from oldCount entries to newCount would lose more than half of them. That is
+' never an edit - nobody deletes half their AutoCorrect list by hand - so it is a cut list or a
+' damaged file, and the switch must not pass it on (issue #57). A list of under 50 entries is too
+' small to judge and never trips it, so a new machine's first switch is not refused.
+'
+' Version: 1.0  Date: 11/28/2026 - issue #57
+'
+    If oldCount < 50 Then Exit Function
+    Sh_AC_Shrinks_Too_Far = (newCount * 2 < oldCount)
+End Function  '*** end of Sh_AC_Shrinks_Too_Far ***
+
+Private Sub Sh_AC_Log_Declined(ByVal kind As String, ByVal why As String)
+'
+' One line in VistaType-Errors.log saying what the AutoCorrect guard did, and nothing on screen:
+' a message at every document switch would be worse than the fault. ONCE A SESSION FOR EACH KIND
+' ("cut", "damaged", "empty"): the log
+' keeps only VT_ERROR_LOG_MAX entries, and a guard that logged every window click would push out
+' every real error a transcriber might send in.
+'
+' Version: 1.0  Date: 11/28/2026 - issue #57
+'
+    Dim logPath As String
+
+    If InStr(Sh_AC_Guard_Logged, "|" & kind & "|") > 0 Then Exit Sub
+    Sh_AC_Guard_Logged = Sh_AC_Guard_Logged & "|" & kind & "|"
+
+    On Error Resume Next
+    logPath = Sh_Error_Log_File()
+    If logPath <> "" Then
+        Sh_Log_Newest_First logPath, Sh_One_Log_Line(Format$(Now, "yyyy-mm-dd hh:nn:ss") & "  v" _
+            & VT_VERSION & "  Sh_AutoCorrect_Switch  guard: " & why)
+    End If
+    Err.Clear
+End Sub  '*** end of Sh_AC_Log_Declined ***
+
 Sub Sh_AutoCorrect_Switch(ByVal cfgType As String)
 '
 ' Put up the AutoCorrect table belonging to the kind of document now being configured, having
@@ -36255,6 +36270,13 @@ Sub Sh_AutoCorrect_Switch(ByVal cfgType As String)
 '
 ' Author: Jerry Whittaker -  jerry@vistatypelp.org
 '
+' Version: 3.1  Date: 11/28/2026 - THE GUARD (issue #57). A list in Word under half its file's
+'                                 size is not saved over the file, and the switch goes on and puts
+'                                 the whole list back. A table under half the size of the list it
+'                                 would replace is treated as damaged and made again, never put up.
+'                                 A list emptied of plain entries gets the table asked for put
+'                                 back. Each is logged once a session. The build box lost its whole
+'                                 list to an 18-entry braille file on 10/16/2026, with nothing said
 ' Version: 3.0  Date: 9/29/2026 - the first call of each session checks which table Word really
 '                                 holds instead of trusting the record, and writes Word's list
 '                                 into no file when it cannot be told (issue #21)
@@ -36265,7 +36287,11 @@ Sub Sh_AutoCorrect_Switch(ByVal cfgType As String)
     Dim livePlain As Object
     Dim liveRich As Object
     Dim wanted As Object
+    Dim onFile As Object
     Dim loadedNow As String
+    Dim listCut As Boolean
+    Dim haveWanted As Boolean
+    Dim refCount As Long
 
     On Error GoTo Failed
 
@@ -36276,22 +36302,68 @@ Sub Sh_AutoCorrect_Switch(ByVal cfgType As String)
     If Sh_AC_Checked And loadedNow = cfgType Then Exit Sub
 
     ' The one read of Word's list. Rule 1: anything short of a complete one stops here.
-    If Not Sh_AC_Snapshot(livePlain, liveRich) Then Exit Sub
+    If Not Sh_AC_Snapshot(livePlain, liveRich) Then
+        If livePlain Is Nothing Then Exit Sub
+        ' READ WHOLE, AND EMPTY of plain entries: the list has been cut to nothing - the state the
+        ' build box was found in (issue #57). Nothing in Word can be lost, so no file is written;
+        ' the table asked for goes up, if it is a whole one.
+        If Not Sh_AC_Read(cfgType, wanted) Then Exit Sub
+        If wanted.Count < 50 Then Exit Sub
+        Sh_AC_Log_Declined "empty", "Word's list had no plain entries - AutoCorrect-" & cfgType _
+            & ".txt put back (" & CStr(wanted.Count) & " entries)"
+        Sh_AC_Apply wanted, livePlain, liveRich
+        Sh_AC_Checked = Sh_AC_Remember(cfgType, "")
+        Exit Sub
+    End If
 
     ' The first call of a session asks what Word really holds. "" means it cannot be told.
     If Not Sh_AC_Checked Then loadedNow = Sh_AC_Identify(loadedNow, livePlain)
 
-    ' Write down what is standing in Word BEFORE replacing it - into its own table's file only.
+    ' THE GUARD, PART 1 (issue #57): a list in Word under half the size of its own table's file
+    ' has been cut, not edited - nobody deletes half their list by hand. It is NOT saved over
+    ' that file, which would make the cut permanent, and the switch goes on: the table it puts
+    ' up next brings the whole list back.
     If Len(loadedNow) > 0 Then
-        If Not Sh_AC_Write(loadedNow, livePlain) Then Exit Sub
+        If Sh_AC_Read(loadedNow, onFile) Then listCut = Sh_AC_Shrinks_Too_Far(livePlain.Count, onFile.Count)
+    End If
+    If listCut Then
+        Sh_AC_Log_Declined "cut", "Word's list has " & CStr(livePlain.Count) & " entries and AutoCorrect-" _
+            & loadedNow & ".txt has " & CStr(onFile.Count) & " - the file was not written over"
     End If
 
-    ' Seed rather than empty: no file for the table being asked for means the user has never had
-    ' a document of that kind, so it starts as a copy of what is already there - and Word already
-    ' holds exactly that, so there is nothing to apply. Never seeded from a list nobody can name.
-    If Not Sh_AC_Read(cfgType, wanted) Then
+    ' Write down what is standing in Word BEFORE replacing it - into its own table's file only.
+    If Not listCut Then
+        If Len(loadedNow) > 0 Then
+            If Not Sh_AC_Write(loadedNow, livePlain) Then Exit Sub
+        End If
+    End If
+
+    ' THE GUARD, PART 2 (issue #57): a table under half the size of the list it would replace is
+    ' damaged, not chosen - book tables start as a copy of the whole list. Putting it up deletes
+    ' everything not in it, which is how the build box lost 915 entries to an 18-entry braille
+    ' file. So it is treated as missing and made again, below, exactly as a first-time table is.
+    haveWanted = Sh_AC_Read(cfgType, wanted)
+    If haveWanted Then
+        If listCut Then refCount = onFile.Count Else refCount = livePlain.Count
+        If Sh_AC_Shrinks_Too_Far(wanted.Count, refCount) Then
+            Sh_AC_Log_Declined "damaged", "AutoCorrect-" & cfgType & ".txt has " & CStr(wanted.Count) _
+                & " entries against " & CStr(refCount) & " - made again from the whole list"
+            haveWanted = False
+        End If
+    End If
+
+    ' Seed rather than empty: no usable file for the table being asked for means it starts as a
+    ' copy of what is already there - and Word already holds exactly that, so there is nothing
+    ' to apply. Never seeded from a list nobody can name, and never from a cut one: then it is
+    ' seeded from the whole file, and that goes up in Word too.
+    If Not haveWanted Then
         If Len(loadedNow) = 0 Then Exit Sub
-        If Not Sh_AC_Write(cfgType, livePlain) Then Exit Sub
+        If listCut Then
+            If Not Sh_AC_Write(cfgType, onFile) Then Exit Sub
+            Sh_AC_Apply onFile, livePlain, liveRich
+        Else
+            If Not Sh_AC_Write(cfgType, livePlain) Then Exit Sub
+        End If
         Sh_AC_Checked = Sh_AC_Remember(cfgType, loadedNow)
         Exit Sub
     End If

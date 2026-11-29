@@ -1,6 +1,7 @@
 Attribute VB_Name = "TestAutoCorrectTables"
 '@uses Sh_AC_Pick_Table
 '@uses Sh_AC_Differences
+'@uses Sh_AC_Shrinks_Too_Far
 '@uses Sh_AutoCorrect_Switch
 '@uses Sh_AC_Snapshot
 '@uses Sh_AC_Apply
@@ -22,6 +23,8 @@ Attribute VB_Name = "TestAutoCorrectTables"
 ' and the record first and puts every one of them back - and puts Word's list back too, because
 ' the runner quits Word cleanly and Word then stores whatever list the test left in it.
 '
+' Version: 1.1  Date: 11/28/2026 - issue #57: the guard's limits, and the real switch against an
+'                                 18-entry braille file, a cut list and an emptied one
 ' Version: 1.0  Date: 9/29/2026
 '
 Option Explicit
@@ -126,6 +129,20 @@ Public Function TestAutoCorrectTables_Suite() As TestSuite
         .IsEqual Sh_AC_Pick_Table("", T_List(BOOK_LIST), T_Tables(DEF_LIST, BOOK_LIST, Null)), "LP"
     End With
 
+    ' Issue #57, 11/28/2026: on the build box an 18-entry braille file was put up over a
+    ' 915-entry list and took the whole list with it. The guard refuses any change that loses
+    ' more than half - and never judges a list of under 50.
+    With Suite.Test("the guard refuses a list that loses more than half (issue #57)")
+        .IsOk Sh_AC_Shrinks_Too_Far(18, 915), "18 over 915 is the measured fault"
+        .IsOk Sh_AC_Shrinks_Too_Far(0, 915), "an empty list"
+        .IsOk Sh_AC_Shrinks_Too_Far(457, 915), "just under half"
+        .NotOk Sh_AC_Shrinks_Too_Far(458, 915), "just over half is allowed"
+        .NotOk Sh_AC_Shrinks_Too_Far(915, 915), "the same list"
+        .NotOk Sh_AC_Shrinks_Too_Far(940, 915), "a list that grew"
+        .NotOk Sh_AC_Shrinks_Too_Far(0, 49), "under 50 is never judged"
+        .IsOk Sh_AC_Shrinks_Too_Far(0, 50), "50 is"
+    End With
+
     RunTheRealSwitch Suite
 
     Set TestAutoCorrectTables_Suite = Suite
@@ -222,11 +239,51 @@ Private Sub RunTheRealSwitch(ByVal Suite As TestSuite)
         .NotOk T_File_Has("DEF", T_LP_NAME), "AutoCorrect-DEF.txt took the large print entry"
     End With
 
+    ' Issue #57. Everything below needs Word's stock list (about 900 entries) to judge against.
+    With Suite.Test("Word's list is big enough for the guard tests")
+        .IsOk origPlain.Count >= 100, "Word holds only " & CStr(origPlain.Count) & " plain entries"
+    End With
+    If origPlain.Count < 100 Then GoTo Restore
+
+    ' A braille file of 18 entries, as found on the build box. Putting it up would
+    ' delete everything else in Word's list; the guard makes it again from the whole list.
+    Sh_AC_Write "BRL", T_List("1/3=x|1/5=x|1/6=x|1/8=x|2/3=x|2/5=x|3/5=x|3/8=x|4/5=x|5/6=x|5/8=x|7/8=x|1/7=x|1/9=x|1/10=x|0/3=x|1/1=x|9/9=x")
+    Sh_AutoCorrect_Switch "BRL"
+
+    With Suite.Test("an 18-entry braille file does not cut Word's list (issue #57)")
+        .IsOk T_Word_Has(T_LP_NAME), "Word's list lost its entries to the small braille file"
+        .IsOk T_File_Has("BRL", T_LP_NAME), "AutoCorrect-BRL.txt was not made again from the whole list"
+        .IsEqual Sh_Setting_Read("AutoCorrectTables", "Loaded", ""), "BRL"
+    End With
+
+    ' A list cut down in Word: three entries where AutoCorrect-BRL.txt holds the whole list. The
+    ' cut list must not be saved over that file, and the next table must bring the list back.
+    If Sh_AC_Snapshot(nowPlain, nowRich) Then Sh_AC_Apply T_List("1/3=x|1/5=x|1/6=x"), nowPlain, nowRich
+    Sh_AutoCorrect_Switch "LP"
+
+    With Suite.Test("a cut list is not saved, and the next table puts it back (issue #57)")
+        .IsOk T_File_Has("BRL", T_LP_NAME), "the cut list was written over AutoCorrect-BRL.txt"
+        .IsOk T_Word_Has(T_LP_NAME), "the large print list did not go back up"
+        .IsEqual Sh_Setting_Read("AutoCorrectTables", "Loaded", ""), "LP"
+    End With
+
+    ' A list emptied of every plain entry, as the build box was found.
+    If Sh_AC_Snapshot(nowPlain, nowRich) Then Sh_AC_Apply CreateObject("Scripting.Dictionary"), nowPlain, nowRich
+    Sh_AutoCorrect_Switch "DEF"
+
+    With Suite.Test("an emptied list gets the table asked for put back (issue #57)")
+        .IsOk T_Word_Has(T_DEF_NAME), "the ordinary list did not go back up"
+        .IsEqual Sh_Setting_Read("AutoCorrectTables", "Loaded", ""), "DEF"
+    End With
+
 Restore:
     ' --- Everything back as it was, whatever happened above. Reached through Resume on an error,
     '     so the handler is no longer active and On Error Resume Next really does hold here.
     On Error Resume Next
-    If Sh_AC_Snapshot(nowPlain, nowRich) Then Sh_AC_Apply origPlain, nowPlain, nowRich
+    ' Not only after a whole read: a list left EMPTY (Sh_AC_Snapshot False, but the lists set)
+    ' must be filled back too, or Word's clean quit stores the empty list.
+    Sh_AC_Snapshot nowPlain, nowRich
+    If Not nowPlain Is Nothing Then Sh_AC_Apply origPlain, nowPlain, nowRich
     i = 0
     For Each cfg In Array("DEF", "LP", "BRL")
         path = Sh_AC_Table_File(CStr(cfg))
