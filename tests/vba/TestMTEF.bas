@@ -22,6 +22,10 @@ Attribute VB_Name = "TestMTEF"
 ' MathML put in as Word equations. Only the records after the 193-byte preamble are compared -
 ' the preamble is checked once.
 '
+' Version: 1.4  Date: 12/1/2026 - what Big Ideas Math Grade 5 sent to Word equations (Jerry): the
+'                                invisible plus of a mixed number, answer boxes, the script l, the
+'                                compare circle on Malgun Gothic, "_" over a group, ? over >.
+'                                Expected bytes from the book after MathType's Convert Equations
 ' Version: 1.3  Date: 11/5/2026 - what Basic Math sent to Word equations (Jerry): no-break spaces,
 '                                mspace, normal mi text, % and $, infinity and aleph, the Euclid
 '                                fonts, borrowing marks and long division (issue #50). Expected
@@ -275,6 +279,65 @@ Private Sub BasicMathTests2(ByVal Suite As TestSuite)
         .IsEqual Sh_MTEF_Not_Handled(x), "the character U+2135 in mo is not handled"
         x = "<m:math " & MML & "><m:mi mathvariant=""normal"">a&#x2009;b</m:mi></m:math>"
         .IsEqual Sh_MTEF_Not_Handled(x), "the character U+2009 in mi (normal) is not handled"
+    End With
+End Sub
+
+Private Sub BigIdeasTests(ByVal Suite As TestSuite)
+    ' 12/1/2026 (Jerry): what Big Ideas Math Modeling Real Life Grade 5 Volume 2 sent to Word
+    ' equations - 445 of 1,530. Each expected value is MathType's own, from the book after its
+    ' Convert Equations (COLOR records out), except where MathType drew its "replacement" glyph
+    ' (MT Extra "n", U+FFFD) - for the invisible plus and U+20DE - which is a fault, not a target.
+    ' tests/test_mtef_helpers.py runs these same fixtures through tools/compare_mtef.py.
+    Dim x As String
+
+    With Suite.Test("a mixed number's invisible plus U+2064 is written as nothing (Big Ideas)")
+        x = "<m:math " & MML & ">" & "<m:mrow><m:mn>4</m:mn><m:mo>&#x2064;</m:mo><m:mfrac><m:mn>2</m:mn><m:mn>3</m:mn></m:mfrac></m:mrow>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "020088340003000B000001000200883200000100020088330000000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+        x = "<m:math " & MML & ">" & "<m:mrow><m:mn mathvariant=""bold"">6</m:mn><m:mo mathvariant=""bold"">&#x2064;</m:mo><m:mfrac><m:mn mathvariant=""bold"">2</m:mn><m:mn mathvariant=""bold"">3</m:mn></m:mfrac></m:mrow>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "020088360003000B000001000200883200000100020088330000000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+    End With
+    With Suite.Test("answer boxes U+25A1 and U+25AD are on MT Extra, and U+20DE alone is the box")
+        x = "<m:math " & MML & ">" & "<m:mfrac><m:mo>&#x25A1;</m:mo><m:mn>6</m:mn></m:mfrac>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "03000B0000010002048BA12557000100020088360000000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+        x = "<m:math " & MML & ">" & "<m:mfrac><m:mo>&#x25AD;</m:mo><m:mn>8</m:mn></m:mfrac>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "03000B0000010002048BAD2558000100020088380000000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+        x = "<m:math " & MML & ">" & "<m:mfrac><m:mo>&#x20DE;</m:mo><m:mo>&#x20DE;</m:mo></m:mfrac>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "03000B0000010002048BA1255700010002048BA1255700000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+    End With
+    With Suite.Test("the compare circle U+25EF is on Malgun Gothic, with its three records")
+        x = "<m:math " & MML & ">" & "<m:mfrac><m:mn>5</m:mn><m:mn>6</m:mn></m:mfrac><m:mtext>&#x2009;</m:mtext><m:mo>&#x25EF;</m:mo><m:mtext>&#x2009;</m:mtext><m:mn>1</m:mn>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "03000B0000010002008835000001000200883600000002009802EF1357696E416C6C436F646550616765" & _
+            "730011064D616C67756E20476F746869630008050202007FEF2502009802EF02008831000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+    End With
+    With Suite.Test("the script l, as U+2113 or mathvariant script, is MT Extra's l")
+        x = "<m:math " & MML & ">" & "<m:mn>2</m:mn><m:mo>&#x00D7;</m:mo><m:mi>&#x2113;</m:mi>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "0200883200020486D700B402048B13216C0000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+        x = "<m:math " & MML & ">" & "<m:mi mathvariant='script'>l</m:mi><m:mo>&#x00D7;</m:mo><m:mi>w</m:mi>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "02048B13216C020486D700B402008377000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+    End With
+    With Suite.Test("_ over a group is the overbar template 13, and ? over > the limit template 23/32")
+        x = "<m:math " & MML & ">" & "<m:mover accent='true'><m:mrow><m:mi>J</m:mi><m:mo>&#x2062;</m:mo><m:mi>M</m:mi></m:mrow><m:mo stretchy='true'>_</m:mo></m:mover>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "03000D000001000200834A000200834D0000000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+        x = "<m:math " & MML & ">" & "<m:mfrac><m:mo>&#x25A1;</m:mo><m:mn>6</m:mn></m:mfrac><m:mover><m:mo>&#x003E;</m:mo><m:mo>?</m:mo></m:mover><m:mfrac><m:mn>1</m:mn><m:mn>2</m:mn></m:mfrac>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "03000B0000010002048BA1255700010002008836000000030017200001000204863E003E000B01010100" & _
+            "0200823F0000000A03000B000001000200883100000100020088320000000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+    End With
+    With Suite.Test("what Big Ideas still refuses: the bold circled less-than, a script letter other than l")
+        x = "<m:math " & MML & ">" & "<m:mn>1</m:mn><m:mo mathvariant=""bold"">&#x29C0;</m:mo><m:mn>1</m:mn>" & "</m:math>"
+        .IsOk IsEmpty(Sh_MTEF_From_MathML(x))
+        .IsEqual Sh_MTEF_Not_Handled(x), "the character U+29C0 in mo (bold) is not handled"
+        x = "<m:math " & MML & ">" & "<m:mi mathvariant='script'>x</m:mi>" & "</m:math>"
+        .IsEqual Sh_MTEF_Not_Handled(x), "the character U+0078 in mi (script) is not handled"
     End With
 End Sub
 
@@ -631,6 +694,7 @@ Public Function TestMTEF_Suite() As TestSuite
     End With
 
     BasicMathTests Suite
+    BigIdeasTests Suite
 
     ' --- What is refused gives Empty, and says why.
     With Suite.Test("an element not handled gives Empty and is named")

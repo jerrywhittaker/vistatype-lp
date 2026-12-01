@@ -212,11 +212,12 @@ def set_size(st, size):
         st.size = size
 
 
-# Sh_MTEF_Style_Index: bold italic Times New Roman, and the two Euclid fonts, each through a
+# Sh_MTEF_Style_Index: bold italic Times New Roman, the two Euclid fonts and Malgun Gothic (the
+# compare circle U+25EF, encoding WinAllCodePages, style 02 - Big Ideas Math, 12/1/2026), each through a
 # FONT_STYLE_DEF written once at its first use (with, for a Euclid font, its ENCODING_DEF and
 # FONT_DEF). A character names one as typeface -1 for the first written, -2 the second, -3 the
 # third. MEASURED 11/5/2026 through MathType's own MathML import on VistaBuild.
-EUCLID = {'E1': 'Euclid Math One', 'E2': 'Euclid Math Two'}
+EUCLID = {'E1': 'Euclid Math One', 'E2': 'Euclid Math Two', 'MG': 'Malgun Gothic'}
 
 
 def style_index(st, key):
@@ -225,7 +226,7 @@ def style_index(st, key):
             for b in (8, 1, 3):
                 add(st, b)
         else:
-            enc = 'EuclidMath' + key[1]
+            enc = 'WinAllCodePages' if key == 'MG' else 'EuclidMath' + key[1]
             n = sum(1 for k in st.styles if k != 'B')
             add(st, 0x13)
             for ch in enc.encode('ascii'):
@@ -238,7 +239,7 @@ def style_index(st, key):
             add(st, 0)
             add(st, 8)
             add(st, 5 + n)
-            add(st, 0)
+            add(st, 2 if key == 'MG' else 0)
         st.styles.append(key)
     return st.styles.index(key) + 1
 
@@ -250,6 +251,8 @@ def put_char(st, tf, code, f8, size, emb):
         tf = -style_index(st, 'E1')
     elif tf == -12:
         tf = -style_index(st, 'E2')
+    elif tf == -13:
+        tf = -style_index(st, 'MG')
     set_size(st, size)
     add(st, 2)
     add(st, (4 if f8 >= 0 else 0) | (1 if emb else 0))
@@ -431,7 +434,7 @@ def one_char(node):
     tt = u16(collapse(text(node)))
     if len(tt) != 1:
         return None
-    if 0x2061 <= tt[0] <= 0x2063:
+    if 0x2061 <= tt[0] <= 0x2064:
         return None
     return node
 
@@ -586,7 +589,7 @@ def put_accent(st, node, kids, size):
     isacc = collapse(getattr_(node, 'accent')).lower() == 'true'
     emb, sel, var, exp, need = 0, -1, 0, 0, False
     if over:
-        if code in (0xAF, 0x305):
+        if code in (0xAF, 0x305, 0x5F):
             emb, sel = 17, 13
         elif code == 0x5E:
             emb, sel, exp, need = 9, 33, 0x302, True
@@ -615,6 +618,14 @@ def put_accent(st, node, kids, size):
         put_line(st, [kids[0]], 0, 0, size)
         if exp:
             put_char(st, 22, exp, -1, size, 0)
+        add(st, 0)
+    elif over and not isacc and emb == 0 and sel < 0:
+        # a character set over another, not an accent (? over >): the limit template 23/32, the
+        # base, an empty slot below and the character above, as MathType's conversion wrote it
+        put_template(st, 23, 32, size)
+        put_line(st, [kids[0]], 0, 0, size)
+        put_line(st, None, 0, 0, script_size(size))
+        put_line(st, [kids[1]], 0, 0, script_size(size))
         add(st, 0)
     else:
         fail(st, '%s with U+%04X is not handled' % (bname(node), code))
@@ -679,7 +690,7 @@ SYM = {0x2B: 0x2B, 0x3D: 0x3D, 0x3C: 0x3C, 0x3E: 0x3E, 0xB0: 0xB0, 0xB1: 0xB1, 0
        0x2200: 0x22, 0x2203: 0x24, 0x2033: 0xB2, 0x2205: 0xC6, 0x2044: 0xA4,
        0x2135: 0xC0}
 EXTRA = {0x25B3: 0x56, 0x2225: 0x50, 0x226A: 0x3D, 0x226B: 0x3F, 0x22EF: 0x4C, 0x2218: 0x6F,
-         0x2213: 0x6D, 0x2243: 0x3B}
+         0x2213: 0x6D, 0x2243: 0x3B, 0x25A1: 0x57, 0x25AD: 0x58, 0x2113: 0x6C}
 UP = "ABGDEZHQIKLMNXOPR?STUFCYW"
 LO = "abgdezhqiklmnxoprVstufcyw"
 # Sh_MTEF_Euclid_Place: (font, place) - typeface -11 Euclid Math One, -12 Euclid Math Two.
@@ -712,7 +723,7 @@ def put_token(st, node, size, emb):
     if txt == '':
         return
     v = collapse(getattr_(node, 'mathvariant'))
-    if tag == 'mi' and v not in ('', 'normal', 'bold', 'italic', 'bold-italic'):
+    if tag == 'mi' and v not in ('', 'normal', 'bold', 'italic', 'bold-italic', 'script'):
         fail(st, 'mi mathvariant="%s" is not handled' % v)
         return
     cu = u16(txt)
@@ -724,7 +735,10 @@ def put_token(st, node, size, emb):
         L = is_letter(code)
         tf, f8 = -2, -1
         if tag == 'mi':
-            if 0x30 <= code <= 0x39:
+            if v == 'script':
+                if code == 0x6C:
+                    tf, code, f8 = 11, 0x2113, 0x6C
+            elif 0x30 <= code <= 0x39:
                 if v in ('', 'bold-italic', 'normal'):
                     tf = 8
             elif L:
@@ -745,6 +759,8 @@ def put_token(st, node, size, emb):
                 tf = 2
             elif v == 'normal' and ch == '$':
                 tf = 1
+            elif v == '' and code == 0x2113:
+                tf, f8 = 11, 0x6C
             elif v == '' and code in (0x221E, 0x2135):
                 tf, f8 = 6, SYM[code]
             elif v == '' and code in EUCLID_PLACE:
@@ -778,7 +794,7 @@ def put_token(st, node, size, emb):
         elif tag == 'mo':
             if allL:
                 tf = 3
-            elif 0x2061 <= code <= 0x2063:
+            elif 0x2061 <= code <= 0x2064:
                 tf = -3
             elif code in SYM and code != 0x2135:
                 tf, f8 = 6, SYM[code]
@@ -794,6 +810,12 @@ def put_token(st, node, size, emb):
                 tf = 2
             elif code == 0x224D:
                 tf, f8 = EUCLID_PLACE[code]
+            elif code == 0x20DE:
+                # used alone as an answer box; MathType's Convert Equations drew its replacement
+                # glyph for it (and for the invisible plus U+2064) - written as the box on purpose
+                tf, code, f8 = 11, 0x25A1, 0x57
+            elif code == 0x25EF:
+                tf = -13
             elif ch and ch in MOPUNCT:
                 tf = 2
         elif tag == 'mtext':

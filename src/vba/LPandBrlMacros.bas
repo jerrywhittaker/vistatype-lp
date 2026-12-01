@@ -18,7 +18,17 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
-' Notes:    - Sh  - 11/28/2026 - AUTOCORRECT GUARD (issue #57): a cut list in Word is not saved over its
+' Notes:    - Sh  - 12/1/2026 - FEWER WORD EQUATIONS IN THE DAISY/NIMAS CONVERTER, BIG IDEAS MATH
+'           - Sh  - 12/1/2026 - GRADE 5 (Jerry): 445 of its 1,530 equations fell back to Word
+'           - Sh  - 12/1/2026 - equations; the MathType route now takes 443. Sh_MTEF_Walk learned the
+'           - Sh  - 12/1/2026 - invisible plus of a mixed number (U+2064, written as nothing), the
+'           - Sh  - 12/1/2026 - answer boxes U+25A1, U+25AD and U+20DE and the script l (U+2113, and
+'           - Sh  - 12/1/2026 - mi mathvariant="script" l) on MT Extra, the compare circle U+25EF on
+'           - Sh  - 12/1/2026 - Malgun Gothic, "_" over a group as an overbar, and a character set
+'           - Sh  - 12/1/2026 - over another (? over >). Bytes from MathType's own Convert Equations
+'           - Sh  - 12/1/2026 - (tools/compare_mtef.py: all 443 the same, once MathType's
+'           - Sh  - 12/1/2026 - "replacement" glyph for U+2064 and U+20DE is set aside).
+'           - Sh  - 11/28/2026 - AUTOCORRECT GUARD (issue #57): a cut list in Word is not saved over its
 '           - Sh  - 11/28/2026 - file and is put back whole; a saved table far too small is made again, never
 '           - Sh  - 11/28/2026 - put up. Logged once a session.
 '           - Sh  - 11/28/2026 - DOCUMENT SETTINGS (100/101/102): the AutoCorrect line is the recorded one
@@ -42328,6 +42338,7 @@ End Function   '*** end of Sh_MTEF_Not_Handled function ***
 
 Private Function Sh_MTEF_Walk(ByVal mathml As String) As Object
     '
+    ' Version: 1.2  Date: 12/1/2026 - "styles" can also hold "MG", Malgun Gothic (Jerry, Big Ideas)
     ' Version: 1.1  Date: 11/5/2026 - "styled" became "styles": an equation can now carry the
     '                                Euclid fonts as well as bold italic (Jerry, Basic Math)
     ' Version: 1.0  Date: 10/20/2026
@@ -42339,7 +42350,7 @@ Private Function Sh_MTEF_Walk(ByVal mathml As String) As Object
     '              when the size changes, so this is remembered from one record to the next
     '   "styles" - the font style records written so far, in order, each name followed by a space:
     '              "B" bold italic Times New Roman (08 01 03), "E1" and "E2" Euclid Math One and
-    '              Two. MathType writes each once per equation, at its first use (Sh_MTEF_Style_Index)
+    '              Two, "MG" Malgun Gothic. MathType writes each once per equation, at its first use (Sh_MTEF_Style_Index)
     '   "why"    - "" while all is well; the first reason anything was refused
     ' Nothing only when the Dictionary itself cannot be made.
     '   Sh_MTEF_Walk("<m:math xmlns:m=""...MathML""><m:mn>1</m:mn></m:math>")("out")
@@ -42539,6 +42550,7 @@ End Sub   '*** end of Sh_MTEF_Set_Size sub ***
 Private Sub Sh_MTEF_Put_Char(ByVal st As Object, ByVal typeface As Long, ByVal mtCode As Long, _
                              ByVal font8 As Long, ByVal size As Long, ByVal embell As Long)
     '
+    ' Version: 1.2  Date: 12/1/2026 - typeface -13, Malgun Gothic (Jerry, Big Ideas Math)
     ' Version: 1.1  Date: 11/5/2026 - typefaces -11 and -12, the Euclid fonts, and every font style
     '                                record through Sh_MTEF_Style_Index (Jerry, Basic Math)
     ' Version: 1.0  Date: 10/20/2026
@@ -42546,8 +42558,8 @@ Private Sub Sh_MTEF_Put_Char(ByVal st As Object, ByVal typeface As Long, ByVal m
     ' A CHAR record: 02, options, typeface + 128, the MTCode (Unicode, low byte first), the
     ' character's place in its font when font8 is 0 or more (option 04), and an embellishment -
     ' a bar, hat, prime and so on - when embell is not 0 (option 01: 06 00 embell 00 follows).
-    ' Typefaces: -1 bold italic, -11 Euclid Math One, -12 Euclid Math Two (these three through
-    ' their font records, written once, BEFORE any size record - see Sh_MTEF_Style_Index), 1 TEXT,
+    ' Typefaces: -1 bold italic, -11 Euclid Math One, -12 Euclid Math Two, -13 Malgun Gothic (these
+    ' four through their font records, written once, BEFORE any size record - see Sh_MTEF_Style_Index), 1 TEXT,
     ' 2 FUNCTION, 3 VARIABLE, 4 and 5 lower and upper case Greek, 6 SYMBOL, 7 VECTOR (bold),
     ' 8 NUMBER, 11 MT Extra, 22 EXPAND (a bracket of a template), 24 SPACE.
     '   Sh_MTEF_Put_Char st, 6, &H2212, &H2D, 10, 0   ' minus -> 02 04 86 12 22 2D
@@ -42558,6 +42570,7 @@ Private Sub Sh_MTEF_Put_Char(ByVal st As Object, ByVal typeface As Long, ByVal m
         Case -1: tf = -Sh_MTEF_Style_Index(st, "B")
         Case -11: tf = -Sh_MTEF_Style_Index(st, "E1")
         Case -12: tf = -Sh_MTEF_Style_Index(st, "E2")
+        Case -13: tf = -Sh_MTEF_Style_Index(st, "MG")
         Case Else: tf = typeface
     End Select
     Sh_MTEF_Set_Size st, size
@@ -42577,6 +42590,9 @@ End Sub   '*** end of Sh_MTEF_Put_Char sub ***
 
 Private Function Sh_MTEF_Style_Index(ByVal st As Object, ByVal key As String) As Long
     '
+    ' Version: 1.1  Date: 12/1/2026 - "MG", Malgun Gothic, for Big Ideas Math's compare circle
+    '                                U+25EF (Jerry): encoding WinAllCodePages, style 02, as
+    '                                MathType's Convert Equations wrote it on VistaBuild
     ' Version: 1.0  Date: 11/5/2026 - for the Euclid characters of Basic Math (Jerry)
     '
     ' The number a character names its font by - 1 for the first font style record written in this
@@ -42587,6 +42603,8 @@ Private Function Sh_MTEF_Style_Index(ByVal st As Object, ByVal key As String) As
     '        (11, its encoding's number, "Euclid Math One" 00) and its style record (08, the font's
     '        number, 00 plain). The preamble's own encoding is number 5 and its fonts 1 to 4, so the
     '        first Euclid encoding here is 6 and its font 5, the second 7 and 6.
+    '   "MG" Malgun Gothic: the same three records, with the encoding "WinAllCodePages" and the
+    '        style 02 - numbered with the Euclid fonts, in the order written.
     ' MEASURED 11/5/2026 through MathType's own MathML import on VistaBuild: an equation with bold
     ' italic and Euclid Math Two, in either order, and with both Euclid fonts - each record where
     ' its font is first used, and numbered in the order written.
@@ -42600,7 +42618,7 @@ Private Function Sh_MTEF_Style_Index(ByVal st As Object, ByVal key As String) As
             Sh_MTEF_Style_Index = i + 1
             Exit Function
         End If
-        If parts(i) <> "B" Then euclids = euclids + 1
+        If parts(i) <> "B" Then euclids = euclids + 1     ' each of these has its own encoding
     Next i
 
     If key = "B" Then
@@ -42608,13 +42626,17 @@ Private Function Sh_MTEF_Style_Index(ByVal st As Object, ByVal key As String) As
         Sh_MTEF_Add st, 1
         Sh_MTEF_Add st, 3
     Else
-        s = "EuclidMath" & Right$(key, 1)
+        If key = "MG" Then s = "WinAllCodePages" Else s = "EuclidMath" & Right$(key, 1)
         Sh_MTEF_Add st, &H13
         For i = 1 To Len(s)
             Sh_MTEF_Add st, AscW(Mid$(s, i, 1))
         Next i
         Sh_MTEF_Add st, 0
-        If key = "E1" Then s = "Euclid Math One" Else s = "Euclid Math Two"
+        Select Case key
+            Case "E1": s = "Euclid Math One"
+            Case "E2": s = "Euclid Math Two"
+            Case Else: s = "Malgun Gothic"
+        End Select
         Sh_MTEF_Add st, &H11
         Sh_MTEF_Add st, 6 + euclids
         For i = 1 To Len(s)
@@ -42623,7 +42645,7 @@ Private Function Sh_MTEF_Style_Index(ByVal st As Object, ByVal key As String) As
         Sh_MTEF_Add st, 0
         Sh_MTEF_Add st, 8
         Sh_MTEF_Add st, 5 + euclids
-        Sh_MTEF_Add st, 0
+        Sh_MTEF_Add st, IIf(key = "MG", 2, 0)
     End If
     st("styles") = st("styles") & key & " "
     Sh_MTEF_Style_Index = UBound(parts) + 2
@@ -42936,6 +42958,7 @@ End Function   '*** end of Sh_MTEF_Script_Size function ***
 
 Private Function Sh_MTEF_One_Char(ByVal node As Object) As Object
     '
+    ' Version: 1.1  Date: 12/1/2026 - the invisible plus U+2064 is not a character either
     ' Version: 1.0  Date: 10/20/2026
     '
     ' The token element - mi, mn, mo or mtext, inside any number of single-child mrows - that comes
@@ -42964,7 +42987,7 @@ Private Function Sh_MTEF_One_Char(ByVal node As Object) As Object
     End If
     t = Sh_MTEF_Collapse(node.Text)
     If Len(t) <> 1 Then Exit Function
-    If AscW(t) >= &H2061 And AscW(t) <= &H2063 Then Exit Function
+    If AscW(t) >= &H2061 And AscW(t) <= &H2064 Then Exit Function
     Set Sh_MTEF_One_Char = node
 End Function   '*** end of Sh_MTEF_One_Char function ***
 
@@ -43218,19 +43241,24 @@ End Sub   '*** end of Sh_MTEF_Put_Fenced sub ***
 Private Sub Sh_MTEF_Put_Accent(ByVal st As Object, ByVal node As Object, ByVal kids As Collection, _
                                ByVal size As Long)
     '
+    ' Version: 1.1  Date: 12/1/2026 - "_" over a group is an overbar, and a character over another
+    '                                that is not an accent (? over >) the limit template 23/32,
+    '                                as MathType's Convert Equations wrote both in Big Ideas Math
     ' Version: 1.0  Date: 10/20/2026
     '
     ' mover and munder whose second argument is one accent character. On a one-character base it
     ' is an embellishment of that character; on anything bigger, a template - as MathType's
     ' conversion does it:
-    '   over  macron U+00AF, U+0305   bar 17        / overbar template 13
+    '   over  macron U+00AF, U+0305,_ bar 17        / overbar template 13
     '         ^                       hat 9         / hat template 33 (accent="true")
     '         ~, U+02DC               tilde 8       / tilde template 32 (~ only, accent="true")
     '         U+02D9                  dot 2         / refused
     '         U+2192 right arrow      arrow 11      / arrow template 31/2 (accent="true")
     '         U+21C0, U+2194          refused       / arrow template 31/10, 31/3 (accent="true")
     '   under _, U+0332, U+00AF       under bar 29  / underbar template 12 (_ only)
-    ' Anything else - a limit, a label over an arrow, munderover - is refused.
+    ' Any other one character over, with no accent="true": the limit template 23/32 - the base,
+    ' an empty slot below and the character above at script size. Anything else - a label of
+    ' more than one character, a character under, munderover - is refused.
     '   Sh_MTEF_Put_Accent st, <m:mover><m:mi>x</m:mi><m:mo>&#xAF;</m:mo></m:mover>, kids, 10
     '   ' -> 02 01 7F 78 00 06 00 11 00   (x with a bar)
 
@@ -43254,7 +43282,7 @@ Private Sub Sh_MTEF_Put_Accent(ByVal st As Object, ByVal node As Object, ByVal k
 
     If over Then
         Select Case code
-            Case &HAF, &H305: emb = 17: sel = 13
+            Case &HAF, &H305, &H5F: emb = 17: sel = 13
             Case &H5E: emb = 9: sel = 33: expand = &H302: needAccent = True
             Case &H7E: emb = 8: sel = 32: expand = &H303: needAccent = True
             Case &H2DC: emb = 8
@@ -43277,6 +43305,12 @@ Private Sub Sh_MTEF_Put_Accent(ByVal st As Object, ByVal node As Object, ByVal k
         Sh_MTEF_Put_Template st, sel, variation, size
         Sh_MTEF_Put_Line st, Sh_MTEF_One(kids(1)), 1, 1, size
         If expand <> 0 Then Sh_MTEF_Put_Char st, 22, expand, -1, size, 0
+        Sh_MTEF_Add st, 0
+    ElseIf over And Not isAccent And emb = 0 And sel < 0 Then
+        Sh_MTEF_Put_Template st, 23, 32, size
+        Sh_MTEF_Put_Line st, Sh_MTEF_One(kids(1)), 1, 1, size
+        Sh_MTEF_Put_Line st, Nothing, 1, 1, Sh_MTEF_Script_Size(size)
+        Sh_MTEF_Put_Line st, Sh_MTEF_One(kids(2)), 1, 1, Sh_MTEF_Script_Size(size)
         Sh_MTEF_Add st, 0
     Else
         Sh_MTEF_Fail st, node.baseName & " with U+" & Right$("000" & Hex$(code), 4) & " is not handled"
@@ -43430,6 +43464,8 @@ End Function   '*** end of Sh_MTEF_Symbol_Place function ***
 
 Private Function Sh_MTEF_Extra_Place(ByVal code As Long) As Long
     '
+    ' Version: 1.1  Date: 12/1/2026 - the answer boxes U+25A1 and U+25AD and the script l U+2113,
+    '                                as MathType's Convert Equations wrote them in Big Ideas Math
     ' Version: 1.0  Date: 10/20/2026
     '
     ' An operator's place in MathType's MT Extra font (typeface 11), as its conversion writes it;
@@ -43445,6 +43481,9 @@ Private Function Sh_MTEF_Extra_Place(ByVal code As Long) As Long
         Case &H2218: Sh_MTEF_Extra_Place = &H6F        ' ring operator
         Case &H2213: Sh_MTEF_Extra_Place = &H6D        ' minus or plus
         Case &H2243: Sh_MTEF_Extra_Place = &H3B        ' asymptotically equal
+        Case &H25A1: Sh_MTEF_Extra_Place = &H57        ' white square (an answer box)
+        Case &H25AD: Sh_MTEF_Extra_Place = &H58        ' white rectangle (a wide answer box)
+        Case &H2113: Sh_MTEF_Extra_Place = &H6C        ' script l
         Case Else: Sh_MTEF_Extra_Place = -1
     End Select
 End Function   '*** end of Sh_MTEF_Extra_Place function ***
@@ -43499,6 +43538,14 @@ End Function   '*** end of Sh_MTEF_Greek_Place function ***
 Private Sub Sh_MTEF_Put_Token(ByVal st As Object, ByVal node As Object, ByVal size As Long, _
                               ByVal embell As Long)
     '
+    ' Version: 1.3  Date: 12/1/2026 - what Big Ideas Math sent to Word equations (Jerry): in mi
+    '                                the script l (U+2113, or mathvariant="script" l) on MT Extra;
+    '                                in mo the invisible plus U+2064 of a mixed number (nothing),
+    '                                the answer boxes U+25A1 and U+25AD on MT Extra, U+20DE (the
+    '                                combining square, used alone as a box) as U+25A1, and the
+    '                                compare circle U+25EF on Malgun Gothic. Where MathType's own
+    '                                conversion draws its "replacement" glyph - for U+2064 and
+    '                                U+20DE - this differs from it on purpose
     ' Version: 1.2  Date: 11/5/2026 - what Basic Math sent to Word equations (Jerry): in mi the
     '                                no-break space, a normal mi's digits, punctuation, = + and
     '                                dashes and spaces, % and $, infinity and aleph, and the
@@ -43522,7 +43569,8 @@ Private Sub Sh_MTEF_Put_Token(ByVal st As Object, ByVal node As Object, ByVal si
     '          Section D uses as a blank, VARIABLE - all four in the target are, inside tables
     '          and out, so that is MathType's handling of the character. With no mathvariant:
     '          % and $ FUNCTION, infinity and aleph on the Symbol font, N Z Q R C on Euclid Math
-    '          Two (Sh_MTEF_Euclid_Place). Normal: $ TEXT, , . : ; ? ! & { } FUNCTION, = + SYMBOL,
+    '          Two (Sh_MTEF_Euclid_Place), the script l on MT Extra. Script: only "l", the script l.
+    '          Normal: $ TEXT, , . : ; ? ! & { } FUNCTION, = + SYMBOL,
     '          hyphen and en dash the minus, em and hair spaces EF05 and EF0A.
     '          (A no-break space or a letter directly in a cell of a one-column table MathType's
     '          conversion makes FUNCTION or VARIABLE; here it stays as the book has it, as above.)
@@ -43532,7 +43580,8 @@ Private Sub Sh_MTEF_Put_Token(ByVal st As Object, ByVal node As Object, ByVal si
     '          Sh_MTEF_Extra_Place; aleph is taken in mi only); hyphen and dashes as the minus;
     '          prime as "'" and U+2217 as "*" in FUNCTION; the no-break space, U+2019 and the rest
     '          of the listed punctuation FUNCTION; "asymptotic to" on Euclid Math One; letters only
-    '          ("lim", "mod") VARIABLE; the invisible U+2061 to U+2063 nothing
+    '          ("lim", "mod") VARIABLE; the invisible U+2061 to U+2064 nothing; U+20DE as the box
+    '          U+25A1; the large circle U+25EF on Malgun Gothic
     '   mtext  TEXT: printable ASCII, U+00A1 to U+00FF, Greek letters, quotes, ellipsis, bullet,
     '          dashes, euro; a space or no-break space U+00A0; minus "-"; thin, em and hair spaces
     '          as MathType's own spaces EF02, EF05 and EF0A
@@ -43557,7 +43606,7 @@ Private Sub Sh_MTEF_Put_Token(ByVal st As Object, ByVal node As Object, ByVal si
     v = Sh_MTEF_Collapse(node.getAttribute("mathvariant") & "")
     If tag = "mi" Then
         Select Case v
-            Case "", "normal", "bold", "italic", "bold-italic"
+            Case "", "normal", "bold", "italic", "bold-italic", "script"
             Case Else
                 Sh_MTEF_Fail st, "mi mathvariant=""" & v & """ is not handled"
                 Exit Sub
@@ -43582,7 +43631,9 @@ Private Sub Sh_MTEF_Put_Token(ByVal st As Object, ByVal node As Object, ByVal si
         f8 = -1
         Select Case tag
             Case "mi"
-                If code >= &H30 And code <= &H39 Then
+                If v = "script" Then
+                    If code = &H6C Then tf = 11: code = &H2113: f8 = &H6C
+                ElseIf code >= &H30 And code <= &H39 Then
                     If v = "" Or v = "bold-italic" Or v = "normal" Then tf = 8
                 ElseIf isLetter Then
                     Select Case v
@@ -43608,6 +43659,8 @@ Private Sub Sh_MTEF_Put_Token(ByVal st As Object, ByVal node As Object, ByVal si
                     tf = 2
                 ElseIf v = "normal" And ch = "$" Then
                     tf = 1
+                ElseIf v = "" And code = &H2113 Then
+                    tf = 11: f8 = &H6C
                 ElseIf v = "" And (code = &H221E Or code = &H2135) Then
                     tf = 6: f8 = Sh_MTEF_Symbol_Place(code)
                 ElseIf v = "" And Sh_MTEF_Euclid_Place(code) >= 0 Then
@@ -43647,7 +43700,7 @@ Private Sub Sh_MTEF_Put_Token(ByVal st As Object, ByVal node As Object, ByVal si
             Case "mo"
                 If allLetters Then
                     tf = 3
-                ElseIf code >= &H2061 And code <= &H2063 Then
+                ElseIf code >= &H2061 And code <= &H2064 Then
                     tf = -3
                 ElseIf Sh_MTEF_Symbol_Place(code) >= 0 And code <> &H2135 Then
                     tf = 6: f8 = Sh_MTEF_Symbol_Place(code)
@@ -43663,6 +43716,10 @@ Private Sub Sh_MTEF_Put_Token(ByVal st As Object, ByVal node As Object, ByVal si
                     tf = 2
                 ElseIf code = &H224D Then
                     tf = -11: f8 = Sh_MTEF_Euclid_Place(code) And &HFF&
+                ElseIf code = &H20DE Then
+                    tf = 11: code = &H25A1: f8 = &H57
+                ElseIf code = &H25EF Then
+                    tf = -13
                 ElseIf InStr(1, ".,()[]{}|_/:~!%'*#&$@;?""\" & ChrW(&HB7) & ChrW(&H2022), ch, vbBinaryCompare) > 0 Then
                     tf = 2
                 End If

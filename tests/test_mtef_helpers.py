@@ -245,3 +245,92 @@ def test_the_comparison_tool_is_read_only(repo_root):
     text = (repo_root / "tools" / "compare_mtef.py").read_text(encoding="utf-8")
     assert not re.search(r"open\([^)]*['\"][wa]b?['\"]", text)
     assert ".write(" not in text and ".save(" not in text
+
+
+# --- 12/1/2026: what Big Ideas Math Grade 5 sent to Word equations -------------------------------
+# 445 of its 1,530 equations fell back to Word equations (Jerry). The walker now takes 443: the
+# invisible plus of a mixed number, answer boxes, the script l, the compare circle on Malgun Gothic,
+# "_" over a group and ? over >. tools/compare_mtef.py measured all 443 against MathType's own
+# Convert Equations: byte for byte the same once MathType's "replacement" glyph (MT Extra "n",
+# which it drew for U+2064 and U+20DE) is set aside.
+
+def _tool(repo_root):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("compare_mtef", repo_root / "tools" / "compare_mtef.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _vba_value(expr):
+    """A VBA string expression of quoted parts, MML and &, as its text."""
+    out, mml = [], 'xmlns:m="http://www.w3.org/1998/Math/MathML"'
+    for part in re.findall(r'"(?:[^"]|"")*"|\bMML\b', expr):
+        out.append(mml if part == "MML" else part[1:-1].replace('""', '"'))
+    return "".join(out)
+
+
+def _big_ideas_cases(repo_root):
+    """(MathML, expected) pairs from BigIdeasTests in tests/vba/TestMTEF.bas, in order: expected
+    is the Body hex, or the reason Sh_MTEF_Not_Handled gives."""
+    text = (repo_root / "tests" / "vba" / "TestMTEF.bas").read_bytes().decode("latin-1")
+    text = text[text.index("Private Sub BigIdeasTests("):]
+    text = text[:text.index("End Sub")]
+    text = re.sub(r" _\r?\n\s*", " ", text)
+    cases, x = [], None
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("x = "):
+            x = _vba_value(line[4:])
+        elif line.startswith(".IsEqual Body(Sh_MTEF_From_MathML(x)),"):
+            cases.append((x, ("body", _vba_value(line.split("),", 1)[1]))))
+        elif line.startswith(".IsEqual Sh_MTEF_Not_Handled(x),"):
+            cases.append((x, ("why", _vba_value(line.split("),", 1)[1]))))
+    return cases
+
+
+def test_big_ideas_fixtures_agree_with_the_tool(repo_root):
+    """The VBA tests' expected bytes and reasons, run through the Python copy of the walker."""
+    tool = _tool(repo_root)
+    cases = _big_ideas_cases(repo_root)
+    assert len(cases) >= 20
+    for mathml, (kind, want) in cases:
+        st = tool.walk(mathml)
+        if kind == "why":
+            assert st.why == want, mathml
+        else:
+            assert (bytes(st.out) + b"\0\0").hex().upper() == want, mathml
+
+
+def test_mt_extra_places_match_the_tool(repo_root):
+    vba = {}
+    for line in _procs(repo_root)["Sh_MTEF_Extra_Place"]:
+        m = re.match(r"\s*Case &H([0-9A-F]+): Sh_MTEF_Extra_Place = &H([0-9A-F]+)", line)
+        if m:
+            vba[int(m.group(1), 16)] = int(m.group(2), 16)
+    assert vba == _tool_table(repo_root, "EXTRA")
+    assert vba[0x25A1] == 0x57 and vba[0x25AD] == 0x58 and vba[0x2113] == 0x6C
+
+
+def test_invisible_plus_is_written_as_nothing(repo_root):
+    """U+2064 joins U+2061 to U+2063: no character, and no embellishment base either."""
+    assert "code >= &H2061 And code <= &H2064 Then" in _code(repo_root, "Sh_MTEF_Put_Token")
+    assert "AscW(t) >= &H2061 And AscW(t) <= &H2064 Then" in _code(repo_root, "Sh_MTEF_One_Char")
+
+
+def test_malgun_gothic_is_a_numbered_font_style(repo_root):
+    """The compare circle U+25EF: WinAllCodePages, Malgun Gothic, style 02 - MathType's own."""
+    code = _code(repo_root, "Sh_MTEF_Style_Index")
+    assert '"WinAllCodePages"' in code and '"Malgun Gothic"' in code
+    assert 'IIf(key = "MG", 2, 0)' in code
+    assert 'Sh_MTEF_Style_Index(st, "MG")' in _code(repo_root, "Sh_MTEF_Put_Char")
+    token = _code(repo_root, "Sh_MTEF_Put_Token")
+    assert "ElseIf code = &H25EF Then" in token and "tf = -13" in token
+
+
+def test_a_character_over_another_is_the_limit_template(repo_root):
+    code = _code(repo_root, "Sh_MTEF_Put_Accent")
+    assert "Case &HAF, &H305, &H5F: emb = 17: sel = 13" in code
+    block = code[code.index("ElseIf over And Not isAccent And emb = 0 And sel < 0 Then"):]
+    assert "Sh_MTEF_Put_Template st, 23, 32, size" in block
+    assert "Sh_MTEF_Put_Line st, Nothing, 1, 1, Sh_MTEF_Script_Size(size)" in block
