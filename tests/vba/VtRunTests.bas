@@ -134,6 +134,10 @@ Public Sub VtRunAllTests()
     Set Suite = TestPgTags_Suite()
     Reporter.ListenTo Suite
 
+    Reporter.Trace "building NIMAS or DAISY from the book's folder"
+    Set Suite = TestBookType_Suite()
+    Reporter.ListenTo Suite
+
     Reporter.Finish
     Exit Sub
 

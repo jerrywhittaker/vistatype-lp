@@ -18,7 +18,12 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
-' Notes:    - Sh  - 12/1/2026 - FEWER WORD EQUATIONS IN THE DAISY/NIMAS CONVERTER, BIG IDEAS MATH
+' Notes:    - DN  - 12/1/2026 - NIMAS OR DAISY IS WORKED OUT, NOT ASKED (Jerry): Convert DAISY/NIMAS to
+'           - DN  - 12/1/2026 - Word reads the type from the book's .opf (dc:Format), else a .ncx or
+'           - DN  - 12/1/2026 - .smil (DAISY) or a .pdf (NIMAS), in Sh_Detect_Book_Type; box 327 asks
+'           - DN  - 12/1/2026 - only when the folder does not say. The bar, the $pg pattern, 295 and
+'           - DN  - 12/1/2026 - 401 all use that one answer.
+'           - Sh  - 12/1/2026 - FEWER WORD EQUATIONS IN THE DAISY/NIMAS CONVERTER, BIG IDEAS MATH
 '           - Sh  - 12/1/2026 - GRADE 5 (Jerry): 445 of its 1,530 equations fell back to Word
 '           - Sh  - 12/1/2026 - equations; the MathType route now takes 443. Sh_MTEF_Walk learned the
 '           - Sh  - 12/1/2026 - invisible plus of a mixed number (U+2064, written as nothing), the
@@ -40081,6 +40086,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
 '
 ' Automatically converts an .xml (NIMAS or DAISY) file into a Word Document with reference pages tagged with $pg
 '
+' Version: 3.8  Date: 12/1/2026 - NIMAS OR DAISY IS WORKED OUT, NOT ASKED (Jerry): after the folder is chosen, Sh_Detect_Book_Type reads the type from the book's .opf (dc:Format "NIMAS" or "Z39.86"), or failing that from a .ncx or .smil (DAISY) or a .pdf (NIMAS). Convert DAISY or NIMAS .xml to Word (327) is shown only when the folder does not say. The type is kept in bookType, and the bar, the $pg pattern in Step 6, 295 and 401 all name or use that one answer
 ' Version: 3.7  Date: 11/27/2026 - THE .txt BESIDE THE BOOK IS NOW AN .htm STARTING AT <dtbook (Jerry): written before VistaType LP's own <html><head>...<body> wrapper goes on, so nothing comes before <dtbook and it ends at </dtbook>. Word can open it by hand and gives the same book as the conversion, without the red on the $pg tags. Message 308 and the bar's line 3 say .htm. The .html and the import file are unchanged
 ' Version: 3.6  Date: 11/12/2026 - Equations (398) no longer grays out "Pictures of the equations" for braille; a braille book can take the EQ pictures as large print can (Jerry)
 ' Version: 3.5  Date: 11/1/2026 - NO MESSAGE 293 WITH NO DOCUMENT OPEN (Jerry): the conversion opens a book from a folder, so it no longer needs one open and no longer stops with "Cannot continue... no document is open." With none open it adds a blank document first, as Word shows at startup, because the window setup in Step 1 and the progress bar (373) both need a document to stand on
@@ -40135,6 +40141,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
     Dim start As Single
     Dim fileContent As String
     Dim importPath As String
+    Dim bookType As String
 
     Dim origState As Long, origTop As Long, origLeft As Long
     Dim su_Prev As Boolean, pag_Prev As Boolean, spell_Prev As Boolean, gram_Prev As Boolean
@@ -40173,12 +40180,21 @@ Sub Sh_Convert_XML_File_To_Word_Document()
         Exit Sub
     End If
 
-    ' --- Step 4: User Input ---
-    Sh_GP_String_1 = ""
-    DN_XML_Type_Form.Show
-    If UCase(Sh_GP_String_1) <> "DAISY" And UCase(Sh_GP_String_1) <> "NIMAS" Then
-        MsgBox "No valid format selected. The process will now end.", vbExclamation, "Process Aborted (310)"
-        Exit Sub
+    ' --- Step 4: NIMAS or DAISY? ---
+    ' VistaType LP works it out from the folder (Jerry, 12/1/2026; Sh_Detect_Book_Type). Until
+    ' then box 327 asked every time, and a wrong answer gave Step 6 the wrong $pg pattern and put
+    ' the wrong type on the bar and in 295 and 401. 327 is asked now only when the folder does
+    ' not say. The answer is kept in bookType, not in the shared Sh_GP_String_1, which other
+    ' macros use for their own work.
+    bookType = Sh_Detect_Book_Type(folderPath)
+    If bookType = "" Then
+        Sh_GP_String_1 = ""
+        DN_XML_Type_Form.Show
+        bookType = UCase(Sh_GP_String_1)
+        If bookType <> "DAISY" And bookType <> "NIMAS" Then
+            MsgBox "No valid format selected. The process will now end.", vbExclamation, "Process Aborted (310)"
+            Exit Sub
+        End If
     End If
 
     ' --- Step 4b: large print or braille? ---
@@ -40245,7 +40261,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
     ' Show along with the temp-document code it was sitting in, so the box did not appear until
     ' the repaginate stage and the user watched a still screen until then (8/3/2026).
     Sh_Progress_Open "Converting the book"
-    Sh_Progress_Say 1, "Preparing the " & Sh_GP_String_1 & " file."
+    Sh_Progress_Say 1, "Preparing the " & bookType & " file."
     DoEvents
 
     ' --- Step 6: Tagging Logic ---
@@ -40275,7 +40291,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
     Set reTag = CreateObject("VBScript.RegExp")
     reTag.Global = True
 
-    If UCase(Sh_GP_String_1) = "DAISY" Then
+    If bookType = "DAISY" Then
         reTag.Pattern = ">([0-9A-z]{1,})</pagenum>"
         fileContent = reTag.Replace(fileContent, "<p>$pg$1<p></p></pagenum><p></p>")
     Else
@@ -40663,7 +40679,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
         ' must know the book is saved BEFORE MathType formats the equations, how long that can
         ' take, and what to do if Word stops during it. In place of 295, not after it, so there
         ' is one box to close before the Save As, not two.
-        Sh_Say "Here is the " & Sh_GP_String_1 & " file in Word format." & vbCr & vbCr & _
+        Sh_Say "Here is the " & bookType & " file in Word format." & vbCr & vbCr & _
                "All reference page numbers have been tagged with $pg tags ready for validation." & vbCr & vbCr & _
                "The document has been stabilized and will now be saved as a Word document with a .docx " & _
                "file type. MathType formats the equations after the save, not before it." & vbCr & vbCr & _
@@ -40673,7 +40689,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
                "open the saved book, then click Format Equations on the MathType tab.", _
                "VistaType LP (401)"
     Else
-        MsgBox "Here is the " & Sh_GP_String_1 & " file in Word format." & _
+        MsgBox "Here is the " & bookType & " file in Word format." & _
         vbCrLf & vbCrLf & "All reference page numbers have been tagged with $pg tags ready for validation." & _
         vbCrLf & vbCrLf & "The document has been stabilized and will now be saved as a Word document with a .docx file type.", vbInformation, "VistaType LP (295)"
     End If
@@ -44958,6 +44974,96 @@ Function Sh_Tag_Prodnotes_As_Prodnote_Style(ByVal src As String) As String
     ReDim Preserve parts(0 To n)
     Sh_Tag_Prodnotes_As_Prodnote_Style = Join(parts, "")
 End Function   '*** end of Sh_Tag_Prodnotes_As_Prodnote_Style function ***
+
+Function Sh_Detect_Book_Type(ByVal folderPath As String) As String
+'
+' Whether the book in a folder is NIMAS or DAISY, for Sh_Convert_XML_File_To_Word_Document, so the
+' transcriber is no longer asked (Jerry, 12/1/2026). "NIMAS", "DAISY", or "" when the folder does
+' not say - and then the converter asks with Convert DAISY or NIMAS .xml to Word (327). Never a
+' guess.
+'
+' The rule, measured 12/1/2026 on nine book folders on the build box (five NIMAS, four DAISY),
+' every one right:
+'   1. The .opf's <dc:Format> (Sh_Book_Type_From_Opf): "NIMAS 1.1" is NIMAS,
+'      "ANSI/NISO Z39.86-2005" is DAISY.
+'   2. No .opf, or one that does not say: a .ncx or any .smil file is DAISY; failing that, a .pdf
+'      is NIMAS.
+'   3. Otherwise "".
+'
+' The .opf names are gathered BEFORE any is read, because Dir keeps one search at a time. Never
+' raises: a folder or .opf that cannot be read counts as one that does not say.
+'   Sh_Detect_Book_Type("C:\Books\Big Ideas Gr 5 Vol 2\")  ->  "NIMAS"
+'
+' Version: 1.0  Date: 12/1/2026
+'
+    Dim folder As String, f As String, answer As String
+    Dim opfs As New Collection, item As Variant
+    Dim stm As Object
+
+    On Error GoTo Done
+    folder = folderPath
+    If folder = "" Then GoTo Done
+    If Right$(folder, 1) <> "\" Then folder = folder & "\"
+
+    f = Dir(folder & "*.opf", vbNormal)
+    Do While f <> ""
+        opfs.Add folder & f
+        f = Dir()
+    Loop
+
+    For Each item In opfs
+        ' One .opf that cannot be read is passed over, not the end of the look: the .ncx, .smil
+        ' and .pdf below still get their say.
+        On Error Resume Next
+        Set stm = CreateObject("ADODB.Stream")
+        stm.Charset = "utf-8"
+        stm.Open
+        stm.LoadFromFile CStr(item)
+        answer = Sh_Book_Type_From_Opf(stm.ReadText)
+        stm.Close
+        Set stm = Nothing
+        Err.Clear
+        On Error GoTo Done
+        If answer <> "" Then GoTo Done
+    Next item
+
+    If Dir(folder & "*.ncx", vbNormal) <> "" Or Dir(folder & "*.smil", vbNormal) <> "" Then
+        answer = "DAISY"
+    ElseIf Dir(folder & "*.pdf", vbNormal) <> "" Then
+        answer = "NIMAS"
+    End If
+
+Done:
+    Sh_Detect_Book_Type = answer
+End Function   '*** end of Sh_Detect_Book_Type function ***
+
+Function Sh_Book_Type_From_Opf(ByVal opfText As String) As String
+'
+' What a book's .opf says it is, from its <dc:Format>, for Sh_Detect_Book_Type. "NIMAS" when the
+' format names NIMAS, "DAISY" when it names Z39.86 (the DAISY standard), "" when there is no
+' <dc:Format> or it names neither. Any case, white space and attributes allowed.
+'   Sh_Book_Type_From_Opf("<dc:Format>NIMAS 1.1</dc:Format>")              ->  "NIMAS"
+'   Sh_Book_Type_From_Opf("<dc:Format>ANSI/NISO Z39.86-2005</dc:Format>")  ->  "DAISY"
+'
+' Version: 1.0  Date: 12/1/2026
+'
+    Dim re As Object, m As Object, v As String
+
+    Set re = CreateObject("VBScript.RegExp")
+    re.Global = True
+    re.IgnoreCase = True
+    re.Pattern = "<dc:format\b[^>]*>([^<]*)</dc:format\s*>"
+    For Each m In re.Execute(opfText)
+        v = m.SubMatches(0)
+        If InStr(1, v, "NIMAS", vbTextCompare) > 0 Then
+            Sh_Book_Type_From_Opf = "NIMAS"
+            Exit Function
+        ElseIf InStr(1, v, "Z39.86", vbTextCompare) > 0 Then
+            Sh_Book_Type_From_Opf = "DAISY"
+            Exit Function
+        End If
+    Next m
+End Function   '*** end of Sh_Book_Type_From_Opf function ***
 
 Function Sh_Tag_Empty_Pagenums(ByVal xml As String) As String
 '
