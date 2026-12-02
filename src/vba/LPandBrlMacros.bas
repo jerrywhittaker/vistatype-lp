@@ -18,7 +18,10 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
-' Notes:    - DN  - 12/1/2026 - NIMAS OR DAISY IS WORKED OUT, NOT ASKED (Jerry): Convert DAISY/NIMAS to
+' Notes:    - DN  - 12/2/2026 - MESSAGE 401 COUNTS THE EQUATIONS (Jerry): MathType and OMML counts
+'           - DN  - 12/2/2026 - after the stabilized paragraph, a Convert Equations pointer when there
+'           - DN  - 12/2/2026 - are OMML ones, and "into large print" in the large print wording.
+'           - DN  - 12/1/2026 - NIMAS OR DAISY IS WORKED OUT, NOT ASKED (Jerry): Convert DAISY/NIMAS to
 '           - DN  - 12/1/2026 - Word reads the type from the book's .opf (dc:Format), else a .ncx or
 '           - DN  - 12/1/2026 - .smil (DAISY) or a .pdf (NIMAS), in Sh_Detect_Book_Type; box 327 asks
 '           - DN  - 12/1/2026 - only when the folder does not say. The bar, the $pg pattern, 295 and
@@ -40086,6 +40089,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
 '
 ' Automatically converts an .xml (NIMAS or DAISY) file into a Word Document with reference pages tagged with $pg
 '
+' Version: 3.9  Date: 12/2/2026 - MESSAGE 401 COUNTS THE EQUATIONS (Jerry): after the stabilized paragraph, the number of MathType and of OMML equations in the book (Sh_Count_MathType_Equations, OMaths.Count), and when there are OMML ones, that Convert Equations on the MathType tab turns them into MathType equations. Large print says MathType formats the equations "into large print"; braille keeps the plain wording
 ' Version: 3.8  Date: 12/1/2026 - NIMAS OR DAISY IS WORKED OUT, NOT ASKED (Jerry): after the folder is chosen, Sh_Detect_Book_Type reads the type from the book's .opf (dc:Format "NIMAS" or "Z39.86"), or failing that from a .ncx or .smil (DAISY) or a .pdf (NIMAS). Convert DAISY or NIMAS .xml to Word (327) is shown only when the folder does not say. The type is kept in bookType, and the bar, the $pg pattern in Step 6, 295 and 401 all name or use that one answer
 ' Version: 3.7  Date: 11/27/2026 - THE .txt BESIDE THE BOOK IS NOW AN .htm STARTING AT <dtbook (Jerry): written before VistaType LP's own <html><head>...<body> wrapper goes on, so nothing comes before <dtbook and it ends at </dtbook>. Word can open it by hand and gives the same book as the conversion, without the red on the $pg tags. Message 308 and the bar's line 3 say .htm. The .html and the import file are unchanged
 ' Version: 3.6  Date: 11/12/2026 - Equations (398) no longer grays out "Pictures of the equations" for braille; a braille book can take the EQ pictures as large print can (Jerry)
@@ -40675,6 +40679,27 @@ Sub Sh_Convert_XML_File_To_Word_Document()
     Sh_Spin_DoEvents
 
     If mtFormat Then
+        ' The equation count and the "into large print" wording (Jerry, 12/2/2026). Counted in the
+        ' book itself, after the put-in, so the figures are what is really there - the MathType
+        ' ones and the Word (OMML) ones that fell back. A braille book is formatted in Times 12,
+        ' not into large print, so it keeps the plain wording.
+        Dim eqMT As Long, eqOMML As Long, intoLP As String, eqSummary As String
+        eqMT = Sh_Count_MathType_Equations(finalDoc)
+        On Error Resume Next
+        eqOMML = finalDoc.OMaths.Count
+        Err.Clear
+        On Error GoTo ConvertFailed   ' re-arm, do not switch error handling off
+        If Sh_GP_String_2 <> "BRL" Then intoLP = " into large print"
+        eqSummary = "Equations in the book:" & vbCr & _
+                    "MathType equations: " & Format(eqMT, "#,##0") & vbCr & _
+                    "OMML equations: " & Format(eqOMML, "#,##0")
+        If eqOMML > 0 Then
+            eqSummary = eqSummary & vbCr & vbCr & "OMML equations can be converted to MathType equations " & _
+                        "by running the ""Convert Equations"" on the MathType tab."
+        End If
+    End If
+
+    If mtFormat Then
         ' Box 295's words, plus the order of what follows (Jerry, 10/27/2026, issue #42): the user
         ' must know the book is saved BEFORE MathType formats the equations, how long that can
         ' take, and what to do if Word stops during it. In place of 295, not after it, so there
@@ -40682,8 +40707,9 @@ Sub Sh_Convert_XML_File_To_Word_Document()
         Sh_Say "Here is the " & bookType & " file in Word format." & vbCr & vbCr & _
                "All reference page numbers have been tagged with $pg tags ready for validation." & vbCr & vbCr & _
                "The document has been stabilized and will now be saved as a Word document with a .docx " & _
-               "file type. MathType formats the equations after the save, not before it." & vbCr & vbCr & _
-               "Formatting the equations can take several minutes on a large book. When it is finished, " & _
+               "file type. MathType formats the equations" & intoLP & " after the save, not before it." & vbCr & vbCr & _
+               eqSummary & vbCr & vbCr & _
+               "Formatting the equations" & intoLP & " can take several minutes on a large book. When it is finished, " & _
                "the book is automatically saved again." & vbCr & vbCr & _
                "If Word stops or closes while MathType is formatting, the converted book is not lost: " & _
                "open the saved book, then click Format Equations on the MathType tab.", _
@@ -44697,6 +44723,29 @@ Function Sh_MathType_Is_Installed() As Boolean
     Err.Clear
     Sh_MathType_Is_Installed = (Left$(clsid, 1) = "{")
 End Function   '*** end of Sh_MathType_Is_Installed function ***
+
+Function Sh_Count_MathType_Equations(ByVal targetDoc As Document) As Long
+    '
+    ' Version: 1.0  Date: 12/2/2026
+    '
+    ' How many MathType equations are in the body of targetDoc: inline objects whose ProgID is
+    ' Equation.DSMT (any version). For message 401's equation summary (Jerry). Never raises; an
+    ' object that will not say what it is is not counted.
+    '   Sh_Count_MathType_Equations(finalDoc)  ->  1,528 on Big Ideas Gr 5 Vol 2 (expected)
+
+    Dim ils As InlineShape, progId As String, n As Long
+
+    On Error Resume Next
+    For Each ils In targetDoc.InlineShapes
+        If ils.Type = wdInlineShapeEmbeddedOLEObject Then
+            progId = ""
+            progId = ils.OLEFormat.ProgID
+            If LCase$(Left$(progId, 13)) = "equation.dsmt" Then n = n + 1
+        End If
+    Next ils
+    Err.Clear
+    Sh_Count_MathType_Equations = n
+End Function   '*** end of Sh_Count_MathType_Equations function ***
 
 Private Function Sh_MathType_Format_Equations(ByVal targetDoc As Document, _
                                               ByVal forBraille As Boolean) As Boolean

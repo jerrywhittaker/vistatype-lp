@@ -112,6 +112,33 @@ def test_box_401_says_the_formatting_comes_after_the_save_before_the_save_as(rep
     assert len(re.findall(r"\(401\)", whole)) == 1
 
 
+def test_box_401_counts_the_equations_and_says_into_large_print(repo_root):
+    """Jerry, 12/2/2026: 401 gives the number of MathType and OMML equations after the stabilized
+    paragraph, points to Convert Equations when there are OMML ones, and says "into large print"
+    on a large print book only (a braille book is formatted in Times 12)."""
+    code = _code(repo_root)
+    say = _first(code, lambda l: l.startswith("sh_say ") and '"vistatype lp (401)"' in l,
+                 what="Sh_Say ... (401)")
+    text = code[say]
+    assert 'mathtype formats the equations" & intolp & " after the save' in text
+    assert 'formatting the equations" & intolp & " can take several minutes' in text
+    assert text.index("not before it") < text.index("eqsummary") < text.index("several minutes")
+    assert 'if sh_gp_string_2 <> "brl" then intolp = " into large print"' in code
+    assert "eqmt = sh_count_mathtype_equations(finaldoc)" in code
+    assert "eqomml = finaldoc.omaths.count" in code
+    joined = " ".join(code)
+    for words in ('"mathtype equations: "', '"omml equations: "',
+                  'by running the ""convert equations"" on the mathtype tab.'):
+        assert words in joined, f"box 401's equation summary does not say {words!r}"
+    # The Convert Equations pointer only when there is something to convert.
+    tip = next(i for i, l in enumerate(code) if '""convert equations""' in l)
+    assert code[tip - 1] == "if eqomml > 0 then"
+    counter = procedures(module_text(repo_root))["Sh_Count_MathType_Equations"]
+    body = " ".join(counter).lower()
+    assert "byval targetdoc as document" in body
+    assert "wdinlineshapeembeddedoleobject" in body and '"equation.dsmt"' in body
+
+
 def test_the_bar_says_the_book_is_saved_while_mathtype_formats(repo_root):
     code = _code(repo_root)
     fmt = code.index(FORMAT_CALL)
