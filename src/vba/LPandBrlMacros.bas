@@ -18,8 +18,9 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
-' Notes:    - DN  - 12/2/2026 - DETECT LANGUAGE AUTOMATICALLY IS OFF DURING DAISY/NIMAS -> WORD (Jerry):
-'           - DN  - 12/2/2026 - Word marked equation lines German/French; the user's setting is put back.
+' Notes:    - DN  - 12/3/2026 - THE BOOK'S OWN LANGUAGES (Jerry): xml:lang is copied to lang and the
+'           - DN  - 12/3/2026 - book's language put on <body>, so Spanish comes in Spanish and a French
+'           - DN  - 12/3/2026 - book in French; Detect language is off for the import line only.
 '           - DN  - 12/2/2026 - BRAILLE SKIPS MATHTYPE'S FORMAT EQUATIONS (Jerry): formatting only redraws
 '           - DN  - 12/2/2026 - the picture and sets Times 12, which the equations already carry (DBT reading them
 '           - DN  - 12/2/2026 - unformatted is expected, not yet tried in DBT). 313 says they were not formatted.
@@ -40094,7 +40095,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
 '
 ' Automatically converts an .xml (NIMAS or DAISY) file into a Word Document with reference pages tagged with $pg
 '
-' Version: 4.1  Date: 12/2/2026 - DETECT LANGUAGE AUTOMATICALLY (Application.CheckLanguage) is switched off for the conversion and put back with live spelling, grammar and pagination, the error handler included (Jerry): Word was marking short, mostly-equation lines German and French, a different number on each run. The book's own xml:lang markings are untouched
+' Version: 4.2  Date: 12/3/2026 - THE BOOK'S OWN LANGUAGES (Jerry): each xml:lang gets a lang beside it (Sh_Copy_XmlLang_To_Lang) and the book's language goes on <body> (Sh_Book_Language), because Word's importer reads only lang=; Detect language automatically is off for the InsertFile line only and put back straight after, since with it on the importer drops lang= and guesses (Spanish came in English, "6,000 lb = _______ T" in French - measured). 4.1's conversion-long switch is taken out
 ' Version: 4.0  Date: 12/2/2026 - a braille book's MathType equations are NOT formatted by MathType (Jerry): Format Equations is skipped, 295 is shown in place of 401, and 313 says so. Formatting would only redraw each picture and set the Times 12 the equations are already built with. DBT is expected to read the equation's data, not its picture - not yet tried in DBT
 ' Version: 3.9  Date: 12/2/2026 - MESSAGE 401 COUNTS THE EQUATIONS (Jerry): after the stabilized paragraph, the number of MathType and of OMML equations in the book (Sh_Count_MathType_Equations, OMaths.Count), and when there are OMML ones, that Convert Equations on the MathType tab turns them into MathType equations. Large print says MathType formats the equations "into large print"; braille keeps the plain wording
 ' Version: 3.8  Date: 12/1/2026 - NIMAS OR DAISY IS WORKED OUT, NOT ASKED (Jerry): after the folder is chosen, Sh_Detect_Book_Type reads the type from the book's .opf (dc:Format "NIMAS" or "Z39.86"), or failing that from a .ncx or .smil (DAISY) or a .pdf (NIMAS). Convert DAISY or NIMAS .xml to Word (327) is shown only when the folder does not say. The type is kept in bookType, and the bar, the $pg pattern in Step 6, 295 and 401 all name or use that one answer
@@ -40156,8 +40157,10 @@ Sub Sh_Convert_XML_File_To_Word_Document()
 
     Dim origState As Long, origTop As Long, origLeft As Long
     Dim su_Prev As Boolean, pag_Prev As Boolean, spell_Prev As Boolean, gram_Prev As Boolean
-    Dim lang_Prev As Boolean   ' Detect language automatically (Application.CheckLanguage)
     Dim optsSaved As Boolean
+    Dim bookLang As String     ' the book's own language, from <dtbook xml:lang=...>
+    Dim lang_Prev As Boolean   ' Detect language automatically, around the import only
+    Dim langSaved As Boolean   ' ConvertFailed puts lang_Prev back only if this is True
     Dim errNum As Long, errText As String, bookGone As Boolean
     Dim mtFormat As Boolean, saveDeclined As Boolean, saveLine As String
     Dim lpNote As String, mtSkip As Boolean
@@ -40337,6 +40340,14 @@ Sub Sh_Convert_XML_File_To_Word_Document()
     ' so the content must already be <p class="Prodnote"> by the time the HTML is imported.
     fileContent = Sh_Tag_Prodnotes_As_Prodnote_Style(fileContent)
 
+    ' THE BOOK'S OWN LANGUAGES (Jerry, 12/3/2026). Word's HTML importer reads lang= but not the
+    ' xml:lang= a NIMAS/DAISY book uses, so Big Ideas Grade 5 Vol 2's 45 Spanish glossary terms
+    ' came in as English (measured on VistaBuild, 12/3/2026). Each xml:lang gets a lang beside
+    ' it, and the book's own language (on <dtbook>) goes on <body> below, so a French book comes
+    ' in French. Before the .htm is written, so Word opening it by hand gets the same.
+    fileContent = Sh_Copy_XmlLang_To_Lang(fileContent)
+    bookLang = Sh_Book_Language(fileContent)
+
     ' --- Step 8: Save Outputs using UTF-8 Stream (Fixes Black Diamonds) ---
     ' The .htm beside the book is written HERE, before the <html><head>...<body> wrapper below
     ' goes on, so it starts at <dtbook and ends at </dtbook> (Jerry, 11/27/2026). Word can open
@@ -40356,7 +40367,8 @@ Sub Sh_Convert_XML_File_To_Word_Document()
     ' onto the Word paragraph style named "Prodnote".
     fileContent = "<html><head><meta charset=""UTF-8""><base href=""" & baseFolder & """>" & _
                   "<style>p.Prodnote{mso-style-name:""Prodnote"";}</style>" & _
-                  "</head><body>" & fileContent & "</body></html>"
+                  "</head><body" & IIf(bookLang <> "", " lang=""" & bookLang & """", "") & ">" & _
+                  fileContent & "</body></html>"
 
     ' The .html, wrapper and all, for a web browser.
     outStream.Open
@@ -40431,19 +40443,11 @@ Sub Sh_Convert_XML_File_To_Word_Document()
     pag_Prev = Application.Options.Pagination
     spell_Prev = Application.Options.CheckSpellingAsYouType
     gram_Prev = Application.Options.CheckGrammarAsYouType
-    lang_Prev = Application.CheckLanguage
     optsSaved = True   ' ConvertFailed restores these three ONLY if this is True - see there
     Application.ScreenUpdating = False
     Application.Options.Pagination = False
     Application.Options.CheckSpellingAsYouType = False
     Application.Options.CheckGrammarAsYouType = False
-    ' DETECT LANGUAGE AUTOMATICALLY IS OFF FOR THE CONVERSION (Jerry, 12/2/2026). Word guessed
-    ' German and French on short, mostly-equation lines of Big Ideas Grade 5 Vol 2 ("So, [eq].",
-    ' table cells) - a different number of them on each run - when the .xml marks the book
-    ' en-US with 45 Spanish passages and nothing else. The book's own xml:lang markings still
-    ' come through; only Word's guesses stop. Word-wide, not the document's, so it is put back
-    ' wherever the other three are, the error handler included.
-    Application.CheckLanguage = False
 
     ' Supress the initial security warning during import
     Application.DisplayAlerts = wdAlertsNone
@@ -40458,8 +40462,19 @@ Sub Sh_Convert_XML_File_To_Word_Document()
     finalDoc.ShowGrammaticalErrors = False
     On Error GoTo ConvertFailed   ' re-arm, do not switch error handling off
 
+    ' DETECT LANGUAGE AUTOMATICALLY IS OFF FOR THE IMPORT ONLY (Jerry, 12/3/2026). With it on,
+    ' the importer throws away the lang= the book gives - Spanish came in English - and guesses
+    ' instead: "6,000 lb = _______ T" came in French (both measured on VistaBuild, 12/3/2026).
+    ' With it off, every lang= is kept. Switching it back on afterwards did not change what was
+    ' imported (also measured), so it is put back straight after this one line; it is
+    ' Word-wide, not the book's. ConvertFailed puts it back if the import fails.
+    lang_Prev = Application.CheckLanguage
+    langSaved = True
+    Application.CheckLanguage = False
     ' Use InsertFile instead of Copy/Paste to prevent the 0x5 Clipboard Crash
     finalDoc.Range.InsertFile fileName:=importPath, ConfirmConversions:=False
+    Application.CheckLanguage = lang_Prev
+    langSaved = False
 
     If importPath <> htmlPath Then
         On Error Resume Next
@@ -40676,7 +40691,6 @@ Sub Sh_Convert_XML_File_To_Word_Document()
     ' are put back after it, at FormatTheEquations.
     If Not mtFormat Then
         Application.Options.CheckGrammarAsYouType = gram_Prev
-        Application.CheckLanguage = lang_Prev
         Application.Options.CheckSpellingAsYouType = spell_Prev
         Application.Options.Pagination = pag_Prev
     End If
@@ -40901,7 +40915,6 @@ FormatTheEquations:
             ' back, the bar down, and out.
             If Not Sh_Doc_Is_Open(doc) Then
                 Application.Options.CheckGrammarAsYouType = gram_Prev
-                Application.CheckLanguage = lang_Prev
                 Application.Options.CheckSpellingAsYouType = spell_Prev
                 Application.Options.Pagination = pag_Prev
                 Sh_Progress_Close
@@ -40953,7 +40966,6 @@ FormatTheEquations:
         End If
 
         Application.Options.CheckGrammarAsYouType = gram_Prev
-        Application.CheckLanguage = lang_Prev
         Application.Options.CheckSpellingAsYouType = spell_Prev
         Application.Options.Pagination = pag_Prev
 
@@ -41060,11 +41072,11 @@ ConvertFailed:
     ' False back would switch live spell check, grammar check and background pagination OFF for
     ' the rest of the session - exactly the harm this handler exists to prevent. optsSaved is the
     ' guard; do not remove it on the grounds that the three are "obviously" set by then.
+    If langSaved Then Application.CheckLanguage = lang_Prev
     If optsSaved Then
         Application.Options.Pagination = pag_Prev
         Application.Options.CheckSpellingAsYouType = spell_Prev
         Application.Options.CheckGrammarAsYouType = gram_Prev
-        Application.CheckLanguage = lang_Prev
     End If
     Application.DisplayAlerts = wdAlertsAll
     Application.ScreenUpdating = True
@@ -45055,6 +45067,41 @@ Function Sh_Tag_Prodnotes_As_Prodnote_Style(ByVal src As String) As String
     ReDim Preserve parts(0 To n)
     Sh_Tag_Prodnotes_As_Prodnote_Style = Join(parts, "")
 End Function   '*** end of Sh_Tag_Prodnotes_As_Prodnote_Style function ***
+
+Function Sh_Copy_XmlLang_To_Lang(ByVal src As String) As String
+    '
+    ' Version: 1.0  Date: 12/3/2026
+    '
+    ' Puts lang="x" beside every xml:lang="x" in a NIMAS/DAISY book, because Word's HTML
+    ' importer reads lang= and ignores xml:lang= (measured on VistaBuild, 12/3/2026: a
+    ' <dt xml:lang="es"> came in English, <dt xml:lang="es" lang="es"> came in Spanish). DTBook
+    ' has no lang= of its own, so none is doubled. Either kind of quote.
+    '   <dt xml:lang="es">  ->  <dt xml:lang="es" lang="es">
+
+    Dim re As Object
+    Set re = CreateObject("VBScript.RegExp")
+    re.Global = True
+    re.IgnoreCase = False
+    re.Pattern = "(\sxml:lang\s*=\s*)(""[^""]*""|'[^']*')"
+    Sh_Copy_XmlLang_To_Lang = re.Replace(src, "$1$2 lang=$2")
+End Function   '*** end of Sh_Copy_XmlLang_To_Lang function ***
+
+Function Sh_Book_Language(ByVal src As String) As String
+    '
+    ' Version: 1.0  Date: 12/3/2026
+    '
+    ' The book's own language, from the xml:lang on its <dtbook> element; "" when it has none.
+    ' The converter puts it on <body> so the whole book comes in in that language.
+    '   <dtbook version="2005-3" xml:lang="en-US" ...>  ->  "en-US"
+
+    Dim re As Object, m As Object
+    Set re = CreateObject("VBScript.RegExp")
+    re.Global = False
+    re.IgnoreCase = True
+    re.Pattern = "<dtbook\b[^>]*\sxml:lang\s*=\s*[""']([^""']+)[""']"
+    Set m = re.Execute(src)
+    If m.Count > 0 Then Sh_Book_Language = m(0).SubMatches(0)
+End Function   '*** end of Sh_Book_Language function ***
 
 Function Sh_Detect_Book_Type(ByVal folderPath As String) As String
 '

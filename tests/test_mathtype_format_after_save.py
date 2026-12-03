@@ -364,8 +364,7 @@ def test_cancel_on_402_skips_the_formatting_and_says_so(repo_root):
     # Word's options go back on both ways, after the split.
     end = _first(code, lambda l: l == "doc.undoclear", start=fmt)
     assert code[end + 1] == "end if"
-    assert code[end + 2:end + 6] == ["application.options.checkgrammarasyoutype = gram_prev",
-                                     "application.checklanguage = lang_prev",
+    assert code[end + 2:end + 5] == ["application.options.checkgrammarasyoutype = gram_prev",
                                      "application.options.checkspellingasyoutype = spell_prev",
                                      "application.options.pagination = pag_prev"]
     # 313 carries mathNote.
@@ -379,7 +378,6 @@ def test_a_book_closed_while_402_is_up_ends_the_run_quietly(repo_root):
     assert code[a402 + 1] == "if not sh_doc_is_open(doc) then"
     block = code[a402 + 2:code.index("exit sub", a402) + 1]
     assert block == ["application.options.checkgrammarasyoutype = gram_prev",
-                     "application.checklanguage = lang_prev",
                      "application.options.checkspellingasyoutype = spell_prev",
                      "application.options.pagination = pag_prev",
                      "sh_progress_close", "exit sub"], block
@@ -444,10 +442,10 @@ def test_word_options_stay_off_through_format_equations(repo_root):
     # error handler's.
     # (Not counting the one for a book closed while box 402 was up, which ends the run.)
     gated = [i for i in restores if i < fmt
-             and "if not sh_doc_is_open(doc) then" not in code[i - 4:i]]
-    assert len(gated) == 1 and "if not mtformat then" in code[gated[0] - 4:gated[0]], (
+             and "if not sh_doc_is_open(doc) then" not in code[i - 3:i]]
+    assert len(gated) == 1 and "if not mtformat then" in code[gated[0] - 3:gated[0]], (
         "background pagination must stay off until after Format Equations on the MathType path")
-    assert any(fmt < i < code.index("doc.repaginate", fmt) + 7 for i in restores)
+    assert any(fmt < i < code.index("doc.repaginate", fmt) + 6 for i in restores)
 
 
 def test_a_declined_save_as_still_formats_then_leaves_unsaved(repo_root):
