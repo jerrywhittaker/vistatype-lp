@@ -18,7 +18,9 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
-' Notes:    - DN  - 12/2/2026 - BRAILLE SKIPS MATHTYPE'S FORMAT EQUATIONS (Jerry): formatting only redraws
+' Notes:    - DN  - 12/2/2026 - DETECT LANGUAGE AUTOMATICALLY IS OFF DURING DAISY/NIMAS -> WORD (Jerry):
+'           - DN  - 12/2/2026 - Word marked equation lines German/French; the user's setting is put back.
+'           - DN  - 12/2/2026 - BRAILLE SKIPS MATHTYPE'S FORMAT EQUATIONS (Jerry): formatting only redraws
 '           - DN  - 12/2/2026 - the picture and sets Times 12, which the equations already carry (DBT reading them
 '           - DN  - 12/2/2026 - unformatted is expected, not yet tried in DBT). 313 says they were not formatted.
 '           - DN  - 12/2/2026 - MESSAGE 401 COUNTS THE EQUATIONS (Jerry): MathType and OMML counts
@@ -40092,6 +40094,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
 '
 ' Automatically converts an .xml (NIMAS or DAISY) file into a Word Document with reference pages tagged with $pg
 '
+' Version: 4.1  Date: 12/2/2026 - DETECT LANGUAGE AUTOMATICALLY (Application.CheckLanguage) is switched off for the conversion and put back with live spelling, grammar and pagination, the error handler included (Jerry): Word was marking short, mostly-equation lines German and French, a different number on each run. The book's own xml:lang markings are untouched
 ' Version: 4.0  Date: 12/2/2026 - a braille book's MathType equations are NOT formatted by MathType (Jerry): Format Equations is skipped, 295 is shown in place of 401, and 313 says so. Formatting would only redraw each picture and set the Times 12 the equations are already built with. DBT is expected to read the equation's data, not its picture - not yet tried in DBT
 ' Version: 3.9  Date: 12/2/2026 - MESSAGE 401 COUNTS THE EQUATIONS (Jerry): after the stabilized paragraph, the number of MathType and of OMML equations in the book (Sh_Count_MathType_Equations, OMaths.Count), and when there are OMML ones, that Convert Equations on the MathType tab turns them into MathType equations. Large print says MathType formats the equations "into large print"; braille keeps the plain wording
 ' Version: 3.8  Date: 12/1/2026 - NIMAS OR DAISY IS WORKED OUT, NOT ASKED (Jerry): after the folder is chosen, Sh_Detect_Book_Type reads the type from the book's .opf (dc:Format "NIMAS" or "Z39.86"), or failing that from a .ncx or .smil (DAISY) or a .pdf (NIMAS). Convert DAISY or NIMAS .xml to Word (327) is shown only when the folder does not say. The type is kept in bookType, and the bar, the $pg pattern in Step 6, 295 and 401 all name or use that one answer
@@ -40153,6 +40156,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
 
     Dim origState As Long, origTop As Long, origLeft As Long
     Dim su_Prev As Boolean, pag_Prev As Boolean, spell_Prev As Boolean, gram_Prev As Boolean
+    Dim lang_Prev As Boolean   ' Detect language automatically (Application.CheckLanguage)
     Dim optsSaved As Boolean
     Dim errNum As Long, errText As String, bookGone As Boolean
     Dim mtFormat As Boolean, saveDeclined As Boolean, saveLine As String
@@ -40427,11 +40431,19 @@ Sub Sh_Convert_XML_File_To_Word_Document()
     pag_Prev = Application.Options.Pagination
     spell_Prev = Application.Options.CheckSpellingAsYouType
     gram_Prev = Application.Options.CheckGrammarAsYouType
+    lang_Prev = Application.CheckLanguage
     optsSaved = True   ' ConvertFailed restores these three ONLY if this is True - see there
     Application.ScreenUpdating = False
     Application.Options.Pagination = False
     Application.Options.CheckSpellingAsYouType = False
     Application.Options.CheckGrammarAsYouType = False
+    ' DETECT LANGUAGE AUTOMATICALLY IS OFF FOR THE CONVERSION (Jerry, 12/2/2026). Word guessed
+    ' German and French on short, mostly-equation lines of Big Ideas Grade 5 Vol 2 ("So, [eq].",
+    ' table cells) - a different number of them on each run - when the .xml marks the book
+    ' en-US with 45 Spanish passages and nothing else. The book's own xml:lang markings still
+    ' come through; only Word's guesses stop. Word-wide, not the document's, so it is put back
+    ' wherever the other three are, the error handler included.
+    Application.CheckLanguage = False
 
     ' Supress the initial security warning during import
     Application.DisplayAlerts = wdAlertsNone
@@ -40664,6 +40676,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
     ' are put back after it, at FormatTheEquations.
     If Not mtFormat Then
         Application.Options.CheckGrammarAsYouType = gram_Prev
+        Application.CheckLanguage = lang_Prev
         Application.Options.CheckSpellingAsYouType = spell_Prev
         Application.Options.Pagination = pag_Prev
     End If
@@ -40888,6 +40901,7 @@ FormatTheEquations:
             ' back, the bar down, and out.
             If Not Sh_Doc_Is_Open(doc) Then
                 Application.Options.CheckGrammarAsYouType = gram_Prev
+                Application.CheckLanguage = lang_Prev
                 Application.Options.CheckSpellingAsYouType = spell_Prev
                 Application.Options.Pagination = pag_Prev
                 Sh_Progress_Close
@@ -40939,6 +40953,7 @@ FormatTheEquations:
         End If
 
         Application.Options.CheckGrammarAsYouType = gram_Prev
+        Application.CheckLanguage = lang_Prev
         Application.Options.CheckSpellingAsYouType = spell_Prev
         Application.Options.Pagination = pag_Prev
 
@@ -41049,6 +41064,7 @@ ConvertFailed:
         Application.Options.Pagination = pag_Prev
         Application.Options.CheckSpellingAsYouType = spell_Prev
         Application.Options.CheckGrammarAsYouType = gram_Prev
+        Application.CheckLanguage = lang_Prev
     End If
     Application.DisplayAlerts = wdAlertsAll
     Application.ScreenUpdating = True
