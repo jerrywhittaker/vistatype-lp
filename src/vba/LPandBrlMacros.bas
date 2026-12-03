@@ -18,6 +18,10 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - LP  - 12/3/2026 - DUPLICATE WORK TAKEN OUT OF THE ATTACH (Jerry): the first $pg red pass in File
+'           - LP  - 12/3/2026 - Cleanup, the attach's second empty-paragraph and Abbyy passes, Lp_Fix_Normal_Styles
+'           - LP  - 12/3/2026 - on a first attach (File Cleanup has just run it), the first table-border call and
+'           - LP  - 12/3/2026 - the second Normal/Para size pass in Normalize Styles, and a no-op AutomaticallyUpdate.
 ' Notes:    - DN  - 12/3/2026 - NO LANGUAGE GUESSES AFTER THE IMPORT (issue #59, Jerry): the converted book is
 '           - DN  - 12/3/2026 - marked as already language-checked before Detect language goes back on, so
 '           - DN  - 12/3/2026 - Word no longer marks English lines Italian, French or German.
@@ -12182,6 +12186,9 @@ Sub Lp_Remove_Box_Bullets_Bullets_and_Numbers()
 End Sub '****** End of Lp_Remove_Box_Bullets_Bullets_and_Numbers Macro *****
 
 Sub Lp_Fix_Common_File_Errors()
+' Version: 3.19  Date: 12/3/2026 - the FIRST "Coloring the $pg tags red" pass is taken out (Jerry): the last
+'                pass recolors every tag, and the only pass in between that reads red (Sh_Para_Before_Dollar)
+'                was tidying red paragraph marks the first pass had caused. 33 passes now
 ' Version: 3.18  Date: 10/11/2026 - always the whole book (Jerry, 10/11/2026): Lp_Ffc_Step
 '                               collapses the selection before every pass. The one collapse at
 '                               the start did not stop a pass's own Find leaving text selected,
@@ -12280,9 +12287,8 @@ Sub Lp_Fix_Common_File_Errors()
     Lp_Ffc_Step stepNo, "Turning multi-column text into one column"
     Application.Run MacroName:="Lp_Convert_Multi_Column_To_Single"
 Sh_Spin_DoEvents
-    Lp_Ffc_Step stepNo, "Coloring the $pg tags red"
-    Application.Run MacroName:="Sh_Color_Dollar_PG_Red"
-Sh_Spin_DoEvents
+    ' The $pg tags are NOT colored here any more (Jerry, 12/3/2026): the last pass of this macro
+    ' colors every one of them, and nothing in between needs them red.
     Lp_Ffc_Step stepNo, "Replacing underlined tabs with underscores"
     Application.Run MacroName:="Lp_Replace_Underline_Tab_With_Underlined_Underscore"
 Sh_Spin_DoEvents
@@ -12434,6 +12440,7 @@ End Sub '*** end of Lp_Fix_Common_File_Errors macro ***
 
 Private Sub Lp_Ffc_Step(ByRef stepNo As Long, ByVal what As String)
 '
+' Version: 1.4  Date: 12/3/2026 - 34, for 33 passes: the first $pg red pass is gone (Jerry)
 ' Version: 1.3  Date: 10/11/2026 - collapses the selection before every pass - see the note below
 ' Version: 1.2  Date: 9/21/2026 - 35, for 34 passes: "Adding a blank line after each table" is new
 ' Version: 1.1  Date: 9/20/2026 - 34, for 33 passes: the style removal that used to run inside
@@ -12465,7 +12472,7 @@ Private Sub Lp_Ffc_Step(ByRef stepNo As Long, ByVal what As String)
 ' Says nothing and costs nothing when no bar is open - Sh_Progress_Say is gated on a flag. That
 ' is what lets this sequence run unchanged from the attach, which brings its own indicator.
 
-    Const LP_FFC_STEPS As Long = 35
+    Const LP_FFC_STEPS As Long = 34
 
     ' FULL FILE CLEANUP IS THE WHOLE BOOK, always - only Selection Cleanup honors a selection
     ' (Jerry, 10/11/2026). The same as Dx_Ffc_Step, for the same reason: a pass's own Find can
@@ -22966,6 +22973,9 @@ Sub Lp_Attach_The_Template()
 
     ' Attaches the LP template with style changes
     '
+    ' Version: 5.3  Date: 12/3/2026 - duplicate work out (Jerry): Lp_Fix_Normal_Styles runs only on a re-attach
+    '                (File Cleanup runs it on a new book), and the second empty-paragraph and Abbyy passes
+    '                are gone - File Cleanup ran both on the same book
     ' Version: 5.2  Date: 11/24/2026 - SPACING AND ITALICS SETTINGS (Jerry): just after Media, the
     '                               book's line spacing, letter spacing and italics marker are
     '                               written into it - the ones chosen in that box, else the book's
@@ -23219,7 +23229,7 @@ Sub Lp_Attach_The_Template()
 Sh_Progress_Say 3, "Fixing common file errors"
 DoEvents
 
-        ' It owns 3 to 35 of the bar. Its own 34 passes count 0 to 100 inside that slice,
+        ' It owns 3 to 35 of the bar. Its own 33 passes count 0 to 100 inside that slice,
         ' so the bar goes forwards only - see Sh_Progress_Span. The slice is wide because
         ' this is much the slowest stage of an attach.
         Sh_Progress_Span 3, 35
@@ -23276,7 +23286,11 @@ DoEvents
             Dim TemplatePathandName As String
             TemplatePathandName = Options.DefaultFilePath(wdUserTemplatesPath) + "\" + LP_TEMPLATE_FILE
             If Sh_FileExists(TemplatePathandName) Then  ' is the large print template available for this user?
-                Lp_Fix_Normal_Styles
+                ' Only on a RE-ATTACH (Jerry, 12/3/2026). A new book has just been through File
+                ' Cleanup, which runs Lp_Fix_Normal_Styles itself - the slowest step on a long book -
+                ' and a second run found nothing new. A re-attach skips File Cleanup, so it still
+                ' needs this one.
+                If Lp_Doc_Was_Already_LP Then Lp_Fix_Normal_Styles
                 .UpdateStylesOnOpen = True
                 .AttachedTemplate = TemplatePathandName
                 .UpdateStylesOnOpen = False  ' supresses any further style updates
@@ -23444,16 +23458,10 @@ DoEvents
              Next
          End If
 
-Sh_Progress_Say 60, "Removing empty paragraphs"
-DoEvents
-
-        Sh_Replace_Multiple_Para_Marks_No_Warning showProgress:=False, keepBlankAfterTable:=True
-        
-Sh_Progress_Say 64, "Fixing Abbyy FineReader headings and normal styles"
-DoEvents
-        
-        Lp_Fix_Abbyy_Text_and_Headers
-        
+        ' "Removing empty paragraphs" and "Fixing Abbyy FineReader headings" used to follow here.
+        ' Both are taken out (Jerry, 12/3/2026): File Cleanup has already run both, with the same
+        ' settings, on this same new book - and Lp_Remove_All_Styles_Except_Lp_Styles above has
+        ' deleted every Abbyy style the second Abbyy pass looked for, so it never found anything.
     End If
     
 Sh_Progress_Say 68, "Adjusting oversize pictures to fit within margins"
@@ -31366,6 +31374,9 @@ End Function   '*** end of Sh_Number_To_Roman ***
 
 Sub Lp_Normalize_Styles()
     '
+    ' Version: 3.18 Date: 12/3/2026 - duplicate work out (Jerry): the first of two Lp_Set_Table_Border_Weights
+    '                calls, the second Normal/Para base-size pass, and an AutomaticallyUpdate = True that the
+    '                next line but one set straight back to False. 13 passes
     ' Version: 3.17 Date: 11/25/2026 - the built-in spacings are VTLP V2 (APH)'s, Multiple 1.00
     '                               and 0.07 times the type size (Jerry); 1.00 is still set
     ' Version: 3.16 Date: 11/24/2026 - line spacing and letter spacing are THE BOOK'S (Spacing and
@@ -31464,19 +31475,12 @@ Sub Lp_Normalize_Styles()
     Dim LoopCounter As Integer
     Dim BxClr As String
 
-    ' This message said "Adjusting table border weights" and covered TWO calls, so it
-    ' described the second one not at all - and it read as a duplicate of the genuine
-    ' "Setting table border weights" further down, leaving no way to tell which was really
-    ' doing the job. (Jerry, 7/30/2026.)
-    '
-    ' Lp_Set_Table_Border_Weights does set the weights, but the loop further down sets them
-    ' again and is what the user finally sees - so this message names the part of its work
-    ' that only happens here, rather than announcing border weights twice.
+    ' Lp_Set_Table_Border_Weights used to run here as well as further down (Jerry, 12/3/2026:
+    ' taken out). Since 9/18/2026 the "loop further down" IS this same call, so the first run
+    ' was wholly overwritten - shadows and diagonal borders included. It runs once, below.
     '
     ' Sh_Color_Dollar_PG_Red used to run here too. It is now the last thing the macro does
     ' to the document, and shows no message of its own - see the end of this sub.
-    Lp_Ns_Step stepNo, "Removing table shadows and diagonal borders"
-    Application.Run MacroName:="Lp_Set_Table_Border_Weights"
 
     '***** Begin Setting Automatic List Indention Size ****
     Lp_Ns_Step stepNo, "Setting list paragraph indention sizes"
@@ -31635,7 +31639,6 @@ Sub Lp_Normalize_Styles()
         styleName = StyleList(i)
         Set sty = ActiveDocument.Styles(styleName)
 
-        sty.AutomaticallyUpdate = True
         sty.Font.spacing = Lp_Spacing_For_Word(targetSpacing)
         sty.AutomaticallyUpdate = False
     Next i
@@ -31693,19 +31696,10 @@ Sub Lp_Normalize_Styles()
     Next i
     '*********** end heading styles **************
 
-    '********** Begin Set Base Font Size for Para Styles (Normal + colored paras) ***********
-    Lp_Ns_Step stepNo, "Ensuring base font size for Normal and color paragraph styles"
-
-    StyleNames = Array( _
-        "Normal", _
-        "Para Aqua", "Para Black", "Para Black Inverted", _
-        "Para Blue", "Para Green", "Para Tan", "Para Yellow")
-
-    For i = LBound(StyleNames) To UBound(StyleNames)
-        Set sty = ActiveDocument.Styles(StyleNames(i))
-        sty.Font.Size = base
-    Next i
-    '********** End Set Base Font Size for Para Styles ***********
+    ' "Ensuring base font size for Normal and color paragraph styles" used to follow here
+    ' (Jerry, 12/3/2026: taken out). It set Normal and the seven Para styles to the base size a
+    ' second time - "Setting font sizes for styles" above already does, and nothing in between
+    ' changes them.
 
     '*********** begin line spacing (Jerry, 11/23/2026) **************
     ' AFTER the size passes above, so the sizes read here are final; BEFORE
@@ -32319,6 +32313,7 @@ End Sub  '*** end of Lp_Pref_Save_Default ***
 
 Private Sub Lp_Ns_Step(ByRef stepNo As Long, ByVal what As String)
 '
+' Version: 1.1  Date: 12/3/2026 - 14, for 13 passes: two duplicate passes taken out of Normalize Styles (Jerry)
 ' Version: 1.0  Date: 9/6/2026
 '
 ' Author: Jerry Whittaker - jerry@vistatypelp.org
@@ -32340,7 +32335,7 @@ Private Sub Lp_Ns_Step(ByRef stepNo As Long, ByVal what As String)
 ' there before: these thirteen lines used to be written into Sh_NonModalMessageForm, and merely
 ' naming that form LOADS it, so the messages ran into a form nobody had shown.
 
-    Const LP_NS_STEPS As Long = 16      ' 15 passes from 11/23/2026 (line spacing)
+    Const LP_NS_STEPS As Long = 14      ' 13 passes from 12/3/2026 (two duplicate passes out)
 
     stepNo = stepNo + 1
     Sh_Progress_Say 100# * stepNo / LP_NS_STEPS, what

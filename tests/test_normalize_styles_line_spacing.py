@@ -116,7 +116,9 @@ def test_space_after_on_the_named_styles(repo_root):
 
 def test_the_pass_sits_after_the_sizes_and_before_the_red(repo_root):
     lines = lines_of(repo_root, SUB)
-    sizes = first_line(lines, r'"Ensuring base font size for Normal and color paragraph styles"')
+    # The last size pass. "Ensuring base font size for Normal and color paragraph styles" was the
+    # last until 12/3/2026, when it was taken out as a duplicate of "Setting font sizes for styles".
+    sizes = first_line(lines, r'"Setting font sizes and spacing for heading styles"')
     spacing = first_line(lines, r'"Setting line spacing"')
     red = first_line(lines, r'"Sh_Color_Dollar_PG_Red"')
     assert sizes is not None and spacing is not None and red is not None

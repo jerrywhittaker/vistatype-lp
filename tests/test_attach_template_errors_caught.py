@@ -130,12 +130,13 @@ def test_attach_failed_is_in_force_all_the_way_through(repo_root):
 #
 # 10/9/2026. Word does not pass an error back out of Application.Run (the 3.0.256 row in
 # docs/Reported-Errors.md): a failure inside a step run that way shows Word's own Run-time error
-# dialog, and AttachFailed never sees it. These twelve were converted to direct calls. Each is a
+# dialog, and AttachFailed never sees it. These (twelve, now eleven) were converted to direct calls. Each is a
 # parameterless Public Sub in LPandBrlMacros, declared once.
 
 DIRECT_STEPS = [
     "Lp_Remove_All_Styles_Except_Lp_Styles",
-    "Lp_Fix_Abbyy_Text_and_Headers",
+    # Lp_Fix_Abbyy_Text_and_Headers was here until 12/3/2026, when the attach's copy was taken out
+    # as a duplicate of File Cleanup's (test_no_duplicate_attach_work.py).
     "Lp_SetPicturesToInlineAndLockAspectRatio",
     "Lp_ResizePicturesAndShapesToFitPageWidthAndPageHeight",
     "Lp_Normalize_Styles",
