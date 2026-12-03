@@ -112,9 +112,10 @@ def test_box_401_says_the_formatting_comes_after_the_save_before_the_save_as(rep
     assert len(re.findall(r"\(401\)", whole)) == 1
 
 
-def test_braille_skips_format_equations_for_the_dbt_trial(repo_root):
-    """Jerry, 12/2/2026, a trial: a braille book is not formatted by MathType, so it can be
-    tried in DBT; mtFormat is never set for braille and 313 says why."""
+def test_braille_skips_format_equations(repo_root):
+    """Jerry, 12/2/2026: a braille book is not formatted by MathType - formatting only redraws the
+    picture and sets the Times 12 the equations already carry, and DBT reads the data. mtFormat
+    is never set for braille, and 313 says why."""
     code = _code(repo_root)
     inst = _first(code, lambda l: l == "if not sh_mathtype_is_installed() then",
                   what="the MathType-installed check")

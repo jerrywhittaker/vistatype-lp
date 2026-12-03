@@ -18,8 +18,9 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
-' Notes:    - DN  - 12/2/2026 - A TRIAL (Jerry): braille skips MathType's Format Equations, to see
-'           - DN  - 12/2/2026 - whether DBT reads the equations without it. 313 says they were not formatted.
+' Notes:    - DN  - 12/2/2026 - BRAILLE SKIPS MATHTYPE'S FORMAT EQUATIONS (Jerry): formatting only redraws
+'           - DN  - 12/2/2026 - the picture and sets Times 12, which the equations already carry (DBT reading them
+'           - DN  - 12/2/2026 - unformatted is expected, not yet tried in DBT). 313 says they were not formatted.
 '           - DN  - 12/2/2026 - MESSAGE 401 COUNTS THE EQUATIONS (Jerry): MathType and OMML counts
 '           - DN  - 12/2/2026 - after the stabilized paragraph, a Convert Equations pointer when there
 '           - DN  - 12/2/2026 - are OMML ones, and "into large print" in the large print wording.
@@ -40091,7 +40092,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
 '
 ' Automatically converts an .xml (NIMAS or DAISY) file into a Word Document with reference pages tagged with $pg
 '
-' Version: 4.0  Date: 12/2/2026 - A TRIAL (Jerry): a braille book's MathType equations are NOT formatted by MathType (Format Equations skipped, 295 in place of 401, 313 says so), to find out whether DBT reads them unformatted
+' Version: 4.0  Date: 12/2/2026 - a braille book's MathType equations are NOT formatted by MathType (Jerry): Format Equations is skipped, 295 is shown in place of 401, and 313 says so. Formatting would only redraw each picture and set the Times 12 the equations are already built with. DBT is expected to read the equation's data, not its picture - not yet tried in DBT
 ' Version: 3.9  Date: 12/2/2026 - MESSAGE 401 COUNTS THE EQUATIONS (Jerry): after the stabilized paragraph, the number of MathType and of OMML equations in the book (Sh_Count_MathType_Equations, OMaths.Count), and when there are OMML ones, that Convert Equations on the MathType tab turns them into MathType equations. Large print says MathType formats the equations "into large print"; braille keeps the plain wording
 ' Version: 3.8  Date: 12/1/2026 - NIMAS OR DAISY IS WORKED OUT, NOT ASKED (Jerry): after the folder is chosen, Sh_Detect_Book_Type reads the type from the book's .opf (dc:Format "NIMAS" or "Z39.86"), or failing that from a .ncx or .smil (DAISY) or a .pdf (NIMAS). Convert DAISY or NIMAS .xml to Word (327) is shown only when the folder does not say. The type is kept in bookType, and the bar, the $pg pattern in Step 6, 295 and 401 all name or use that one answer
 ' Version: 3.7  Date: 11/27/2026 - THE .txt BESIDE THE BOOK IS NOW AN .htm STARTING AT <dtbook (Jerry): written before VistaType LP's own <html><head>...<body> wrapper goes on, so nothing comes before <dtbook and it ends at </dtbook>. Word can open it by hand and gives the same book as the conversion, without the red on the $pg tags. Message 308 and the bar's line 3 say .htm. The .html and the import file are unchanged
@@ -40560,11 +40561,13 @@ Sub Sh_Convert_XML_File_To_Word_Document()
                        "cannot be edited here. On a computer with MathType, open the MathType tab and " & _
                        "click Format Equations once."
         ElseIf Sh_GP_String_2 = "BRL" Then
-            ' A TRIAL, NOT A DECISION (Jerry, 12/2/2026): a braille book skips Format Equations, to
-            ' find out whether DBT reads a MathType equation from its data without MathType ever
-            ' drawing it. If it does, braille saves the longest step and the #42 crash with it; if
-            ' not, this branch comes out. The equations are whole MathType equations either way -
-            ' only the drawing is missing - so 295 is shown, not 401, and 313 says so.
+            ' BRAILLE SKIPS FORMAT EQUATIONS (Jerry, 12/2/2026). For braille, formatting would only
+            ' redraw each equation's picture and rewrite its settings to Times New Roman 12 - which
+            ' Sh_MathML_Put_In already writes into every equation - and DBT reads the equation's
+            ' data, not its picture (expected; not yet tried in DBT). So braille is spared the longest step and the MT6.DLL crash
+            ' (issue #42). The equations are whole MathType equations; only the drawing is missing,
+            ' so 295 is shown, not 401, and 313 says so. Sh_MathType_Format_Equations keeps its
+            ' forBraille branch for now, though the converter no longer reaches it.
             If mathNote <> "" Then mathNote = mathNote & vbCr & vbCr
             mathNote = mathNote & "Braille: MathType did not format the equations, so they show their " & _
                        "pictures from the book (a blank space where the book has none). They are " & _
@@ -40835,9 +40838,8 @@ FormatTheEquations:
         ' the red X leaves the equations unformatted, and 313 says how to format them later.
         '
         ' Only when MathType is here to set up (mtFormat is True only when MathType equations were
-        ' chosen AND MathType is installed). Not for braille: a braille book's equations are
-        ' formatted in MathType's standard Times New Roman 12 point, whatever the user's own
-        ' MathType settings are (10/22/2026), so there is nothing to set up.
+        ' chosen AND MathType is installed AND the book is large print). Never for braille: a
+        ' braille book is not formatted at all (12/2/2026), so there is nothing to set up.
         '
         ' Jerry's own text, kept as written, with one closing line added (10/28/2026) so the
         ' transcriber knows the conversion is waiting on the Okay. The converter does know the face
