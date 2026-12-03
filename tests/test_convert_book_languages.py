@@ -54,7 +54,20 @@ def test_detection_is_off_for_the_import_line_only(repo_root):
     ins = code.index("finalDoc.Range.InsertFile fileName:=importPath, ConfirmConversions:=False")
     assert code[ins - 3:ins] == ["lang_Prev = Application.CheckLanguage", "langSaved = True",
                                  "Application.CheckLanguage = False"]
-    assert code[ins + 1:ins + 3] == ["Application.CheckLanguage = lang_Prev", "langSaved = False"]
+    assert code[ins + 1:ins + 4] == ["finalDoc.Content.LanguageDetected = True",
+                                     "Application.CheckLanguage = lang_Prev", "langSaved = False"]
     sets = [l for l in code if l.startswith("Application.CheckLanguage")]
     assert len(sets) == 2, "detection is touched only around the import"
     assert "If langSaved Then Application.CheckLanguage = lang_Prev" in code
+
+
+def test_the_book_is_marked_checked_before_detection_goes_back_on(repo_root):
+    """Issue #59, 12/3/2026: with Detect language put back on and the book unmarked, Word
+    re-guessed short English lines as Italian, French and German the moment the picture loop
+    touched the book (measured on VistaBuild). Marking the book as already checked first stopped
+    it. The mark must come after the import and before detection goes back on."""
+    code = _code(repo_root)
+    ins = code.index("finalDoc.Range.InsertFile fileName:=importPath, ConfirmConversions:=False")
+    mark = code.index("finalDoc.Content.LanguageDetected = True")
+    back = code.index("Application.CheckLanguage = lang_Prev")
+    assert ins < mark < back

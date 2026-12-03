@@ -18,6 +18,9 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - DN  - 12/3/2026 - NO LANGUAGE GUESSES AFTER THE IMPORT (issue #59, Jerry): the converted book is
+'           - DN  - 12/3/2026 - marked as already language-checked before Detect language goes back on, so
+'           - DN  - 12/3/2026 - Word no longer marks English lines Italian, French or German.
 ' Notes:    - MS  - 12/3/2026 - DETECT LANGUAGE AUTOMATICALLY IS OFF IN LARGE PRINT AND BRAILLE (Jerry):
 '           - MS  - 12/3/2026 - Application.CheckLanguage joins the ledger (43 settings, store stamp still 13),
 '           - MS  - 12/3/2026 - so a letter gets the transcriber's own value back.
@@ -40113,6 +40116,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
 '
 ' Automatically converts an .xml (NIMAS or DAISY) file into a Word Document with reference pages tagged with $pg
 '
+' Version: 4.3  Date: 12/3/2026 - NO LANGUAGE GUESSES AFTER THE IMPORT (issue #59, Jerry): the book is marked as already language-checked (Content.LanguageDetected = True) before Detect language automatically is put back on, because with it back on and the book unmarked, Word re-guessed short lines as soon as the picture loop touched the book - Italian, French and German on English text, and correct Spanish overwritten (measured). Marked first, nothing was guessed (measured, one run). The mark is not kept in the saved .docx
 ' Version: 4.2  Date: 12/3/2026 - THE BOOK'S OWN LANGUAGES (Jerry): each xml:lang gets a lang beside it (Sh_Copy_XmlLang_To_Lang) and the book's language goes on <body> (Sh_Book_Language), because Word's importer reads only lang=; Detect language automatically is off for the InsertFile line only and put back straight after, since with it on the importer drops lang= and guesses (Spanish came in English, "6,000 lb = _______ T" in French - measured). 4.1's conversion-long switch is taken out
 ' Version: 4.0  Date: 12/2/2026 - a braille book's MathType equations are NOT formatted by MathType (Jerry): Format Equations is skipped, 295 is shown in place of 401, and 313 says so. Formatting would only redraw each picture and set the Times 12 the equations are already built with. DBT is expected to read the equation's data, not its picture - not yet tried in DBT
 ' Version: 3.9  Date: 12/2/2026 - MESSAGE 401 COUNTS THE EQUATIONS (Jerry): after the stabilized paragraph, the number of MathType and of OMML equations in the book (Sh_Count_MathType_Equations, OMaths.Count), and when there are OMML ones, that Convert Equations on the MathType tab turns them into MathType equations. Large print says MathType formats the equations "into large print"; braille keeps the plain wording
@@ -40491,6 +40495,12 @@ Sub Sh_Convert_XML_File_To_Word_Document()
     Application.CheckLanguage = False
     ' Use InsertFile instead of Copy/Paste to prevent the 0x5 Clipboard Crash
     finalDoc.Range.InsertFile fileName:=importPath, ConfirmConversions:=False
+    ' THE BOOK IS MARKED AS ALREADY CHECKED BEFORE DETECTION GOES BACK ON (issue #59, Jerry,
+    ' 12/3/2026). Switched back on with the book open, Word re-guessed the languages of short
+    ' lines as soon as the next step touched the book: 108 Italian, 106 French and 32 German
+    ' marks on English text, and correct Spanish overwritten. Marked first, it guessed nothing
+    ' (measured on VistaBuild). The mark is not kept when the book is saved.
+    finalDoc.Content.LanguageDetected = True
     Application.CheckLanguage = lang_Prev
     langSaved = False
 
