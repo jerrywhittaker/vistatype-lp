@@ -18,7 +18,9 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
-' Notes:    - DN  - 12/2/2026 - MESSAGE 401 COUNTS THE EQUATIONS (Jerry): MathType and OMML counts
+' Notes:    - DN  - 12/2/2026 - A TRIAL (Jerry): braille skips MathType's Format Equations, to see
+'           - DN  - 12/2/2026 - whether DBT reads the equations without it. 313 says they were not formatted.
+'           - DN  - 12/2/2026 - MESSAGE 401 COUNTS THE EQUATIONS (Jerry): MathType and OMML counts
 '           - DN  - 12/2/2026 - after the stabilized paragraph, a Convert Equations pointer when there
 '           - DN  - 12/2/2026 - are OMML ones, and "into large print" in the large print wording.
 '           - DN  - 12/1/2026 - NIMAS OR DAISY IS WORKED OUT, NOT ASKED (Jerry): Convert DAISY/NIMAS to
@@ -40089,6 +40091,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
 '
 ' Automatically converts an .xml (NIMAS or DAISY) file into a Word Document with reference pages tagged with $pg
 '
+' Version: 4.0  Date: 12/2/2026 - A TRIAL (Jerry): a braille book's MathType equations are NOT formatted by MathType (Format Equations skipped, 295 in place of 401, 313 says so), to find out whether DBT reads them unformatted
 ' Version: 3.9  Date: 12/2/2026 - MESSAGE 401 COUNTS THE EQUATIONS (Jerry): after the stabilized paragraph, the number of MathType and of OMML equations in the book (Sh_Count_MathType_Equations, OMaths.Count), and when there are OMML ones, that Convert Equations on the MathType tab turns them into MathType equations. Large print says MathType formats the equations "into large print"; braille keeps the plain wording
 ' Version: 3.8  Date: 12/1/2026 - NIMAS OR DAISY IS WORKED OUT, NOT ASKED (Jerry): after the folder is chosen, Sh_Detect_Book_Type reads the type from the book's .opf (dc:Format "NIMAS" or "Z39.86"), or failing that from a .ncx or .smil (DAISY) or a .pdf (NIMAS). Convert DAISY or NIMAS .xml to Word (327) is shown only when the folder does not say. The type is kept in bookType, and the bar, the $pg pattern in Step 6, 295 and 401 all name or use that one answer
 ' Version: 3.7  Date: 11/27/2026 - THE .txt BESIDE THE BOOK IS NOW AN .htm STARTING AT <dtbook (Jerry): written before VistaType LP's own <html><head>...<body> wrapper goes on, so nothing comes before <dtbook and it ends at </dtbook>. Word can open it by hand and gives the same book as the conversion, without the red on the $pg tags. Message 308 and the bar's line 3 say .htm. The .html and the import file are unchanged
@@ -40556,6 +40559,17 @@ Sub Sh_Convert_XML_File_To_Word_Document()
                        "show their pictures from the book (a blank space where the book has none) and " & _
                        "cannot be edited here. On a computer with MathType, open the MathType tab and " & _
                        "click Format Equations once."
+        ElseIf Sh_GP_String_2 = "BRL" Then
+            ' A TRIAL, NOT A DECISION (Jerry, 12/2/2026): a braille book skips Format Equations, to
+            ' find out whether DBT reads a MathType equation from its data without MathType ever
+            ' drawing it. If it does, braille saves the longest step and the #42 crash with it; if
+            ' not, this branch comes out. The equations are whole MathType equations either way -
+            ' only the drawing is missing - so 295 is shown, not 401, and 313 says so.
+            If mathNote <> "" Then mathNote = mathNote & vbCr & vbCr
+            mathNote = mathNote & "Braille: MathType did not format the equations, so they show their " & _
+                       "pictures from the book (a blank space where the book has none). They are " & _
+                       "complete MathType equations. To format them, open the MathType tab and click " & _
+                       "Format Equations once."
         Else
             ' Format Equations is NOT run here. It is the step that can take Word down - a crash
             ' in MathType's MT6.DLL on about half the whole-book runs of a 1,358-equation book,

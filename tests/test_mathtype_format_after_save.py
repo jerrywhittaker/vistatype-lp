@@ -112,6 +112,19 @@ def test_box_401_says_the_formatting_comes_after_the_save_before_the_save_as(rep
     assert len(re.findall(r"\(401\)", whole)) == 1
 
 
+def test_braille_skips_format_equations_for_the_dbt_trial(repo_root):
+    """Jerry, 12/2/2026, a trial: a braille book is not formatted by MathType, so it can be
+    tried in DBT; mtFormat is never set for braille and 313 says why."""
+    code = _code(repo_root)
+    inst = _first(code, lambda l: l == "if not sh_mathtype_is_installed() then",
+                  what="the MathType-installed check")
+    brl = _first(code, lambda l: l == 'elseif sh_gp_string_2 = "brl" then', start=inst,
+                 what='ElseIf Sh_GP_String_2 = "BRL"')
+    sets = _first(code, lambda l: l == "mtformat = true", start=inst, what="mtFormat = True")
+    assert inst < brl < sets
+    assert any("braille: mathtype did not format the equations" in l for l in code[brl:sets])
+
+
 def test_box_401_counts_the_equations_and_says_into_large_print(repo_root):
     """Jerry, 12/2/2026: 401 gives the number of MathType and OMML equations after the stabilized
     paragraph, points to Convert Equations when there are OMML ones, and says "into large print"
