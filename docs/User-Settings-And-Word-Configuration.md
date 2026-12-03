@@ -4,7 +4,10 @@
 > and has been corrected in place rather than rewritten, so it still reads as a plan. What is
 > actually true now:
 >
-> - **The ledger is 42 names, store stamp `13`** (`Sh_Tracked_Settings`, `VT_STORE_STAMP_NOW`).
+> - **The ledger is 43 names, store stamp `13`** (`Sh_Tracked_Settings`, `VT_STORE_STAMP_NOW`).
+>   The 43rd, 12/3/2026, is `CheckLanguage` — *Detect language automatically*, which both books
+>   switch off so Word stops re-guessing a book's languages. The stamp was deliberately not bumped
+>   (see `docs/Word-Configuration-Rules.md`): the store is read name by name.
 >   Every count below that says thirty-six, twenty, fifteen or forty-four is a stage this went
 >   through, not the state today.
 > - **Nothing adds compact fractions anywhere**, since 8/29/2026. `Sh_Add_Compact_Fractions`
@@ -35,7 +38,7 @@ leave the tracked list or the next save will record VistaType's own value as her
 reasoning is correct and it is not what went wrong. The mistake was forcing the setting in the
 ordinary configuration in the first place; once that is done, taking the name out of the ledger is
 the only consistent thing left to do. Keep the reasoning. Never use it to justify a fixed write
-there. The ledger is **42 settings, store stamp `13`** (it read thirty-six and `10` when this was written).
+there. The ledger is **43 settings, store stamp `13`** (it read thirty-six and `10` when this was written).
 
 **Status, 8/18/2026 — Piece 1 is built, and so is the spelling-and-grammar half of the fault
 found while measuring.** The fifteen settings all three configurations wrote identically are
@@ -48,7 +51,7 @@ the same measurement.
 
 ~~**Pieces 2 and 4 are NOT built.**~~ **HALF OF THIS IS NOW WRONG.** Piece 2's substance — save
 what the transcriber had and put it back — **was built on 9/5/2026**, as Piece 4 of
-`docs/Word-Configuration-Rules.md`, over one 42-name ledger rather than the twenty/fifteen split
+`docs/Word-Configuration-Rules.md`, over one 43-name ledger rather than the twenty/fifteen split
 this page describes. **Piece 4 here, the saved-configuration library, is still not built** and was
 deferred by Jerry on 9/6/2026.
 
@@ -398,7 +401,7 @@ Three **display** settings are also written identically — `FormattingShowNextL
 ### Piece 2 — save and restore the twenty that do differ
 
 > **BUILT, but not like this.** The mechanism shipped on 9/5/2026 as Piece 4 of
-> `docs/Word-Configuration-Rules.md`, over a single 42-name ledger rather than the twenty below.
+> `docs/Word-Configuration-Rules.md`, over a single 43-name ledger rather than the twenty below.
 > **The two helper names this section goes on to use, `Sh_Save_User_Typing_Settings` and
 > `Sh_Restore_User_Typing_Settings`, do not exist in the code** — the real ones are
 > `Sh_Save_Transcriber_Settings` and `Sh_Restore_Transcriber_Settings`. The table is kept because
@@ -482,7 +485,7 @@ expected rather than a gap.
 
 **Two things here are out of date and must be rewritten before any of it is built.** The design
 speaks of "the fifteen from Piece 1 and the twenty from Piece 2"; that split is gone and
-`Sh_Tracked_Settings` is one list of **42** names. And the account of what loading does predates
+`Sh_Tracked_Settings` is one list of **43** names. And the account of what loading does predates
 Jerry's reversal of Decision 3 on 9/5/2026 — the learning loop it assumed no longer exists. Check
 the code, not this description.
 

@@ -18,6 +18,9 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - MS  - 12/3/2026 - DETECT LANGUAGE AUTOMATICALLY IS OFF IN LARGE PRINT AND BRAILLE (Jerry):
+'           - MS  - 12/3/2026 - Application.CheckLanguage joins the ledger (43 settings, store stamp still 13),
+'           - MS  - 12/3/2026 - so a letter gets the transcriber's own value back.
 ' Notes:    - DN  - 12/3/2026 - THE BOOK'S OWN LANGUAGES (Jerry): xml:lang is copied to lang and the
 '           - DN  - 12/3/2026 - book's language put on <body>, so Spanish comes in Spanish and a French
 '           - DN  - 12/3/2026 - book in French; Detect language is off for the import line only.
@@ -34884,6 +34887,7 @@ Sub MS_Set_Word_Config_For_Large_Print()
     '
     ' Author: Jerry Whittaker -  jerry@vistatypelp.org
     '
+    ' Version: 3.4  Date: 12/3/2026 - Detect language automatically (Application.CheckLanguage) off (Jerry): with it on, Word re-guesses the language of an open book in the background and overwrites the languages the book or FineReader gave it
     ' Version: 3.3  Date: 9/19/2026 - puts LARGE PRINT'S OWN AutoCorrect table up, so the nineteen
     '                                compact fractions deleted below no longer come off the
     '                                transcriber's letters too. Jerry - see Sh_AutoCorrect_Switch
@@ -35226,6 +35230,12 @@ Sub MS_Set_Word_Config_For_Large_Print()
     ' early leaves them untouched. See Sh_Save_Transcriber_Settings.
     If Options.LabelSmartTags <> False Then Options.LabelSmartTags = False
     If Options.IgnoreUppercase <> False Then Options.IgnoreUppercase = False
+    ' Detect language automatically - OFF in a book (Jerry, 12/3/2026). Left on, Word re-guesses
+    ' the language of the open book in the background and overwrites what the book's xml:lang or
+    ' FineReader gave it: Big Ideas Grade 5 Vol 2 came out with 32 German, 106 French and 108
+    ' Italian markings on English text, and 32 of its 45 Spanish terms marked English. Off, Word
+    ' keeps every marking it is given (measured on VistaBuild, 12/3/2026). Hers comes back in a letter.
+    If Application.CheckLanguage <> False Then Application.CheckLanguage = False
 
     ' "Set left- and first-indent with tabs and backspaces" - ON from 8/21/2026, Jerry, 3.0.220.
     ' Large print had never written this; braille switched it OFF, and because it is one global
@@ -35242,6 +35252,7 @@ Sub MS_Set_Word_Config_For_Braille()
     '
     ' Author: Jerry Whittaker -  jerry@vistatypelp.org
     '
+    ' Version: 3.1  Date: 12/3/2026 - Detect language automatically (Application.CheckLanguage) off (Jerry): with it on, Word re-guesses the language of an open book in the background and overwrites the languages the book or FineReader gave it
     ' Version: 3.0  Date: 9/19/2026 - puts BRAILLE'S OWN AutoCorrect table up, and stops taking the
     '                                transcriber's entries off her letters. Jerry - see
     '                                Sh_AutoCorrect_Switch
@@ -35541,6 +35552,8 @@ Sub MS_Set_Word_Config_For_Braille()
     If Options.ContextualSpeller <> False Then Options.ContextualSpeller = False
     If Options.LabelSmartTags <> False Then Options.LabelSmartTags = False
     If Options.IgnoreUppercase <> False Then Options.IgnoreUppercase = False
+    ' Detect language automatically - OFF, as in large print (Jerry, 12/3/2026); see there.
+    If Application.CheckLanguage <> False Then Application.CheckLanguage = False
     ' "Set left- and first-indent with tabs and backspaces" - off for braille. Jerry, 8/18/2026.
     ' "Set left- and first-indent with tabs and backspaces" - ON from 8/21/2026, Jerry, 3.0.220.
     ' Braille had switched it off since 8/18/2026. THIS is that checkbox: proved on the build box
@@ -36534,7 +36547,7 @@ Private Function Sh_Store_To_Bool(ByVal held As String) As Boolean
 End Function
 
 ' EVERY setting a large print or braille configuration takes away from her, in one list, walked
-' by all three of the subs below - the save, the compare and the restore. Forty-two of them,
+' by all three of the subs below - the save, the compare and the restore. Forty-three of them,
 ' and the list is not guesswork: it is the union of what MS_Set_Word_Config_For_Large_Print and
 ' MS_Set_Word_Config_For_Braille actually write, read out of those two subs on 8/20/2026, plus
 ' the smart-quote settings the books took back on 8/21/2026. Nothing is subtracted: under Jerry's
@@ -36570,6 +36583,7 @@ End Function
 ' write per save and buys the promise being uniform across his whole list. The membership test is
 ' therefore: does any configuration write it, OR does the starting list state it.
 '
+' Version: 1.9  Date: 12/3/2026 - CheckLanguage, 42 -> 43: both books switch Detect language automatically off (Jerry). VT_STORE_STAMP_NOW deliberately NOT bumped: the store is read name by name, a name with nothing stored is left alone on restore and written on the next save from a letter, and a bump re-imposes the starting AutoCorrect list and is a known route to the 8/18 fault (docs/Word-Configuration-Rules.md)
 ' Version: 1.8  Date: 8/22/2026 - AutoFormatReplacePlainTextEmphasis, 36 -> 37. Nothing takes it away;
 '                                 it is here because the starting list states it and Jerry's rule
 '                                 covers every box on that list
@@ -36607,7 +36621,7 @@ Private Function Sh_Tracked_Settings() As Variant
     ' fix a pair that is invisible in the dialog anyway.
     '
     ' Built with Split rather than Array(...) and a line continuation per name: VBA allows at
-    ' most 25 continuations in one statement and there are 42 names here, which does not fail
+    ' most 25 continuations in one statement and there are 43 names here, which does not fail
     ' at the line - it fails the whole module at import, with a COM error from the build script
     ' that says nothing about continuations. 8/20/2026, and it cost a build to find.
     Dim nm As String
@@ -36620,7 +36634,7 @@ Private Function Sh_Tracked_Settings() As Variant
     nm = nm & "AutoFormatAsYouTypeReplaceQuotes,AutoFormatAsYouTypeReplaceSymbols,AutoFormatPlainTextWordMail,"
     nm = nm & "AutoFormatPreserveStyles,AutoFormatReplaceFractions,AutoFormatReplaceHyperlinks,"
     nm = nm & "AutoFormatReplaceOrdinals,AutoFormatReplacePlainTextEmphasis,AutoFormatReplaceQuotes,"
-    nm = nm & "AutoFormatReplaceSymbols,CheckGrammarAsYouType,CheckSpellingAsYouType,"
+    nm = nm & "AutoFormatReplaceSymbols,CheckGrammarAsYouType,CheckLanguage,CheckSpellingAsYouType,"
     nm = nm & "ContextualSpeller,CorrectCapsLock,CorrectDays,"
     nm = nm & "CorrectInitialCaps,CorrectSentenceCaps,CorrectTableCells,"
     nm = nm & "DisplayAutoCorrectOptions,IgnoreMixedDigits,IgnoreUppercase,"
@@ -36634,6 +36648,7 @@ End Function  '*** end of Sh_Tracked_Settings ***
 ' Application - are why this is a Select Case and not something cleverer: VBA cannot reach a
 ' property by name without CallByName, which is slower and silently returns Empty on a typo.
 '
+' Version: 1.2  Date: 12/3/2026 - CheckLanguage (Application.CheckLanguage), 42 -> 43
 ' Version: 1.1  Date: 8/22/2026 - the five AutoCorrect tab names, 37 -> 42. NOTE the one that nearly shipped:
 '                                 "Correct TWo INitial CApitals" is AutoCorrect.CorrectInitialCaps. There is
 '                                 no TwoInitialCapitals property of any kind, and an invented name here is
@@ -36670,6 +36685,7 @@ Private Function Sh_Setting_Live(ByVal nm As String) As Boolean
         Case "AutoFormatReplaceQuotes": Sh_Setting_Live = Options.AutoFormatReplaceQuotes
         Case "AutoFormatReplaceSymbols": Sh_Setting_Live = Options.AutoFormatReplaceSymbols
         Case "CheckGrammarAsYouType": Sh_Setting_Live = Options.CheckGrammarAsYouType
+        Case "CheckLanguage": Sh_Setting_Live = Application.CheckLanguage
         Case "CheckSpellingAsYouType": Sh_Setting_Live = Options.CheckSpellingAsYouType
         Case "ContextualSpeller": Sh_Setting_Live = Options.ContextualSpeller
         Case "CorrectCapsLock": Sh_Setting_Live = AutoCorrect.CorrectCapsLock
@@ -36695,6 +36711,7 @@ End Function  '*** end of Sh_Setting_Live ***
 ' Options and AutoCorrect are what brought on Office's "restart to apply your privacy settings"
 ' notice on 7/18/2026.
 '
+' Version: 1.2  Date: 12/3/2026 - CheckLanguage (Application.CheckLanguage), 42 -> 43
 ' Version: 1.1  Date: 8/22/2026 - the five AutoCorrect tab names, 37 -> 42. See the note on Sh_Setting_Live
 ' Version: 1.0  Date: 8/20/2026
 Private Sub Sh_Setting_Put(ByVal nm As String, ByVal wanted As Boolean)
@@ -36726,6 +36743,7 @@ Private Sub Sh_Setting_Put(ByVal nm As String, ByVal wanted As Boolean)
         Case "AutoFormatReplaceQuotes": If Options.AutoFormatReplaceQuotes <> wanted Then Options.AutoFormatReplaceQuotes = wanted
         Case "AutoFormatReplaceSymbols": If Options.AutoFormatReplaceSymbols <> wanted Then Options.AutoFormatReplaceSymbols = wanted
         Case "CheckGrammarAsYouType": If Options.CheckGrammarAsYouType <> wanted Then Options.CheckGrammarAsYouType = wanted
+        Case "CheckLanguage": If Application.CheckLanguage <> wanted Then Application.CheckLanguage = wanted
         ' The GATE for ReplaceTextFromSpellingChecker below, and it only blocks turning that box ON -
         ' measured 8/22/2026, see the module header. Restored first, alphabetically.
         Case "CheckSpellingAsYouType": If Options.CheckSpellingAsYouType <> wanted Then Options.CheckSpellingAsYouType = wanted
@@ -37001,7 +37019,7 @@ Sub Sh_Save_Transcriber_Settings()
     For i = LBound(names) To UBound(names)
         nm = names(i)
         live = Sh_Bool_To_Store(Sh_Setting_Live(nm))
-        ' Written only when it differs. Forty-two unconditional writes on every letter she
+        ' Written only when it differs. Forty-three unconditional writes on every letter she
         ' opens is a great deal of file work for nothing.
         If Sh_Setting_Read(VT_STORE_MINE, nm, "") <> live Then
             Sh_Setting_Write VT_STORE_MINE, nm, live

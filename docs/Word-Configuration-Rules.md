@@ -244,7 +244,9 @@ dies now leaves the flag standing, and saving stays suspended until a letter cle
 correct, because after a failure nobody knows whose values are in Word.
 
 **Do NOT bump `VT_STORE_STAMP_NOW` for any of this.** It stamps `[TranscriberSettings]`, whose
-shape did not change — `Sh_Tracked_Settings` is untouched at 42 names. Bumping would re-impose the
+shape did not change — `Sh_Tracked_Settings` was untouched at 42 names (43 from 12/3/2026, when
+`CheckLanguage` was added — and the stamp was again NOT bumped, for the reason below: the store is
+read name by name, so a name with nothing stored is skipped on restore and written on the next save). Bumping would re-impose the
 starting AutoCorrect list on every machine in the field, and worse, the stamp-mismatch path is
 itself a known route to the 8/18 fault, so bumping for tidiness could cause the very thing this
 work prevents.

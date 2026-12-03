@@ -104,7 +104,13 @@ tabs across the top. Three of them matter here:
 | **AutoFormat** | What Word changes when you run the **AutoFormat** command on a whole document |
 
 Every checkbox on those three tabs is one Word uses — **thirty-four of them** —
-along with eight more about spelling, grammar and the display of the Styles pane. **Forty-two in all.**
+along with nine more about spelling, grammar, language and the display of the Styles pane. **Forty-three in all.**
+
+One of the nine is **Detect language automatically** (Review › Language › Set Proofing Language).
+Large print and braille documents switch it off, because with it on Word keeps guessing the language of
+the text and overwrites the languages the book or ABBYY FineReader marked — short lines of numbers and
+equations came out German, French and Italian. With it off, Word keeps every language it is given.
+In an ordinary document your own setting comes back.
 
 The **AutoFormat** command is the odd one out. It reformats a whole document in one go, and while
 Word does not put it on the ribbon, VistaType has placed it on the full Vista Type LP Quick Access Toolbar... 

@@ -90,7 +90,8 @@ Installed by the Inno Setup installer (`installer/vistatype.iss`):
   and deliberately NOT in `[UninstallDelete]`.** Holds the transcriber's own Word settings that
   VistaType puts back for her: from 8/18/2026 the five spelling/grammar settings braille and large
   print switch off (`CheckGrammarAsYouType`, `IgnoreMixedDigits`, `ContextualSpeller`,
-  `LabelSmartTags`, `IgnoreUppercase`), and whatever the saved-settings library grows to hold. A
+  `LabelSmartTags`, `IgnoreUppercase`; from 12/3/2026 also `CheckLanguage`, Detect language
+  automatically), and whatever the saved-settings library grows to hold. A
   *separate folder* from `%AppData%\VistaType LP` on purpose — that one is wiped whole at uninstall,
   and a reinstall must not cost her her settings; same reasoning as the font license folder. Read and
   written with Word's own `System.PrivateProfileString` via `Sh_Settings_File` /
