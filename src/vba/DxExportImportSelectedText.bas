@@ -13,6 +13,13 @@ Sub Dx_ExportSelectionToNewFile()
     ' Exports selection to a new document preserving formatting/settings
     ' Works with Local drives and OneDrive personal and OnDrive Enterprise
     '
+    ' Version: 1.4 Date: 12/4/2026 - comment only, found while fixing issue #63
+    '   - THE EXPORT'S PAGE SETUP IS LEFT AS IT IS, ON PURPOSE. Measured on the build box: the
+    '     clone keeps the page setup of the book's LAST section, so a selection from a portrait
+    '     section of a book ending in landscape exports landscape, with that section's margins.
+    '     Large print copies the selection's page setup back (Lp_Fill_Export_Doc); braille does
+    '     not need to, because DBT makes its own pages and ignores Word's page setup (Jerry,
+    '     9/24/2026 - see Dx_Remove_Breaks). Do not add the large print cure here.
     ' Version: 1.3 Date: 9/18/2026
     '   - says so when no document is open, instead of failing on its first line. It read
     '     ActiveDocument straight away, which with nothing on screen is run-time error 4248.

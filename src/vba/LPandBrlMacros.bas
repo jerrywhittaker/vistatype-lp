@@ -18,6 +18,11 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - Sh  - 12/4/2026 - THE $pg VALIDATION MENUS (364, 366) STAY ON SCREEN (found fixing issue #63): they
+'           - Sh  - 12/4/2026 - read the whole document's top margin, which is 9999999 when sections differ, and
+'           - Sh  - 12/4/2026 - sat ten million points above the page. They read the first section's now.
+' Notes:    - Dx  - 12/4/2026 - BRAILLE EXPORT SELECTED TEXT: page setup left alone on purpose (comment only). Its
+'           - Dx  - 12/4/2026 - export takes the last section's page setup too (measured), but DBT ignores Word's.
 ' Notes:    - LP  - 12/4/2026 - A TOC ON A LANDSCAPE PAGE REACHES THE RIGHT MARGIN (Jerry, after issue #63): every TOC 1-5
 '           - LP  - 12/4/2026 - line gets its right (leader) tab at its own section's right margin, and only that tab
 '           - LP  - 12/4/2026 - moves - a hand-set tab on the line stays, the leader is kept, and a second attach

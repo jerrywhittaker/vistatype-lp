@@ -150,6 +150,10 @@ Public Sub VtRunAllTests()
     Set Suite = TestExportPageSetup_Suite()
     Reporter.ListenTo Suite
 
+    Reporter.Trace "building The $pg validation menus sit above the page"
+    Set Suite = TestPgValFormPlacement_Suite()
+    Reporter.ListenTo Suite
+
     Reporter.Finish
     Exit Sub
 

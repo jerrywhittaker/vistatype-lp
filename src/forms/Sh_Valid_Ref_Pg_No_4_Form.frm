@@ -18,6 +18,9 @@ Attribute VB_Exposed = False
 ' Sh_Valid_Ref_Pg_No_4_Form
 ' This for is showing when the user in the main doc for validating  and correcting $pg tags
 '
+' Version 1.4:  Date: 12/4/2026 - the box is placed from the top margin of the document's FIRST
+'                                 section, not the whole document's, which reads 9999999 when
+'                                 sections differ (found while fixing issue #63)
 ' Version 1.3:  Date: 8/23/2026 - the F6 line is in every button's hover text as well as on
 '                                 the form, because a screen reader does not read a Label (Jerry)
 ' Version 1.2:  Date: 8/23/2026 - the title-bar X now means Done - Exit validation. It used to
@@ -114,6 +117,7 @@ Private Sub UserForm_Initialize()
     Dim pxLeft As Long, pxTop As Long, pxWidth As Long, pxHeight As Long
     Dim pxPerPt As Double, zoomF As Double
     Dim topRange As Range
+    Dim pageTopGap As Single
     #If VBA7 Then
         Dim hDC As LongPtr
     #Else
@@ -158,6 +162,12 @@ Private Sub UserForm_Initialize()
     On Error GoTo 0
 
     If pxWidth > 0 Then
+        ' THE TOP MARGIN OF THE SECTION topRange IS IN - the first one - and not the whole
+        ' document's (found while fixing issue #63, 12/4/2026). ActiveDocument.PageSetup.TopMargin
+        ' is wdUndefined, 9999999, as soon as two sections differ in top margin (measured on the
+        ' build box), and the lines below then put the box ten million points above the page.
+        pageTopGap = topRange.Sections(1).PageSetup.TopMargin
+
         ' Center over the text column (screen px -> form points: DPI only)
         Me.Left = (pxLeft + pxWidth / 2) / pxPerPt - Me.Width / 2
 
@@ -167,7 +177,7 @@ Private Sub UserForm_Initialize()
         ' AND THEN THE FORM'S OWN HEIGHT AGAIN, so the box sits entirely ABOVE the page instead
         ' of on top of it (Jerry, 8/23/2026: it should not cover any of the document). Its bottom
         ' edge lands on the page's top edge.
-        Me.Top = pxTop / pxPerPt - ActiveDocument.PageSetup.TopMargin * zoomF - Me.Height
+        Me.Top = pxTop / pxPerPt - pageTopGap * zoomF - Me.Height
 
         ' UNLESS THERE IS NOT ROOM, and then it goes back where it used to be - on the page's top
         ' edge. There often is not room: at the 150% to 200% zoom large print work is done at, the
@@ -176,7 +186,7 @@ Private Sub UserForm_Initialize()
         ' the top margin of the page is the smaller loss - and the directions on the other dialog
         ' tell her to press a ribbon button. Found in review, 8/23/2026.
         If Me.Top < Application.Top Then
-            Me.Top = pxTop / pxPerPt - ActiveDocument.PageSetup.TopMargin * zoomF
+            Me.Top = pxTop / pxPerPt - pageTopGap * zoomF
         End If
     Else
         ' Fallback if the top of the doc is scrolled off-screen
