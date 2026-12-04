@@ -142,6 +142,10 @@ Public Sub VtRunAllTests()
     Set Suite = TestPageSetupSections_Suite()
     Reporter.ListenTo Suite
 
+    Reporter.Trace "building A TOC line's right tab is at its own section's margin"
+    Set Suite = TestTocSectionTabs_Suite()
+    Reporter.ListenTo Suite
+
     Reporter.Trace "building Export Selected Text keeps the selection's page setup"
     Set Suite = TestExportPageSetup_Suite()
     Reporter.ListenTo Suite

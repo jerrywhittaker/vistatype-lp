@@ -64,6 +64,12 @@ document's PageSetup refuses a margin with 4608 - the fault itself. Then it runs
 `Lp_Set_Book_Page_Setup` three ways and `Lp_Fit_Style_Tab_To_Sections` twice. Building the
 section break with `Range.InsertBreak` and setting `LinesPage` does not hang.
 
+**`TestTocSectionTabs.bas`** (a TOC line's right tab, Jerry, 12/4/2026, after #63) makes hidden scratch
+books - a portrait book with a landscape section holding a TOC, whole-landscape books at 11 by 8.5 and
+17 by 11 with a hand-tabbed TOC line, and a mirrored book with a half-inch gutter - checks each for the
+fault first, then runs `Lp_Fit_Style_Tab_To_Sections` twice on TOC 1 (and Print Pg Num). The gutter case
+reads a layout position, `Information(wdHorizontalPositionRelativeToPage)`, which works in a hidden book.
+
 **`TestExportPageSetup.bas`** (Export Selected Text, found while fixing #63, 12/4/2026) saves a hidden
 two-section scratch book to `%TEMP%` - sections differing in grid line pitch, orientation and margins -
 and clones it with `Documents.Add(Template:=...)` as the export does. It first checks the book has the

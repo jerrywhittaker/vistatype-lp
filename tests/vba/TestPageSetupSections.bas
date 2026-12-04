@@ -182,7 +182,7 @@ Private Sub TestPageSetup_PgNumTabs(ByVal T As TestCase)
     T.IsEqual Round(p2.TabStops(1).Position, 1), 540, "before: the landscape page number stops at 7.5 inch"
     For k = 1 To 2
         stage = "running Lp_Fit_Style_Tab_To_Sections, run " & k
-        Lp_Fit_Style_Tab_To_Sections d, "Print Pg Num", wdTabLeaderSpaces
+        Lp_Fit_Style_Tab_To_Sections d, "Print Pg Num", wdTabLeaderSpaces, False
         stage = "reading the tabs, run " & k
         TestPageSetup_Check_Tab T, p1, 540, "portrait, run " & k
         TestPageSetup_Check_Tab T, p2, 720, "landscape, run " & k

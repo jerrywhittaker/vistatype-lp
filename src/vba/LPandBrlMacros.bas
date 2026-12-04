@@ -18,6 +18,12 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - LP  - 12/4/2026 - A TOC ON A LANDSCAPE PAGE REACHES THE RIGHT MARGIN (Jerry, after issue #63): every TOC 1-5
+'           - LP  - 12/4/2026 - line gets its right (leader) tab at its own section's right margin, and only that tab
+'           - LP  - 12/4/2026 - moves - a hand-set tab on the line stays, the leader is kept, and a second attach
+'           - LP  - 12/4/2026 - changes nothing. A TOC line with a tab of its own had kept the OLD right tab too and
+'           - LP  - 12/4/2026 - stopped there, even in a whole-landscape or 11 by 17 book. In a mirrored book the TOC
+'           - LP  - 12/4/2026 - and page number tabs now leave out the gutter's width (Lp_Section_Text_Width).
 ' Notes:    - LP  - 12/4/2026 - EXPORT SELECTED TEXT KEEPS THE SELECTION'S PAGE SETUP (found fixing issue #63): the
 '           - LP  - 12/4/2026 - export took the book's LAST section's page setup, so a portrait page exported from a
 '           - LP  - 12/4/2026 - book ending in landscape came out landscape. "destDoc.PageSetup = srcDoc.PageSetup"
@@ -24110,6 +24116,16 @@ Sub Lp_Set_TOC_and_Print_Page_Num_Tab_Stops()
 '
 ' Sets TOC and Print Page Number tab stops bases on the size of the paper/screen
 '
+' Version 2.2  Date: 12/4/2026 - A TOC ON A LANDSCAPE PAGE REACHES THE RIGHT MARGIN (Jerry): some books
+'                                 are landscape throughout, or on 11 by 17, and some have a TOC on a
+'                                 page turned landscape. Each TOC 1-5 line now gets its own section's
+'                                 right tab through Lp_Fit_Style_Tab_To_Sections, which moves ONLY the
+'                                 line's right (leader) tab: a TOC line that carried a hand-set tab
+'                                 had kept the old right tab as well and stopped there, even in a
+'                                 whole-landscape book (measured on the build box). The styles' tab is
+'                                 section 1's text width from Lp_Section_Text_Width, which leaves out
+'                                 the gutter; TOCTabSetting did not, so in a mirrored book the tabs sat
+'                                 past the right margin by the gutter's width (measured)
 ' Version 2.1  Date: 12/4/2026 - THE PAGE NUMBER ON A LANDSCAPE PAGE REACHES THE RIGHT MARGIN (issue #63,
 '                                 Jerry): the style's tab is the portrait text width, so on an 11 by 8.5
 '                                 page the right-hand page number stopped 2.5" short. Each "Print Pg Num"
@@ -24127,7 +24143,12 @@ Sub Lp_Set_TOC_and_Print_Page_Num_Tab_Stops()
 ' Version 1.0  Date: 4/2/2021
 
     Dim tabPos As Single
-    tabPos = InchesToPoints(Val(TOCTabSetting))
+    Dim tocNum As Long
+
+    ' Section 1 has just been given the page size and margins chosen in the attach dialog
+    ' (Lp_Set_Book_Page_Setup), so this is the dialog's text width - less the gutter, which
+    ' TOCTabSetting (width less the two margins) does not take off.
+    tabPos = Lp_Section_Text_Width(ActiveDocument.Sections(1).PageSetup)
 
     Lp_Set_One_Style_Tab "TOC 1", tabPos, wdTabLeaderDots
     Lp_Set_One_Style_Tab "TOC 2", tabPos, wdTabLeaderDots
@@ -24136,31 +24157,50 @@ Sub Lp_Set_TOC_and_Print_Page_Num_Tab_Stops()
     Lp_Set_One_Style_Tab "TOC 5", tabPos, wdTabLeaderDots
     Lp_Set_One_Style_Tab "Print Pg Num", tabPos, wdTabLeaderSpaces
 
-    ' The style holds the portrait (section 1) width; a page turned landscape needs its own.
-    Lp_Fit_Style_Tab_To_Sections ActiveDocument, "Print Pg Num", wdTabLeaderSpaces
+    ' The style holds section 1's width; a page turned landscape needs its own.
+    Lp_Fit_Style_Tab_To_Sections ActiveDocument, "Print Pg Num", wdTabLeaderSpaces, False
+    For tocNum = 1 To 5
+        Lp_Fit_Style_Tab_To_Sections ActiveDocument, "TOC " & tocNum, wdTabLeaderDots, True
+    Next tocNum
 
 End Sub   '*** end of Lp_Set_TOC_and_Print_Page_Num_Tab_Stops macro ***
 
-' Every paragraph in styleName gets ONE right tab at the right margin of its own section -
-' PageWidth less the left and right margins, the same sum the style's own tab is made from
-' (TOCTabSetting) - and no other tab (issue #63, Jerry, 12/4/2026). The style can hold only one
-' position, and since 12/4/2026 a re-attached book keeps its landscape pages, so on those the
-' right-hand reference page number stopped at the portrait width.
+' The width of a section's text: the page width less the left and right margins and, unless it
+' is at the top of the page, the gutter. With mirror margins on, Word adds the gutter to the
+' inside margin of every page, so the text is that much narrower (measured on the build box,
+' 12/4/2026: 8.5" page, half-inch margins, half-inch gutter - the text starts 1" in on an odd
+' page and the right margin is at 8", 7" of text, not 7.5").
 '
-' Where the style's tab is already right - every portrait page - the paragraph keeps it and
-' nothing is written. On a landscape page the style's tab is cleared on the paragraph and the
+' Version: 1.0  Date: 12/4/2026
+Private Function Lp_Section_Text_Width(ByVal ps As PageSetup) As Single
+    Dim w As Single
+    w = ps.PageWidth - ps.LeftMargin - ps.RightMargin
+    If ps.GutterPos <> wdGutterPosTop Then w = w - ps.Gutter
+    Lp_Section_Text_Width = w
+End Function   '*** end of Lp_Section_Text_Width ***
+
+' Every paragraph in styleName gets its right tab at the right margin of its own section -
+' Lp_Section_Text_Width, the same width the style's own tab is made from (issue #63, Jerry,
+' 12/4/2026). The style can hold only one position, and since 12/4/2026 a re-attached book
+' keeps its landscape pages, so on those the right-hand reference page number, and the page
+' number of a TOC line, stopped at the portrait width.
+'
+' tocLine False (Print Pg Num): the paragraph keeps ONE right tab and no other tab
+' (Lp_Fit_One_Para_Tab). tocLine True (TOC 1-5): only the line's right (leader) tab moves, and
+' every other tab stop on the line stays (Lp_Fit_TOC_Para_Tab).
+'
+' Where the style's tab is already right - every page the size of section 1 - the paragraph
+' keeps it and nothing is written. Elsewhere the wrong tab is cleared on the paragraph and the
 ' paragraph's own tab added. Safe to run again: a paragraph already right is not touched, and
 ' a page turned back to portrait loses the paragraph's own tab and gets the style's back.
-'
-' Only for a style whose paragraphs hold one right tab and nothing else. NOT for the TOC
-' styles: a TOC line can carry other tab stops of its own, and this would clear them.
 '
 ' Clears tab stops one at a time, never TabStops.ClearAll - see Lp_Set_TOC_and_Print_Page_Num_
 ' Tab_Stops (issue #56).
 '
+' Version: 1.1  Date: 12/4/2026 - TOC lines too (tocLine), and the width leaves out the gutter
 ' Version: 1.0  Date: 12/4/2026
 Private Sub Lp_Fit_Style_Tab_To_Sections(ByVal Doc As Document, ByVal styleName As String, _
-                                         ByVal tabLeader As Long)
+                                         ByVal tabLeader As Long, ByVal tocLine As Boolean)
     Dim r As Range
     Dim p As Paragraph
     Dim wanted As Single
@@ -24186,10 +24226,12 @@ Private Sub Lp_Fit_Style_Tab_To_Sections(ByVal Doc As Document, ByVal styleName 
         If r.End <= lastEnd Then Exit Do      ' no progress - never loop for ever
         lastEnd = r.End
         For Each p In r.Paragraphs
-            With p.Range.Sections(1).PageSetup
-                wanted = .PageWidth - .LeftMargin - .RightMargin
-            End With
-            Lp_Fit_One_Para_Tab p, wanted, tabLeader
+            wanted = Lp_Section_Text_Width(p.Range.Sections(1).PageSetup)
+            If tocLine Then
+                Lp_Fit_TOC_Para_Tab p, wanted
+            Else
+                Lp_Fit_One_Para_Tab p, wanted, tabLeader
+            End If
         Next p
         If r.End >= Doc.Content.End Then Exit Do
         r.Collapse wdCollapseEnd
@@ -24226,6 +24268,58 @@ Private Sub Lp_Fit_One_Para_Tab(ByVal p As Paragraph, ByVal wanted As Single, By
         stops.Add Position:=wanted, Alignment:=wdAlignTabRight, Leader:=tabLeader
     End If
 End Sub   '*** end of Lp_Fit_One_Para_Tab ***
+
+' One TOC line: put its right (leader) tab at wanted and leave every other tab stop on the line
+' where it is (Jerry, 12/4/2026).
+'
+' The leader tab is the right-aligned set stop furthest right; its leader character is kept. Also
+' cleared: any other right-aligned stop that draws a leader, or that sits past wanted. Those are
+' old right tabs, not tabs someone set for the text. Measured on the build box, 12/4/2026: adding a
+' tab stop to a TOC line by hand writes the style's right tab onto the line as well, so when the
+' attach later moved the style's tab the line kept the old one too, and its page number stopped
+' there - 7.5" on an 11 by 8.5 page. A left, center or decimal tab, or a right tab with no
+' leader short of the margin, is the transcriber's and stays.
+'
+' A line with no right tab at all is left alone: there is no leader tab to move. A line already
+' right is not touched, so a second attach writes nothing.
+'
+' Clears tab stops one at a time, never TabStops.ClearAll (issue #56).
+'
+' Version: 1.0  Date: 12/4/2026
+Private Sub Lp_Fit_TOC_Para_Tab(ByVal p As Paragraph, ByVal wanted As Single)
+    Dim stops As TabStops
+    Dim i As Long
+    Dim lastRight As Long
+    Dim tabLeader As Long
+    Dim kept As Boolean
+
+    ' Set stops only - Word's default stops are listed too, with CustomTab False.
+    Set stops = p.TabStops
+    For i = 1 To stops.Count
+        If stops(i).CustomTab And stops(i).Alignment = wdAlignTabRight Then lastRight = i
+    Next i
+    If lastRight = 0 Then Exit Sub
+    tabLeader = stops(lastRight).Leader
+
+    ' Backwards, so clearing a stop does not move the ones still to be looked at.
+    For i = stops.Count To 1 Step -1
+        With stops(i)
+            If .CustomTab And .Alignment = wdAlignTabRight Then
+                If i = lastRight Or .Leader <> wdTabLeaderSpaces Or .Position > wanted + 0.5 _
+                   Or Abs(.Position - wanted) < 0.5 Then
+                    If Abs(.Position - wanted) < 0.5 And .Leader = tabLeader And Not kept Then
+                        kept = True
+                    Else
+                        .Clear
+                    End If
+                End If
+            End If
+        End With
+    Next i
+    If Not kept Then
+        stops.Add Position:=wanted, Alignment:=wdAlignTabRight, Leader:=tabLeader
+    End If
+End Sub   '*** end of Lp_Fit_TOC_Para_Tab ***
 
 Private Sub Lp_Set_One_Style_Tab(ByVal styleName As String, ByVal tabPos As Single, ByVal tabLeader As Long)
 '
