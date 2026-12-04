@@ -413,6 +413,12 @@ Sub Lp_Import_Exported_Selection_File()
     '
     ' Imports another Word file into this one at the cursor.
     '
+    ' Version: 1.5  Date: 12/4/2026
+    '   - REFERENCE PAGE NUMBERS AND TOC LINES REACH THIS BOOK'S MARGIN (reported by Jerry on
+    '     3.0.754): text imported from a portrait document onto a landscape page kept the
+    '     portrait right tab - a tab of its own came with it, and the rest took this book's
+    '     style, which holds section 1's width. Step 8 runs Lp_Fit_Page_Number_And_TOC_Tabs on
+    '     this book, the same fitting the attach does
     ' Version: 1.4  Date: 11/24/2026
     '   - the imported text takes THIS BOOK'S spacing and italics settings (Jerry): the book's
     '     line spacing, letter spacing and italics marker are copied onto the hidden file
@@ -538,6 +544,19 @@ Sub Lp_Import_Exported_Selection_File()
     Set sourceDoc = Nothing
     
     destDoc.Activate
+
+    ' 8. Reference page numbers and TOC lines reach THIS book's margins (Jerry, 12/4/2026, on
+    ' 3.0.754). The lines come in with the right tab of the file they came from: a tab of their
+    ' own travels with them, and the rest follow this book's style, which holds section 1's
+    ' width - so on a landscape page of a portrait book, or with a tab from the file, the number
+    ' stopped short (measured on the build box). The attach's own fitting runs over the whole
+    ' book: a line already right is not touched, and the styles are not changed. Large print
+    ' books only - a TOC in any other document is not the add-in's to move.
+    If Lp_Is_The_Attached_Template_LP = True Then
+        Sh_Progress_Say 97, "Setting the page number tabs"
+        Lp_Fit_Page_Number_And_TOC_Tabs destDoc
+    End If
+
     Application.ScreenUpdating = True
     
     ' Final UI Polish: Move cursor to the end of the newly inserted text

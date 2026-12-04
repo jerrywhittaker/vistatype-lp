@@ -76,6 +76,12 @@ and clones it with `Documents.Add(Template:=...)` as the export does. It first c
 #63 fault and that the old steps export a section 1 selection landscape, then runs `Lp_Fill_Export_Doc`
 inside section 1, inside section 2 and across both. It deletes the scratch file afterwards.
 
+**`TestImportPageNumTabs.bas`** (Import Selected Text, reported by Jerry 12/4/2026 on 3.0.754) saves a
+portrait source to `%TEMP%` and puts it into hidden books with the import's own steps - `Documents.Open`
+hidden, then `Range.FormattedText` - into a landscape section of a portrait book and into a
+whole-landscape book. It checks the fault first, then runs `Lp_Fit_Page_Number_And_TOC_Tabs` twice. The
+import macro itself is not run (its file dialog). It deletes the scratch file afterwards.
+
 **One more exception, and it is careful: `TestAutoCorrectTables.bas`** runs `Sh_AutoCorrect_Switch`
 against Word's real AutoCorrect list and the real list files (issue #21). Word's list belongs to
 the application, not a document, so it does not hang. It backs up the three

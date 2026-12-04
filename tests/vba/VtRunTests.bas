@@ -158,6 +158,10 @@ Public Sub VtRunAllTests()
     Set Suite = TestDxExportTrailingPara_Suite()
     Reporter.ListenTo Suite
 
+    Reporter.Trace "building Import Selected Text: page numbers and TOC lines reach the margin"
+    Set Suite = TestImportPageNumTabs_Suite()
+    Reporter.ListenTo Suite
+
     Reporter.Finish
     Exit Sub
 

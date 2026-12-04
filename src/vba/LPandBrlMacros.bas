@@ -18,6 +18,10 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - LP  - 12/4/2026 - IMPORT SELECTED TEXT: PAGE NUMBERS AND TOC LINES REACH THE MARGIN (Jerry, 3.0.754): text
+'           - LP  - 12/4/2026 - imported from a portrait document onto a landscape page kept the portrait right tab and
+'           - LP  - 12/4/2026 - the number stopped short. The import now runs the attach's fitting on the book
+'           - LP  - 12/4/2026 - (Lp_Fit_Page_Number_And_TOC_Tabs, taken out of Lp_Set_TOC_and_Print_Page_Num_Tab_Stops).
 ' Notes:    - Dx  - 12/4/2026 - BRAILLE EXPORT SELECTED TEXT NO LONGER ENDS IN A BLANK LINE (found fixing issue #63):
 '           - Dx  - 12/4/2026 - the cut kept the book's last paragraph mark as well as the selection's, so every
 '           - Dx  - 12/4/2026 - export short of the end of the book ended with an empty paragraph, one section or
@@ -24130,6 +24134,8 @@ Sub Lp_Set_TOC_and_Print_Page_Num_Tab_Stops()
 '
 ' Sets TOC and Print Page Number tab stops bases on the size of the paper/screen
 '
+' Version 2.3  Date: 12/4/2026 - the fitting of each line's tab moved into Lp_Fit_Page_Number_And_TOC_Tabs,
+'                                 which Import Selected Text runs too. Nothing else changed
 ' Version 2.2  Date: 12/4/2026 - A TOC ON A LANDSCAPE PAGE REACHES THE RIGHT MARGIN (Jerry): some books
 '                                 are landscape throughout, or on 11 by 17, and some have a TOC on a
 '                                 page turned landscape. Each TOC 1-5 line now gets its own section's
@@ -24157,7 +24163,6 @@ Sub Lp_Set_TOC_and_Print_Page_Num_Tab_Stops()
 ' Version 1.0  Date: 4/2/2021
 
     Dim tabPos As Single
-    Dim tocNum As Long
 
     ' Section 1 has just been given the page size and margins chosen in the attach dialog
     ' (Lp_Set_Book_Page_Setup), so this is the dialog's text width - less the gutter, which
@@ -24172,12 +24177,26 @@ Sub Lp_Set_TOC_and_Print_Page_Num_Tab_Stops()
     Lp_Set_One_Style_Tab "Print Pg Num", tabPos, wdTabLeaderSpaces
 
     ' The style holds section 1's width; a page turned landscape needs its own.
-    Lp_Fit_Style_Tab_To_Sections ActiveDocument, "Print Pg Num", wdTabLeaderSpaces, False
-    For tocNum = 1 To 5
-        Lp_Fit_Style_Tab_To_Sections ActiveDocument, "TOC " & tocNum, wdTabLeaderDots, True
-    Next tocNum
+    Lp_Fit_Page_Number_And_TOC_Tabs ActiveDocument
 
 End Sub   '*** end of Lp_Set_TOC_and_Print_Page_Num_Tab_Stops macro ***
+
+' Every "Print Pg Num" and TOC 1-5 paragraph in the book gets its right tab at its own section's
+' right margin, through Lp_Fit_Style_Tab_To_Sections. The styles are not changed. Run by the
+' attach (Lp_Set_TOC_and_Print_Page_Num_Tab_Stops) and, since 12/4/2026, by Import Selected
+' Text (Lp_Import_Exported_Selection_File), which brings lines in with the tabs of the file they
+' came from. Safe to run again: a line already right is not touched, so nothing piles up.
+'
+' Version: 1.0  Date: 12/4/2026 - taken out of Lp_Set_TOC_and_Print_Page_Num_Tab_Stops so the
+'                               import can run it (reported by Jerry, 12/4/2026, on 3.0.754)
+Sub Lp_Fit_Page_Number_And_TOC_Tabs(ByVal Doc As Document)
+    Dim tocNum As Long
+
+    Lp_Fit_Style_Tab_To_Sections Doc, "Print Pg Num", wdTabLeaderSpaces, False
+    For tocNum = 1 To 5
+        Lp_Fit_Style_Tab_To_Sections Doc, "TOC " & tocNum, wdTabLeaderDots, True
+    Next tocNum
+End Sub   '*** end of Lp_Fit_Page_Number_And_TOC_Tabs ***
 
 ' The width of a section's text: the page width less the left and right margins and, unless it
 ' is at the top of the page, the gutter. With mirror margins on, Word adds the gutter to the

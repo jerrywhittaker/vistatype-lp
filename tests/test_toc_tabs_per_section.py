@@ -13,6 +13,7 @@ from test_toc_never_deletes_a_line import module_text, procedures
 
 SUB = "Lp_Set_TOC_and_Print_Page_Num_Tab_Stops"
 FIT = "Lp_Fit_Style_Tab_To_Sections"
+FIT_ALL = "Lp_Fit_Page_Number_And_TOC_Tabs"
 TOC_PARA = "Lp_Fit_TOC_Para_Tab"
 WIDTH = "Lp_Section_Text_Width"
 
@@ -28,10 +29,14 @@ def test_the_style_tab_is_section_ones_text_width(repo_root):
 
 
 def test_toc_lines_and_page_number_lines_are_fitted_per_section(repo_root):
-    body = "\n".join(_code(procedures(module_text(repo_root))[SUB]))
-    assert f'{FIT} ActiveDocument, "Print Pg Num", wdTabLeaderSpaces, False' in body
+    # Since 12/4/2026 the fitting lives in Lp_Fit_Page_Number_And_TOC_Tabs, so Import Selected
+    # Text can run it too; the attach calls it on the book.
+    procs = procedures(module_text(repo_root))
+    assert f"{FIT_ALL} ActiveDocument" in "\n".join(_code(procs[SUB]))
+    body = "\n".join(_code(procs[FIT_ALL]))
+    assert f'{FIT} Doc, "Print Pg Num", wdTabLeaderSpaces, False' in body
     assert "For tocNum = 1 To 5" in body
-    assert f'{FIT} ActiveDocument, "TOC " & tocNum, wdTabLeaderDots, True' in body
+    assert f'{FIT} Doc, "TOC " & tocNum, wdTabLeaderDots, True' in body
 
 
 def test_the_width_leaves_out_the_gutter_and_the_fit_uses_it(repo_root):
@@ -53,7 +58,7 @@ def test_a_toc_line_keeps_its_other_tabs_and_nothing_calls_clearall(repo_root):
     assert ".CustomTab And .Alignment = wdAlignTabRight" in text
     assert "tabLeader = stops(lastRight).Leader" in text
     assert "stops.Add Position:=wanted, Alignment:=wdAlignTabRight, Leader:=tabLeader" in text
-    for name in (SUB, FIT, TOC_PARA, WIDTH):
+    for name in (SUB, FIT_ALL, FIT, TOC_PARA, WIDTH):
         assert not any("ClearAll" in l for l in _code(procs[name])), name
 
 
