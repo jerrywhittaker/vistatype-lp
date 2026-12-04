@@ -28,7 +28,8 @@
 #   make stage   Copy the license into dist/ alongside the built shipping files.
 #   make installer  Compile the Inno Setup installer on the Windows box; copies the
 #                Setup.exe back to dist/. Ships the .dotm, the .dotx and the GPL. UNSIGNED -
-#                for testing on the build box.
+#                for testing on the build box. Leaves only the newest three Setup.exe files
+#                in dist/ on the box.
 #   make installer-signed  The same, but the Setup.exe AND the uninstaller it leaves behind are
 #                signed and timestamped with Azure Artifact Signing, then checked with
 #                signtool verify. For a release. Needs WIN_SIGNTOOL, WIN_SIGN_DLIB and
@@ -502,6 +503,12 @@ installer-build: check-config check-branding $(if $(SIGNING),check-sign-config) 
 	$(SSH) '$(WIN_PWSH) -NoProfile -Command "Remove-Item \"$(WIN_DIR)/dist/setup-staged.exe\" -Force -ErrorAction SilentlyContinue"'
 	$(SSH) '$(WIN_PWSH) -NoProfile -Command "$$d = Join-Path ([Environment]::GetFolderPath(\"Desktop\")) \"VT Installer\"; if (-not (Test-Path $$d)) { New-Item -ItemType Directory -Force -Path $$d | Out-Null }; Copy-Item \"$(WIN_DIR)/dist/$(SETUP_EXE)\" $$d -Force"'
 	@echo "Built dist/$(SETUP_EXE)  ($(if $(SIGNING),SIGNED and timestamped,UNSIGNED); also copied to 'VT Installer' on the build box Desktop)"
+	@# Keep only the newest three Setup.exe files in dist/ ON THE BOX (12/4/2026): every build
+	@# left one there, 67 of them by then, and C: on the box was down to 4 GB. Newest by version
+	@# number, not by date. Only dist/ on the box - never the Desktop "VT Installer" folder,
+	@# which Jerry keeps himself, and never local dist/. A failure only warns; it never stops
+	@# the build.
+	$(SSH) '$(WIN_PWSH) -NoProfile -Command "try { $$f = @(Get-ChildItem -LiteralPath \"$(WIN_DIR)/dist\" -File -Filter \"VistaType LP and Braille Macros Setup *.exe\"); while ($$f.Count -gt 3) { $$m = $$f[0]; foreach ($$x in $$f) { if ([version]$$x.BaseName.Split(\" \")[-1] -lt [version]$$m.BaseName.Split(\" \")[-1]) { $$m = $$x } }; Remove-Item -LiteralPath $$m.FullName -Force -ErrorAction Stop; Write-Host (\"Removed old installer from dist/ on the box: \" + $$m.Name); $$f = @($$f -ne $$m) } } catch { Write-Host (\"WARNING: could not prune old installers in dist/ on the box: \" + $$_) }; exit 0"'
 
 # --- scan the built installer with about seventy antivirus engines ---
 # Deliberately NOT part of `make installer`: the upload is public and permanent, so it has to

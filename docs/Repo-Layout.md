@@ -248,6 +248,29 @@ tools/windows/  Export-Vba.ps1 / Import-Vba.ps1 / New-UserForm.ps1 / Run-VbaTest
                  capture-* folder there before Windows clears them. Never stops Word or MathType.
                  Install: scp both to vistabuild:VistaWatch/, then run Install-Watch42.ps1 there;
                  remove with Install-Watch42.ps1 -Remove (the output folder stays)
+                watch-word.ps1 — the issue #56 crash-dump watcher (ProcDump on Jerry's own Word,
+                 first-chance access violation). Installed BY HAND to C:\Tools\ProcDump\ on the box
+                 and run by the logon task "VistaProcDump" (S4U as jerry, Highest); log
+                 C:\Tools\ProcDump\watch.log, dumps C:\CrashDumps. Written 11/24-25/2026 and only on
+                 the box until 12/4/2026, when it came into the repo with ONE MiniPlus dump per crash
+                 (`-mp -n 1`, was two full `-ma` dumps of about 1.2 GB each) and arming only at
+                 >= 4 GB free. ProcDump's help says a .NET process is dumped full anyway, and Word
+                 loads .NET through SWIFT, so the saving is not yet measured. KILLING PROCDUMP KILLS
+                 THE WORD IT WATCHES: to update it, copy the new script over only while no Word and
+                 no procdump64 is running, then Stop-/Start-ScheduledTask VistaProcDump (the
+                 one-shot swap-watcher.ps1 on the box does the waiting when Word is open). Remove
+                 it, with everything else for #56, once #56 is solved
+                Clean-BuildBox.ps1 — the box's daily cleanup, added 12/4/2026 after C: fell to 4 GB
+                 free (4.8 GB of ~WRF*.tmp files in SYSTEM's INetCache\Content.Word alone - every
+                 headless Word the builds and tests start leaves some). Installed BY HAND with
+                 `-Install` (copies itself to C:\Tools\Cleanup\ and registers the task
+                 "VistaBoxCleanup": daily at 3:00 AM or as soon as the box is up after, and at each
+                 logon, as SYSTEM so nothing shows); `-Remove` takes the task away. Does nothing
+                 while any Word runs. Otherwise deletes both Content.Word folders' files (SYSTEM's
+                 and jerry's), Temp files older than 2 days (Windows, jerry, SYSTEM), and VistaWatch
+                 captures, C:\CrashDumps *.dmp and jerry's AppData\Local\CrashDumps older than 14
+                 days - so copy a #56 dump off within two weeks to keep it. Never touches Desktop or
+                 Documents. One line per run in C:\Tools\Cleanup\cleanup.log
                 Setup-SigningTools.ps1 — one-time box preparation for CODE SIGNING, added
                  8/17/2026 when Jerry bought the Certum card. Installs only the Windows SDK's
                  SigningTools feature (which lands in the usual C:\Program Files (x86)\Windows
@@ -498,6 +521,11 @@ Makefile        pull / build / build-dispatch / ribbon / qat / read / fonts / tr
                  up yet". After ISCC, signtool verify /pa must pass AND report a timestamp, or the
                  make fails. `font-installer-signed` does the same for the font-only installer.
                  docs/Code-Signing.md, "Signing with Azure Artifact Signing")
+                (After every installer build, `make installer` leaves only the newest three
+                 "VistaType LP and Braille Macros Setup *.exe" files in dist/ ON THE BOX, newest by
+                 version number - added 12/4/2026, when 67 old ones had piled up and C: there was
+                 down to 4 GB. It never touches the Desktop "VT Installer" folder, which Jerry keeps
+                 himself, or local dist/; a failure there only warns)
                 (`make fonts` rebuilds VistaTypeLP Sans from the current Noto Sans, Noto Sans Math
                  and Noto Sans Symbols releases. It REACHES THE NETWORK, so it is deliberately not
                  part of `make installer`; twelve checks run at the end and it refuses to claim
