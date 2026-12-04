@@ -12,6 +12,15 @@ Sub Lp_Export_Selection_To_NewFile()
     '
     ' copies selected text to a new file - Exact Clone of Master DNA
     '
+    ' Version 1.4 Date: 12/4/2026
+    '   - THE EXPORT HAS THE PAGE SETUP OF THE SECTION THE SELECTION IS IN (found while fixing
+    '     issue #63). Emptying the clone leaves it one section with the book's LAST section's
+    '     page setup, so text exported from a portrait page of a book that ends on a landscape
+    '     page came out landscape, with that section's margins (measured 12/4/2026). The line
+    '     "destDoc.PageSetup = srcDoc.PageSetup" that was meant to put it right copied nothing
+    '     at all - measured, even between two one-section documents - and raised nothing, so it
+    '     is gone. The clone's emptying, the paste and the section-break cleanup moved into
+    '     Lp_Fill_Export_Doc, which then copies the page setup section by section
     ' Version 1.3 Date: 9/18/2026
     '   - says so when no document is open, instead of failing on its first line. It read
     '     ActiveDocument straight away, which with nothing on screen is run-time error 4248.
@@ -152,19 +161,9 @@ Sub Lp_Export_Selection_To_NewFile()
     End If
 
     Lp_UpdateProgressBar "Setting up the new document", 60
-    ' Wipe the body content of the clone (Headers/Styles remain)
-    destDoc.Content.Delete
-    
-    ' Paste the selection
-    destDoc.Range(0, 0).FormattedText = rangeToCopy.FormattedText
-    
-    ' Explicitly copy PageSetup again just to be 100% certain
-    destDoc.PageSetup = srcDoc.PageSetup
-    
-    ' Standard cleanup
-    With destDoc.Range.Find
-        .Text = "^b": .Replacement.Text = "^p": .Execute Replace:=wdReplaceAll
-    End With
+    ' Empty the clone, paste the selection, and give it the page setup of the section the
+    ' selection is in (issue #63 follow-on, 12/4/2026) - see Lp_Fill_Export_Doc.
+    Lp_Fill_Export_Doc destDoc, rangeToCopy
     
     ' OUR BAR STAYS UP ACROSS THE SAVE, and this was tried the other way first.
     '
@@ -287,6 +286,71 @@ ErrHandler:
     Resume CleanExit
 
 End Sub '  *** end of Lp_Export_Selection_To_NewFile macro ***
+
+'=== FILL THE EXPORT DOCUMENT ===
+Private Sub Lp_Fill_Export_Doc(ByVal destDoc As Document, ByVal rangeToCopy As Range)
+    '
+    ' Fills the export document - a clone of the book - with the selection, and gives it the
+    ' page setup of the section(s) the selection came from.
+    '
+    ' Version: 1.0  Date: 12/4/2026 (found while fixing issue #63)
+    '   WHY THE PAGE SETUP HAS TO BE COPIED. The clone starts with every section of the book.
+    '   Emptying it removes the section breaks, and what is left is ONE section carrying the
+    '   page setup of the book's LAST section. Measured on the build box 12/4/2026: a selection
+    '   in section 1 (portrait) of a book whose section 2 is landscape exported as landscape,
+    '   with section 2's margins. The paste only brings a section break's own page setup with
+    '   it when the selection crosses one, and the "^b" cleanup below then takes those breaks
+    '   out again, which leaves the last section's page setup over all of it.
+    '
+    '   WHY NOT destDoc.PageSetup = srcDoc.PageSetup, which is what the macro used to do: it
+    '   copies nothing. Measured 12/4/2026 between two one-section documents, and on books whose
+    '   sections differ in line pitch, orientation or margins: no error, and no change.
+    '
+    '   So each section of the export takes its page setup from the matching section of the
+    '   selection, one property at a time, onto ONE section's PageSetup - never the whole
+    '   document's, which refuses every assignment when its sections differ in grid line pitch
+    '   (4608, issue #63). Once the cleanup has taken the breaks out there is one section, and
+    '   it takes the page setup of the section the selection STARTS in.
+    '
+    Dim k As Long
+    Dim fromSetup As PageSetup
+
+    ' Wipe the body content of the clone (Headers/Styles remain)
+    destDoc.Content.Delete
+
+    ' Paste the selection
+    destDoc.Range(0, 0).FormattedText = rangeToCopy.FormattedText
+
+    ' Standard cleanup
+    With destDoc.Range.Find
+        .Text = "^b": .Replacement.Text = "^p": .Execute Replace:=wdReplaceAll
+    End With
+
+    For k = 1 To destDoc.Sections.count
+        If k > rangeToCopy.Sections.count Then Exit For
+        Set fromSetup = rangeToCopy.Sections(k).PageSetup
+        With destDoc.Sections(k).PageSetup
+            If .Orientation <> fromSetup.Orientation Then
+                On Error Resume Next
+                .Orientation = fromSetup.Orientation   ' portrait raises if the first item is a drop cap
+                Err.Clear
+                On Error GoTo 0
+            End If
+            .PageWidth = fromSetup.PageWidth
+            .PageHeight = fromSetup.PageHeight
+            .TopMargin = fromSetup.TopMargin
+            .BottomMargin = fromSetup.BottomMargin
+            .LeftMargin = fromSetup.LeftMargin
+            .RightMargin = fromSetup.RightMargin
+            .GutterPos = fromSetup.GutterPos
+            .MirrorMargins = fromSetup.MirrorMargins
+            .Gutter = fromSetup.Gutter
+            .HeaderDistance = fromSetup.HeaderDistance
+            .FooterDistance = fromSetup.FooterDistance
+            .VerticalAlignment = fromSetup.VerticalAlignment
+        End With
+    Next k
+End Sub '*** end of Lp_Fill_Export_Doc ***
 
 '=== FORCE THE .docx EXTENSION ===
 '

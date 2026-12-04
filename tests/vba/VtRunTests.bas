@@ -142,6 +142,10 @@ Public Sub VtRunAllTests()
     Set Suite = TestPageSetupSections_Suite()
     Reporter.ListenTo Suite
 
+    Reporter.Trace "building Export Selected Text keeps the selection's page setup"
+    Set Suite = TestExportPageSetup_Suite()
+    Reporter.ListenTo Suite
+
     Reporter.Finish
     Exit Sub
 

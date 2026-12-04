@@ -18,6 +18,11 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - LP  - 12/4/2026 - EXPORT SELECTED TEXT KEEPS THE SELECTION'S PAGE SETUP (found fixing issue #63): the
+'           - LP  - 12/4/2026 - export took the book's LAST section's page setup, so a portrait page exported from a
+'           - LP  - 12/4/2026 - book ending in landscape came out landscape. "destDoc.PageSetup = srcDoc.PageSetup"
+'           - LP  - 12/4/2026 - copied nothing (measured) and is gone; Lp_Fill_Export_Doc (LpExportImportSelectedText)
+'           - LP  - 12/4/2026 - copies it onto each section, from the section the selection starts in.
 ' Notes:    - LP  - 12/4/2026 - RE-ATTACHING AN OLD BOOK NO LONGER STOPS AT THE MARGINS (issue #63): the attach puts
 '           - LP  - 12/4/2026 - the page setup on each section in turn (Lp_Set_Book_Page_Setup). Setting it on the
 '           - LP  - 12/4/2026 - whole document raised 4608 "Value out of range" when sections differ in grid line

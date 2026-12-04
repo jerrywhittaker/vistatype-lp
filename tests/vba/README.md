@@ -64,6 +64,12 @@ document's PageSetup refuses a margin with 4608 - the fault itself. Then it runs
 `Lp_Set_Book_Page_Setup` three ways and `Lp_Fit_Style_Tab_To_Sections` twice. Building the
 section break with `Range.InsertBreak` and setting `LinesPage` does not hang.
 
+**`TestExportPageSetup.bas`** (Export Selected Text, found while fixing #63, 12/4/2026) saves a hidden
+two-section scratch book to `%TEMP%` - sections differing in grid line pitch, orientation and margins -
+and clones it with `Documents.Add(Template:=...)` as the export does. It first checks the book has the
+#63 fault and that the old steps export a section 1 selection landscape, then runs `Lp_Fill_Export_Doc`
+inside section 1, inside section 2 and across both. It deletes the scratch file afterwards.
+
 **One more exception, and it is careful: `TestAutoCorrectTables.bas`** runs `Sh_AutoCorrect_Switch`
 against Word's real AutoCorrect list and the real list files (issue #21). Word's list belongs to
 the application, not a document, so it does not hang. It backs up the three
