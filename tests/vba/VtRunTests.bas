@@ -154,6 +154,10 @@ Public Sub VtRunAllTests()
     Set Suite = TestPgValFormPlacement_Suite()
     Reporter.ListenTo Suite
 
+    Reporter.Trace "building Braille Export Selected Text ends with the selection"
+    Set Suite = TestDxExportTrailingPara_Suite()
+    Reporter.ListenTo Suite
+
     Reporter.Finish
     Exit Sub
 

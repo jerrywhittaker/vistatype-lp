@@ -18,6 +18,11 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - Dx  - 12/4/2026 - BRAILLE EXPORT SELECTED TEXT NO LONGER ENDS IN A BLANK LINE (found fixing issue #63):
+'           - Dx  - 12/4/2026 - the cut kept the book's last paragraph mark as well as the selection's, so every
+'           - Dx  - 12/4/2026 - export short of the end of the book ended with an empty paragraph, one section or
+'           - Dx  - 12/4/2026 - many. Dx_Cut_Export_To_Selection takes it off; a selected empty paragraph stays. A
+'           - Dx  - 12/4/2026 - selection taking in the book's last mark (Ctrl+A) no longer fails with 4608.
 ' Notes:    - LP  - 12/4/2026 - TOCTabSetting ("Right Margin Tab Setting") IS GONE: it was the page width less the
 '           - LP  - 12/4/2026 - two margins, so it left out a mirrored book's gutter, and since 89cf8da nothing read it -
 '           - LP  - 12/4/2026 - the tabs come from Lp_Section_Text_Width and no box shows it. Worked out in three

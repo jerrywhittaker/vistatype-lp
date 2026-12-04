@@ -13,6 +13,17 @@ Sub Dx_ExportSelectionToNewFile()
     ' Exports selection to a new document preserving formatting/settings
     ' Works with Local drives and OneDrive personal and OnDrive Enterprise
     '
+    ' Version: 1.5 Date: 12/4/2026
+    '   - THE EXPORT NO LONGER ENDS IN A BLANK LINE. Cutting the clone down to the selection kept
+    '     the book's own last paragraph mark AND the selection's last mark, so every export that
+    '     stopped short of the end of the book - one section or many, mid-paragraph or at the end
+    '     of one - ended with an empty paragraph, in the style of the book's last paragraph
+    '     (measured on the build box). Version 1.2 took out a mark the macro ADDED; this one was
+    '     left by the cut, and the "one mark" test it kept saw a mark and did nothing. Now
+    '     Dx_Cut_Export_To_Selection takes off an empty last paragraph that lies wholly after
+    '     the end of the selection; an empty paragraph that WAS selected stays.
+    '   - a selection taking in the book's last paragraph mark (Ctrl+A) no longer fails with
+    '     4608: the end mark stops one short of it
     ' Version: 1.4 Date: 12/4/2026 - comment only, found while fixing issue #63
     '   - THE EXPORT'S PAGE SETUP IS LEFT AS IT IS, ON PURPOSE. Measured on the build box: the
     '     clone keeps the page setup of the book's LAST section, so a selection from a portrait
@@ -55,7 +66,7 @@ Sub Dx_ExportSelectionToNewFile()
     Dim originalBackgroundSave As Boolean
     Dim bgSaveCaptured As Boolean
     Dim userChoice As VbMsgBoxResult
-    Dim startPos As Long, endPos As Long
+    Dim endPos As Long
     Dim errNum As Long
     Dim errText As String
 
@@ -93,8 +104,15 @@ Sub Dx_ExportSelectionToNewFile()
     
     ' Place point-bookmarks to "lock" the boundaries
     ' We use these to identify the "keep zone" in the cloned file
+    ' The end mark goes no further than just before the book's last paragraph mark. A selection
+    ' that takes in that mark (Ctrl+A, or the whole last paragraph) ends AT the end of the
+    ' document, and a bookmark there is refused with 4608 "Value out of range" (measured
+    ' 12/4/2026), so the export failed with dialog 260. The export's own last mark stands in
+    ' for the book's, so nothing selected is lost.
+    endPos = rngSel.End
+    If endPos > srcDoc.Content.End - 1 Then endPos = srcDoc.Content.End - 1
     srcDoc.Bookmarks.Add Name:="DxExportStart", Range:=srcDoc.Range(rngSel.start, rngSel.start)
-    srcDoc.Bookmarks.Add Name:="DxExportEnd", Range:=srcDoc.Range(rngSel.End, rngSel.End)
+    srcDoc.Bookmarks.Add Name:="DxExportEnd", Range:=srcDoc.Range(endPos, endPos)
     
     Dx_UpdateProgressBar "Reading the selection", 10
     srcDoc.Save ' CRITICAL: Ensures the new bookmarks are in the file used as the template
@@ -165,31 +183,9 @@ Sub Dx_ExportSelectionToNewFile()
     '===========================================================
     Dx_UpdateProgressBar "Copying the selection into it", 50
     
-    If destDoc.Bookmarks.Exists("DxExportEnd") And destDoc.Bookmarks.Exists("DxExportStart") Then
-        
-        ' Capture static positions
-        startPos = destDoc.Bookmarks("DxExportStart").Range.start
-        endPos = destDoc.Bookmarks("DxExportEnd").Range.End
-        
-        ' A. Delete Tail First (Bottom up prevents shifting indices)
-        If endPos < destDoc.Range.End - 1 Then
-            destDoc.Range(endPos, destDoc.Range.End - 1).Delete
-        End If
-        
-        ' B. Delete Head
-        If startPos > 0 Then
-            destDoc.Range(0, startPos).Delete
-        End If
-        
-        ' C. Cleanup Bookmarks in dest
-        If destDoc.Bookmarks.Exists("DxExportStart") Then destDoc.Bookmarks("DxExportStart").Delete
-        If destDoc.Bookmarks.Exists("DxExportEnd") Then destDoc.Bookmarks("DxExportEnd").Delete
-    End If
-    
-    ' Ensure clean paragraph ending - exactly ONE mark.
-    ' A second, unconditional InsertAfter stood here, so every exported braille file ended
-    ' with a blank paragraph, which is a blank line in the braille. Jerry, 8/30/2026.
-    If Right(destDoc.Range.Text, 1) <> vbCr Then destDoc.Range.InsertAfter vbCr
+    ' Cut the clone down to the selection, and take off the empty paragraph that cutting
+    ' leaves at the end - see Dx_Cut_Export_To_Selection.
+    Dx_Cut_Export_To_Selection destDoc
 
     '===========================================================
     ' 6. SAVE AND CLOSE
@@ -305,6 +301,68 @@ ErrHandler:
            "Braille Macros (260)"
     Resume CleanExit
 End Sub '*** end of Dx_ExportSelectionToNewFile macro ***
+
+'=== CUT THE EXPORT DOWN TO THE SELECTION ===
+'
+' Version 1.0 Date: 12/4/2026
+'
+' destDoc is the clone of the saved book, carrying the bookmarks DxExportStart and DxExportEnd
+' at the two ends of the selection. Everything after the end and before the start is deleted,
+' and then the empty paragraph that cutting leaves at the end is taken off.
+'
+' WHY THERE IS ONE. The tail is cut up to the book's last paragraph mark, which Word will not
+' delete, so that mark stays - and the selection's own last paragraph keeps a mark of its own
+' too, even when the selection ends mid-paragraph (Word puts one there). Measured on the build
+' box, 12/4/2026, on one-section and three-section books: every export that stopped short of
+' the end of the book ended with an empty paragraph in the book's LAST paragraph's style. In
+' braille that is a blank line.
+'
+' WHICH EMPTY PARAGRAPH GOES. Only one that lies wholly after the end of the selection - its
+' start at or past DxExportEnd. So an empty paragraph the transcriber DID select stays, and a
+' selection that reaches the end of the book, which never gets the extra one, is untouched.
+'
+' HOW IT GOES. Deleting the empty last paragraph's range takes out the mark before it, and the
+' paragraph before keeps its own style, indents and mark (measured). After a SECTION BREAK
+' that does nothing - Word will not merge the last section away that way - so the break
+' itself is deleted and the test runs again. The export then never ends in a section break,
+' which only ever started an empty page. Page setup is not touched: DBT makes its own pages.
+'
+Private Sub Dx_Cut_Export_To_Selection(ByVal destDoc As Document)
+    Dim startPos As Long, endPos As Long
+    Dim lastStart As Long, lastEnd As Long
+    Dim pass As Long
+
+    If Not (destDoc.Bookmarks.Exists("DxExportEnd") And destDoc.Bookmarks.Exists("DxExportStart")) Then Exit Sub
+
+    startPos = destDoc.Bookmarks("DxExportStart").Range.start
+    endPos = destDoc.Bookmarks("DxExportEnd").Range.End
+
+    ' The tail first, so the head's positions do not move.
+    If endPos < destDoc.Content.End - 1 Then destDoc.Range(endPos, destDoc.Content.End - 1).Delete
+    If startPos > 0 Then destDoc.Range(0, startPos).Delete
+
+    ' Three passes at most: a break on a line of its own takes two (the break, then the
+    ' empty line it stood on), and a loop that stops changing anything stops.
+    For pass = 1 To 3
+        If destDoc.Paragraphs.Count < 2 Then Exit For
+        If Not destDoc.Bookmarks.Exists("DxExportEnd") Then Exit For
+        lastStart = destDoc.Paragraphs.Last.Range.start
+        lastEnd = destDoc.Content.End
+        If destDoc.Paragraphs.Last.Range.Text <> vbCr Then Exit For
+        If lastStart < destDoc.Bookmarks("DxExportEnd").Range.End Then Exit For
+
+        destDoc.Paragraphs.Last.Range.Delete
+        If destDoc.Content.End = lastEnd And lastStart > 0 Then
+            If destDoc.Range(lastStart - 1, lastStart).Text = Chr$(12) Then
+                destDoc.Range(lastStart - 1, lastStart).Delete
+            End If
+        End If
+        If destDoc.Content.End = lastEnd Then Exit For
+    Next pass
+
+    If destDoc.Bookmarks.Exists("DxExportStart") Then destDoc.Bookmarks("DxExportStart").Delete
+    If destDoc.Bookmarks.Exists("DxExportEnd") Then destDoc.Bookmarks("DxExportEnd").Delete
+End Sub '*** end of Dx_Cut_Export_To_Selection ***
 
 '=== FORCE THE .docx EXTENSION ===
 '
