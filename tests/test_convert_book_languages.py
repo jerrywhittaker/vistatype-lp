@@ -49,25 +49,52 @@ def test_the_converter_uses_both_before_the_htm_and_the_body(repo_root):
     assert htm < body
 
 
-def test_detection_is_off_for_the_import_line_only(repo_root):
+def test_detection_is_off_from_the_import_to_the_end(repo_root):
+    """Issue #59, second try (12/3/2026): put back straight after the import, Word re-guessed
+    short English lines during the equations and while box 401 waited, and 3.0.747's mark did
+    not hold - the next edit cleared it (measured). Detection now goes off before the import and
+    back on only through Sh_Language_Check_Back, at every way out."""
     code = _code(repo_root)
     ins = code.index("finalDoc.Range.InsertFile fileName:=importPath, ConfirmConversions:=False")
     assert code[ins - 3:ins] == ["lang_Prev = Application.CheckLanguage", "langSaved = True",
                                  "Application.CheckLanguage = False"]
-    assert code[ins + 1:ins + 4] == ["finalDoc.Content.LanguageDetected = True",
-                                     "Application.CheckLanguage = lang_Prev", "langSaved = False"]
     sets = [l for l in code if l.startswith("Application.CheckLanguage")]
-    assert len(sets) == 2, "detection is touched only around the import"
-    assert "If langSaved Then Application.CheckLanguage = lang_Prev" in code
+    assert sets == ["Application.CheckLanguage = False"], "only Sh_Language_Check_Back puts it back"
+    backs = [i for i, l in enumerate(code) if l.startswith("Sh_Language_Check_Back ")]
+    assert len(backs) == 3, "the 402 closed-book exit, the declined Save As, and the very end"
+    for b in backs:
+        assert code[b + 1] == "langSaved = False"
+    assert "If langSaved Then Sh_Language_Check_Back finalDoc, lang_Prev" in code
 
 
-def test_the_book_is_marked_checked_before_detection_goes_back_on(repo_root):
-    """Issue #59, 12/3/2026: with Detect language put back on and the book unmarked, Word
-    re-guessed short English lines as Italian, French and German the moment the picture loop
-    touched the book (measured on VistaBuild). Marking the book as already checked first stopped
-    it. The mark must come after the import and before detection goes back on."""
+def test_every_exit_sub_after_the_import_puts_detection_back(repo_root):
     code = _code(repo_root)
     ins = code.index("finalDoc.Range.InsertFile fileName:=importPath, ConfirmConversions:=False")
-    mark = code.index("finalDoc.Content.LanguageDetected = True")
-    back = code.index("Application.CheckLanguage = lang_Prev")
-    assert ins < mark < back
+    handler = code.index("ConvertFailed:")
+    for i in range(ins, handler):
+        if code[i] == "Exit Sub":
+            near = code[max(ins, i - 12):i]
+            assert any(l.startswith("Sh_Language_Check_Back ") for l in near), \
+                f"an Exit Sub at code line {i} leaves Detect language off"
+
+
+def test_the_last_thing_is_the_check_back(repo_root):
+    """After 313 and the prodnote note: Word guesses while a box waits, too."""
+    code = _code(repo_root)
+    handler = code.index("ConvertFailed:")
+    last_exit = max(i for i in range(handler) if code[i] == "Exit Sub")
+    assert code[last_exit - 2:last_exit] == ["Sh_Language_Check_Back doc, lang_Prev", "langSaved = False"]
+    s313 = next(i for i, l in enumerate(code) if '"Operation Complete (313)"' in l)
+    note = code.index("Sh_Prodnote_Info_Form.Show")
+    assert s313 < note < last_exit - 2
+
+
+def test_the_check_back_marks_the_book_before_the_setting(repo_root):
+    body = [l.strip() for l in procedures(module_text(repo_root))["Sh_Language_Check_Back"]
+            if l.strip() and not l.strip().startswith("'")]
+    assert body[0].startswith("Sub Sh_Language_Check_Back(ByVal doc As Document, ByVal wasOn As Boolean)")
+    mark = body.index("doc.Content.LanguageDetected = True")
+    back = body.index("Application.CheckLanguage = wasOn")
+    assert mark < back
+    assert "On Error Resume Next" in body[:mark], "a closed book must not stop the setting going back"
+    assert "doc.Saved = wasSaved" in body, "the mark is not the user's edit; the saved state is kept"

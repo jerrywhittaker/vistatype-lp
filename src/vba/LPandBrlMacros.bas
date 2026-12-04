@@ -18,6 +18,12 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - LP  - 12/3/2026 - THE BOOK'S LANGUAGE SURVIVES THE ATTACH (issue #61, Jerry): each style's language is
+'           - LP  - 12/3/2026 - noted before the LP template goes on and put back after, so a German FineReader book
+'           - LP  - 12/3/2026 - no longer turns English.
+' Notes:    - DN  - 12/3/2026 - ISSUE #59, SECOND TRY (Jerry): Detect language automatically stays off from the
+'           - DN  - 12/3/2026 - import to the very end of the conversion, and the book is marked as checked before
+'           - DN  - 12/3/2026 - it goes back on (Sh_Language_Check_Back).
 ' Notes:    - LP  - 12/3/2026 - DUPLICATE WORK TAKEN OUT OF THE ATTACH (Jerry): the first $pg red pass in File
 '           - LP  - 12/3/2026 - Cleanup, the attach's second empty-paragraph and Abbyy passes, Lp_Fix_Normal_Styles
 '           - LP  - 12/3/2026 - on a first attach (File Cleanup has just run it), the first table-border call and
@@ -22969,10 +22975,56 @@ Sub Lp_Write_Lp_Template_Path_Into_Document_Header()
 
 End Sub
 
+Private Function Lp_Note_Style_Languages(ByVal targetDoc As Document) As Object
+'
+' Each style's language before the LP template goes on (issue #61): a Scripting.Dictionary of
+' style name -> LanguageID. Styles with no single language (table and list styles, 9999999) are
+' left out. Read only; nothing in the book changes.
+'
+' Version: 1.0  Date: 12/3/2026 - issue #61 (Jerry)
+'
+    Dim d As Object, sty As Style, lid As Long
+    Set d = CreateObject("Scripting.Dictionary")
+    On Error Resume Next
+    For Each sty In targetDoc.Styles
+        lid = 0
+        lid = sty.LanguageID
+        If Err.Number = 0 And lid > 0 And lid <> wdUndefined Then d(sty.NameLocal) = lid
+        Err.Clear
+    Next sty
+    On Error GoTo 0
+    Set Lp_Note_Style_Languages = d
+End Function
+
+Private Sub Lp_Put_Style_Languages_Back(ByVal targetDoc As Document, ByVal before As Object)
+'
+' After the LP template goes on (issue #61): every style whose language the attach changed gets
+' its own language back, so the text that takes its language from the style - a German book's
+' German - reads as it did. Only the language is put back; the template's fonts, sizes and
+' spacing stay. A style the template added is not in the list and keeps the template's language.
+'
+' Version: 1.0  Date: 12/3/2026 - issue #61 (Jerry)
+'
+    Dim nm As Variant, lid As Long
+    If before Is Nothing Then Exit Sub
+    On Error Resume Next
+    For Each nm In before.Keys
+        lid = 0
+        lid = targetDoc.Styles(CStr(nm)).LanguageID
+        If Err.Number = 0 And lid <> before(nm) Then targetDoc.Styles(CStr(nm)).LanguageID = before(nm)
+        Err.Clear
+    Next nm
+    On Error GoTo 0
+End Sub
+
 Sub Lp_Attach_The_Template()
 
     ' Attaches the LP template with style changes
     '
+    ' Version: 5.4  Date: 12/3/2026 - THE BOOK'S LANGUAGE SURVIVES THE ATTACH (issue #61, Jerry): each
+    '                style's language is noted before the template goes on and put back after
+    '                (Lp_Note_Style_Languages, Lp_Put_Style_Languages_Back); a German FineReader book
+    '                turned English on the .AttachedTemplate line (measured)
     ' Version: 5.3  Date: 12/3/2026 - duplicate work out (Jerry): Lp_Fix_Normal_Styles runs only on a re-attach
     '                (File Cleanup runs it on a new book), and the second empty-paragraph and Abbyy passes
     '                are gone - File Cleanup ran both on the same book
@@ -23284,6 +23336,7 @@ DoEvents
     'attach "LargePrintTemplate.dotx"
     With ActiveDocument
             Dim TemplatePathandName As String
+            Dim styleLangs As Object   ' style name -> its language before the attach (issue #61)
             TemplatePathandName = Options.DefaultFilePath(wdUserTemplatesPath) + "\" + LP_TEMPLATE_FILE
             If Sh_FileExists(TemplatePathandName) Then  ' is the large print template available for this user?
                 ' Only on a RE-ATTACH (Jerry, 12/3/2026). A new book has just been through File
@@ -23291,9 +23344,18 @@ DoEvents
                 ' and a second run found nothing new. A re-attach skips File Cleanup, so it still
                 ' needs this one.
                 If Lp_Doc_Was_Already_LP Then Lp_Fix_Normal_Styles
+                ' THE BOOK'S LANGUAGE SURVIVES THE ATTACH (issue #61, Jerry, 12/3/2026). The attach
+                ' copies the template's styles in, and the template's Normal is English: a German
+                ' FineReader book, whose German came from its own Normal, turned English on this
+                ' line and on no other (measured). Text the book marks German itself is not touched
+                ' by the attach (measured) - but setting German on text in a German book writes no
+                ' mark at all, since Word stores only a language that differs from the style's.
+                ' So each style's language is noted first and put back straight after.
+                Set styleLangs = Lp_Note_Style_Languages(ActiveDocument)
                 .UpdateStylesOnOpen = True
                 .AttachedTemplate = TemplatePathandName
                 .UpdateStylesOnOpen = False  ' supresses any further style updates
+                Lp_Put_Style_Languages_Back ActiveDocument, styleLangs
                 ' Every step from here down is a DIRECT call, not Application.Run (issue #26,
                 ' 10/9/2026), for the reason given at Lp_Fix_Common_File_Errors above: Run never
                 ' hands an error back, so AttachFailed never saw a failure inside one.
@@ -40107,10 +40169,35 @@ Sub Sh_SleepForSeconds(ByVal Seconds As Double)
     Loop
 End Sub
 
+Sub Sh_Language_Check_Back(ByVal doc As Document, ByVal wasOn As Boolean)
+'
+' Puts Detect language automatically (Application.CheckLanguage) back to wasOn, after marking the
+' book as already language-checked, so Word does not re-guess its languages the moment it is
+' touched (issue #59). The book may be Nothing or closed (box 402 leaves Word usable): the mark is
+' then skipped and the setting still goes back. The mark is not an edit the user made, so the
+' book's saved state is kept as it was. The mark is not written into the saved .docx.
+'
+' Version: 1.0  Date: 12/3/2026 - issue #59 (Jerry)
+'
+    Dim wasSaved As Boolean
+    On Error Resume Next
+    If Not doc Is Nothing Then
+        wasSaved = doc.Saved
+        If Err.Number = 0 Then
+            doc.Content.LanguageDetected = True
+            doc.Saved = wasSaved
+        End If
+        Err.Clear
+    End If
+    Application.CheckLanguage = wasOn
+    Err.Clear
+End Sub
+
 Sub Sh_Convert_XML_File_To_Word_Document()
 '
 ' Automatically converts an .xml (NIMAS or DAISY) file into a Word Document with reference pages tagged with $pg
 '
+' Version: 4.4  Date: 12/3/2026 - ISSUE #59, SECOND TRY (Jerry): 4.3's mark was cleared by the next edit and Word still guessed during the equations and while box 401 waited (measured). Detect language automatically now stays off from the import to the very end; at each way out Sh_Language_Check_Back marks the book as checked and puts the setting back (zero guesses, measured, one run)
 ' Version: 4.3  Date: 12/3/2026 - NO LANGUAGE GUESSES AFTER THE IMPORT (issue #59, Jerry): the book is marked as already language-checked (Content.LanguageDetected = True) before Detect language automatically is put back on, because with it back on and the book unmarked, Word re-guessed short lines as soon as the picture loop touched the book - Italian, French and German on English text, and correct Spanish overwritten (measured). Marked first, nothing was guessed (measured, one run). The mark is not kept in the saved .docx
 ' Version: 4.2  Date: 12/3/2026 - THE BOOK'S OWN LANGUAGES (Jerry): each xml:lang gets a lang beside it (Sh_Copy_XmlLang_To_Lang) and the book's language goes on <body> (Sh_Book_Language), because Word's importer reads only lang=; Detect language automatically is off for the InsertFile line only and put back straight after, since with it on the importer drops lang= and guesses (Spanish came in English, "6,000 lb = _______ T" in French - measured). 4.1's conversion-long switch is taken out
 ' Version: 4.0  Date: 12/2/2026 - a braille book's MathType equations are NOT formatted by MathType (Jerry): Format Equations is skipped, 295 is shown in place of 401, and 313 says so. Formatting would only redraw each picture and set the Times 12 the equations are already built with. DBT is expected to read the equation's data, not its picture - not yet tried in DBT
@@ -40479,25 +40566,20 @@ Sub Sh_Convert_XML_File_To_Word_Document()
     finalDoc.ShowGrammaticalErrors = False
     On Error GoTo ConvertFailed   ' re-arm, do not switch error handling off
 
-    ' DETECT LANGUAGE AUTOMATICALLY IS OFF FOR THE IMPORT ONLY (Jerry, 12/3/2026). With it on,
-    ' the importer throws away the lang= the book gives - Spanish came in English - and guesses
-    ' instead: "6,000 lb = _______ T" came in French (both measured on VistaBuild, 12/3/2026).
-    ' With it off, every lang= is kept. Switching it back on afterwards did not change what was
-    ' imported (also measured), so it is put back straight after this one line; it is
-    ' Word-wide, not the book's. ConvertFailed puts it back if the import fails.
+    ' DETECT LANGUAGE AUTOMATICALLY IS OFF FROM HERE TO THE VERY END (Jerry, 12/3/2026). With it
+    ' on, the importer throws away the lang= the book gives - Spanish came in English - and
+    ' guesses instead: "6,000 lb = _______ T" came in French (both measured on VistaBuild).
+    ' It is NOT put back straight after the import (issue #59, second try): back on with the book
+    ' open, Word re-guessed short English lines as Italian, French and German - during the
+    ' equations going in and while box 401 waited - and marking the book as checked here did not
+    ' hold, because the next edit clears the mark (all measured). So it stays off until the
+    ' conversion ends, and Sh_Language_Check_Back marks the book checked and puts it back at each
+    ' way out: zero guesses (measured, one run). ConvertFailed puts it back if anything fails.
     lang_Prev = Application.CheckLanguage
     langSaved = True
     Application.CheckLanguage = False
     ' Use InsertFile instead of Copy/Paste to prevent the 0x5 Clipboard Crash
     finalDoc.Range.InsertFile fileName:=importPath, ConfirmConversions:=False
-    ' THE BOOK IS MARKED AS ALREADY CHECKED BEFORE DETECTION GOES BACK ON (issue #59, Jerry,
-    ' 12/3/2026). Switched back on with the book open, Word re-guessed the languages of short
-    ' lines as soon as the next step touched the book: 108 Italian, 106 French and 32 German
-    ' marks on English text, and correct Spanish overwritten. Marked first, it guessed nothing
-    ' (measured on VistaBuild). The mark is not kept when the book is saved.
-    finalDoc.Content.LanguageDetected = True
-    Application.CheckLanguage = lang_Prev
-    langSaved = False
 
     If importPath <> htmlPath Then
         On Error Resume Next
@@ -40940,6 +41022,8 @@ FormatTheEquations:
                 Application.Options.CheckGrammarAsYouType = gram_Prev
                 Application.Options.CheckSpellingAsYouType = spell_Prev
                 Application.Options.Pagination = pag_Prev
+                Sh_Language_Check_Back doc, lang_Prev
+                langSaved = False
                 Sh_Progress_Close
                 Exit Sub
             End If
@@ -41021,6 +41105,9 @@ FormatTheEquations:
         ActiveWindow.View.Type = wdPrintView
         On Error GoTo ConvertFailed   ' re-arm, do not switch error handling off
 
+        ' Detect language back on, the book marked as checked first (issue #59).
+        Sh_Language_Check_Back doc, lang_Prev
+        langSaved = False
         Exit Sub
     End If
 
@@ -41076,6 +41163,12 @@ FormatTheEquations:
         On Error GoTo 0
     End If
 
+    ' The LAST thing the conversion does (issue #59): the book is marked as already checked and
+    ' Detect language automatically goes back to the transcriber's own setting. Not before 313 and
+    ' the prodnote note - Word guesses while a box waits, too (measured during box 401).
+    Sh_Language_Check_Back doc, lang_Prev
+    langSaved = False
+
     Exit Sub
 
 ConvertFailed:
@@ -41095,7 +41188,7 @@ ConvertFailed:
     ' False back would switch live spell check, grammar check and background pagination OFF for
     ' the rest of the session - exactly the harm this handler exists to prevent. optsSaved is the
     ' guard; do not remove it on the grounds that the three are "obviously" set by then.
-    If langSaved Then Application.CheckLanguage = lang_Prev
+    If langSaved Then Sh_Language_Check_Back finalDoc, lang_Prev
     If optsSaved Then
         Application.Options.Pagination = pag_Prev
         Application.Options.CheckSpellingAsYouType = spell_Prev

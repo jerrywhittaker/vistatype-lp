@@ -380,6 +380,9 @@ def test_a_book_closed_while_402_is_up_ends_the_run_quietly(repo_root):
     assert block == ["application.options.checkgrammarasyoutype = gram_prev",
                      "application.options.checkspellingasyoutype = spell_prev",
                      "application.options.pagination = pag_prev",
+                     # Detect language back on too (issue #59, 12/3/2026); the book is gone, so
+                     # Sh_Language_Check_Back skips the mark and puts the setting back.
+                     "sh_language_check_back doc, lang_prev", "langsaved = false",
                      "sh_progress_close", "exit sub"], block
 
 
