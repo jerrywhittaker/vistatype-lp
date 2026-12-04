@@ -16,6 +16,9 @@ Attribute VB_Exposed = False
 
 ' Lp_Attach_An_Lp_Template_Form
 '
+' Version: 7.2  Date: 12/4/2026 - TOCTabSetting is no longer worked out in AttachOkay_Click. It
+'                                left out the gutter, and nothing read it: the tabs come from
+'                                Lp_Section_Text_Width, and no box shows it (found fixing issue #63)
 ' Version: 7.1  Date: 11/29/2026 - both font buttons (FontSans, FontTahoma) are Tahoma 9.75,
 '                                down from 10.2, to match the point size buttons (Jerry)
 ' Version: 7.0  Date: 11/29/2026 - a NEW book has no font button preselected: the
@@ -350,7 +353,6 @@ Private Sub AttachOkay_Click()
     PBM = Str(Round(Val(BMarginSizeValue), 2))
     PLM = Str(Round(Val(LMarginSizeValue), 2))
     PRM = Str(Round(Val(RMarginSizeValue), 2))
-    TOCTabSetting = Str(Val(PPW) - (Val(PLM) + Val(PRM)))
     
     If MirroredCheckBox = True Then
         PMM = True

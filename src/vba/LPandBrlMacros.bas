@@ -18,6 +18,10 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - LP  - 12/4/2026 - TOCTabSetting ("Right Margin Tab Setting") IS GONE: it was the page width less the
+'           - LP  - 12/4/2026 - two margins, so it left out a mirrored book's gutter, and since 89cf8da nothing read it -
+'           - LP  - 12/4/2026 - the tabs come from Lp_Section_Text_Width and no box shows it. Worked out in three
+'           - LP  - 12/4/2026 - places (form 338, Lp_Get_Doc_Setup_Params, Sh_Doc_Info), stored nowhere.
 ' Notes:    - Sh  - 12/4/2026 - THE $pg VALIDATION MENUS (364, 366) STAY ON SCREEN (found fixing issue #63): they
 '           - Sh  - 12/4/2026 - read the whole document's top margin, which is 9999999 when sections differ, and
 '           - Sh  - 12/4/2026 - sat ten million points above the page. They read the first section's now.
@@ -3669,7 +3673,6 @@ Public Const LP_FILL_MAX_UNDERSCORES As Integer = 500
 ' such a document completely alone, so reading the license cannot reconfigure Word or reset the
 ' transcriber's Styles pane. 8/3/2026.
 Public Sh_Skip_Open_Handler As Boolean
-Public TOCTabSetting As String
 Public PPH As String  ' Print Page Height
 Public PPW As String  ' Print Page Width
 Public PTM As String  ' Print Page Top Margin
@@ -22519,6 +22522,9 @@ Sub Lp_Get_Doc_Setup_Params()
 
     ' get font and page settings for current document and place in public variables
     '
+    ' Version: 1.8  Date: 12/4/2026 - no longer works out TOCTabSetting ("Right Margin Tab Setting"):
+    '                               it left out the gutter, and nothing read it but the test display
+    '                               below, which is commented out
     ' Version: 1.7  Date: 12/4/2026 - reads the page from the section the cursor is in
     '                               (Sh_Target_Section), as Sh_Doc_Info does, not from the whole
     '                               document - that answers wdUndefined, 9999999, when the sections
@@ -22548,7 +22554,6 @@ Sub Lp_Get_Doc_Setup_Params()
     ' Tahoma here, correctly, because that is what its Normal style inherited from the template.
     Lp_Base_Font_Name = ActiveDocument.Styles(wdStyleNormal).Font.Name
     If Len(Trim(Lp_Base_Font_Name)) = 0 Then Lp_Base_Font_Name = LP_FONT_TAHOMA
-    TOCTabSetting = Str(Val(PPW) - (Val(PLM) + Val(PRM)))
  
     If ps.Orientation = 1 Then 'Landscape
         PPO = "L"
@@ -22595,8 +22600,7 @@ Sub Lp_Get_Doc_Setup_Params()
                 & " Gutter Size                         = " + PPG & vbCr _
                 & " Binding Margin                 = " + Trim(str(Val(PLM) + Val(PPG))) & vbCr _
                 & " Orientation                        = " + PPO & vbCr _
-                & " Output Media Type           = " + DM & vbCr _
-                & " Right Margin Tab Setting = " + Trim(TOCTabSetting), , "VistaType LP Document Settings"
+                & " Output Media Type           = " + DM, , "VistaType LP Document Settings"
                 
       Sh_GP_String_1 = ""
 
@@ -24152,7 +24156,7 @@ Sub Lp_Set_TOC_and_Print_Page_Num_Tab_Stops()
 
     ' Section 1 has just been given the page size and margins chosen in the attach dialog
     ' (Lp_Set_Book_Page_Setup), so this is the dialog's text width - less the gutter, which
-    ' TOCTabSetting (width less the two margins) does not take off.
+    ' the old TOCTabSetting (width less the two margins, removed 12/4/2026) did not take off.
     tabPos = Lp_Section_Text_Width(ActiveDocument.Sections(1).PageSetup)
 
     Lp_Set_One_Style_Tab "TOC 1", tabPos, wdTabLeaderDots
@@ -38578,6 +38582,7 @@ Sub Sh_Doc_Info()
 '
 ' Shows the settings and path info of the current Document
 '
+' Version: 2.6  Date: 12/4/2026 - no longer works out TOCTabSetting, which the box never showed
 ' Version: 2.5  Date: 11/28/2026 - one more tab on "Typeface recorded at attach" and "Mirrored
 '                               Margins" (Jerry saw both short in 2.4). The message box's tab stops are
 '                               56 pixels apart, not the 48 TextRenderer gave; with 56, exactly those two
@@ -38680,7 +38685,6 @@ Sub Sh_Doc_Info()
     Lp_Base_Font_Size = ActiveDocument.Styles(wdStyleNormal).Font.Size
     Lp_Base_Font_Name = ActiveDocument.Styles(wdStyleNormal).Font.Name
     If Len(Trim(Lp_Base_Font_Name)) = 0 Then Lp_Base_Font_Name = LP_FONT_TAHOMA
-    TOCTabSetting = Str(Val(PPW) - (Val(PLM) + Val(PRM)))
 
     If ps.Orientation = 1 Then 'Landscape
         PPO = "L"
