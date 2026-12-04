@@ -138,6 +138,10 @@ Public Sub VtRunAllTests()
     Set Suite = TestBookType_Suite()
     Reporter.ListenTo Suite
 
+    Reporter.Trace "building Page setup goes on each section (issue #63)"
+    Set Suite = TestPageSetupSections_Suite()
+    Reporter.ListenTo Suite
+
     Reporter.Finish
     Exit Sub
 

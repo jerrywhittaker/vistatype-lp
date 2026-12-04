@@ -58,6 +58,12 @@ large print box (426): a second scratch book with its own Box Red and Box Blue s
 hidden scratch book, with its own "Italics Red" character style, and runs the two Range-based
 steps of `Sh_Color_Dollar_PG_Red` on it. It never touches the Selection.
 
+**`TestPageSetupSections.bas`** (issue #63, 12/4/2026) makes a hidden two-section scratch book whose
+sections differ in grid line pitch, section 2 landscape, and first checks that the whole
+document's PageSetup refuses a margin with 4608 - the fault itself. Then it runs
+`Lp_Set_Book_Page_Setup` three ways and `Lp_Fit_Style_Tab_To_Sections` twice. Building the
+section break with `Range.InsertBreak` and setting `LinesPage` does not hang.
+
 **One more exception, and it is careful: `TestAutoCorrectTables.bas`** runs `Sh_AutoCorrect_Switch`
 against Word's real AutoCorrect list and the real list files (issue #21). Word's list belongs to
 the application, not a document, so it does not hang. It backs up the three

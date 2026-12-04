@@ -18,6 +18,14 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - LP  - 12/4/2026 - RE-ATTACHING AN OLD BOOK NO LONGER STOPS AT THE MARGINS (issue #63): the attach puts
+'           - LP  - 12/4/2026 - the page setup on each section in turn (Lp_Set_Book_Page_Setup). Setting it on the
+'           - LP  - 12/4/2026 - whole document raised 4608 "Value out of range" when sections differ in grid line
+'           - LP  - 12/4/2026 - pitch. On a re-attach a landscape section stays landscape, at the chosen size turned
+'           - LP  - 12/4/2026 - on its side. Oversize pictures are fitted to their own section's width when sections
+'           - LP  - 12/4/2026 - differ; the error log and Lp_Get_Doc_Setup_Params read one section, not wdUndefined.
+'           - LP  - 12/4/2026 - AND the reference page number on a landscape page reaches the right margin: each Print
+'           - LP  - 12/4/2026 - Pg Num paragraph gets a right tab at its own section's margin (Lp_Fit_Style_Tab_To_Sections).
 ' Notes:    - LP  - 12/3/2026 - THE BOOK'S LANGUAGE SURVIVES THE ATTACH (issue #61, Jerry): each style's language is
 '           - LP  - 12/3/2026 - noted before the LP template goes on and put back after, so a German FineReader book
 '           - LP  - 12/3/2026 - no longer turns English.
@@ -22495,6 +22503,10 @@ Sub Lp_Get_Doc_Setup_Params()
 
     ' get font and page settings for current document and place in public variables
     '
+    ' Version: 1.7  Date: 12/4/2026 - reads the page from the section the cursor is in
+    '                               (Sh_Target_Section), as Sh_Doc_Info does, not from the whole
+    '                               document - that answers wdUndefined, 9999999, when the sections
+    '                               differ, as they do in a book with a landscape page (issue #63)
     ' Version: 1.6  Date: 8/8/2026 - also reads the typeface back off the Normal style, into
     '                               Lp_Base_Font_Name, the same way the size has always been read
     ' Version: 1.5  Date: 12/11/2020 - minor fixt to PPG
@@ -22504,13 +22516,16 @@ Sub Lp_Get_Doc_Setup_Params()
     ' Version: 1.1  Date: 10/15/2020 - new method for determining Lp_Base_Font_Size
     ' Version: 1.0  Date: 4/29/2020
     
-    PTM = ActiveDocument.PageSetup.TopMargin / Application.InchesToPoints(1)
-    PBM = ActiveDocument.PageSetup.BottomMargin / Application.InchesToPoints(1)
-    PLM = ActiveDocument.PageSetup.LeftMargin / Application.InchesToPoints(1)
-    PRM = ActiveDocument.PageSetup.RightMargin / Application.InchesToPoints(1)
-    PPH = Round(PointsToInches(ActiveDocument.PageSetup.PageHeight), 2)
-    PPW = Round(PointsToInches(ActiveDocument.PageSetup.PageWidth), 2)
-    PMM = ActiveDocument.PageSetup.MirrorMargins  ' Zero = not mirrored
+    Dim ps As PageSetup
+    Set ps = Sh_Target_Section().PageSetup
+
+    PTM = ps.TopMargin / Application.InchesToPoints(1)
+    PBM = ps.BottomMargin / Application.InchesToPoints(1)
+    PLM = ps.LeftMargin / Application.InchesToPoints(1)
+    PRM = ps.RightMargin / Application.InchesToPoints(1)
+    PPH = Round(PointsToInches(ps.PageHeight), 2)
+    PPW = Round(PointsToInches(ps.PageWidth), 2)
+    PMM = ps.MirrorMargins  ' Zero = not mirrored
     Lp_Base_Font_Size = ActiveDocument.Styles(wdStyleNormal).Font.Size
     ' Same idea as the size on the line above: the document IS the setting, so there is nothing
     ' to store and nothing to go stale. A book made before the typeface could be chosen answers
@@ -22519,7 +22534,7 @@ Sub Lp_Get_Doc_Setup_Params()
     If Len(Trim(Lp_Base_Font_Name)) = 0 Then Lp_Base_Font_Name = LP_FONT_TAHOMA
     TOCTabSetting = Str(Val(PPW) - (Val(PLM) + Val(PRM)))
  
-    If ActiveDocument.PageSetup.Orientation = 1 Then 'Landscape
+    If ps.Orientation = 1 Then 'Landscape
         PPO = "L"
     Else
         PPO = "P"
@@ -23021,6 +23036,12 @@ Sub Lp_Attach_The_Template()
 
     ' Attaches the LP template with style changes
     '
+    ' Version: 5.5  Date: 12/4/2026 - PAGE SETUP SECTION BY SECTION (issue #63): margins, mirror, gutter,
+    '                header/footer distance, orientation and page size go on each section through
+    '                Lp_Set_Book_Page_Setup, not on ActiveDocument.PageSetup, which raised 4608 "Value out
+    '                of range" on a book whose sections differ in grid line pitch (measured). On a
+    '                re-attach a landscape section after the first stays landscape. The separate
+    '                "Setting page orientation" progress step is folded into the one before it
     ' Version: 5.4  Date: 12/3/2026 - THE BOOK'S LANGUAGE SURVIVES THE ATTACH (issue #61, Jerry): each
     '                style's language is noted before the template goes on and put back after
     '                (Lp_Note_Style_Languages, Lp_Put_Style_Languages_Back); a German FineReader book
@@ -23394,8 +23415,9 @@ DoEvents
     Lp_Tahoma_The_Fill_Ins ActiveDocument
 
     ' Keep this. The old code got here through Selection.WholeStory, which left the selection
-    ' spanning the document; Sh_Set_Whole_Document_Font does not touch the selection at all, and
-    ' the page-setup block below works on the section holding it.
+    ' spanning the document; Sh_Set_Whole_Document_Font does not touch the selection at all. (The
+    ' page-setup block below worked on the section holding it until 12/4/2026; it sets every
+    ' section itself now, issue #63. The line stays as it was.)
     Selection.HomeKey Unit:=wdStory
 
     ' ----------------------------------------------------------------------------------------------------------------------------
@@ -23436,70 +23458,44 @@ DoEvents
     ' Setup Page Parameters
     ' ----------------------------------------------------------------------------------------------------------------------------
     
-Sh_Progress_Say 48, "Setting page/screen margins and gutter sizes"
+Sh_Progress_Say 48, "Setting page/screen margins, gutter sizes and page orientation"
 DoEvents
 
-    With ActiveDocument.PageSetup
-         .TopMargin = InchesToPoints(PTM)
-         .BottomMargin = InchesToPoints(PBM)
-         .LeftMargin = InchesToPoints(PLM)
-         .RightMargin = InchesToPoints(PRM)
-         
-        If PMM Then ' Page mirror margins
-            .MirrorMargins = True
-            .Gutter = InchesToPoints(PPG) ' PPG is gutter size
-            .GutterPos = wdGutterPosLeft
-            ' writes a variable name (GutterSize) and variable value into the document xml file
-            Sh_Write_Document_Variables "GutterSize", PPG
-        Else
-             .GutterPos = wdGutterPosLeft
-             .MirrorMargins = False
-             .Gutter = InchesToPoints(0)
-        End If
-        
-Sh_Progress_Say 52, "Setting page orientation"
-DoEvents
+    ' SECTION BY SECTION, NOT THE WHOLE DOCUMENT (issue #63, 12/4/2026). This was one
+    ' With ActiveDocument.PageSetup block, and on a book whose sections differ in their document
+    ' grid's line pitch EVERY assignment to it raises 4608 "Value out of range" - margins, mirror,
+    ' gutter, header distance and page size alike. Each section's own PageSetup takes the same
+    ' values without complaint (measured on the reported book and on a two-section test book).
+    ' A large print book made at one point size and given section breaks at another is exactly
+    ' that book, so re-attaching any old book to pick up the new spacing could stop here.
+    '
+    ' A landscape section in a portrait book stays landscape now - a page turned for a wide
+    ' table is meant to be. It gets the chosen margins, mirror and gutter, and the chosen page
+    ' size turned on its side. A first attach still turns every page the chosen way. See
+    ' Lp_Set_Book_Page_Setup.
+    ' The gutter is read from PPG only for a mirrored book, as before: an unmirrored one may
+    ' have nothing in PPG, and an empty string will not convert to a number.
+    Dim gutterInches As Single
+    gutterInches = 0
+    If PMM Then gutterInches = PPG ' PPG is gutter size
+    Lp_Set_Book_Page_Setup ActiveDocument, PTM, PBM, PLM, PRM, PMM, gutterInches, PPO, PPW, PPH, _
+                           Lp_Doc_Was_Already_LP
 
-         ' The Media variable is written at the TOP of this macro now, before File Cleanup
-         ' runs - it is what tells the cleanup whether to make web and e-mail addresses live.
-         ' Writing it here was too late for that, and a screen book got no live links.
+    If PMM Then ' Page mirror margins
+        ' writes a variable name (GutterSize) and variable value into the document xml file
+        Sh_Write_Document_Variables "GutterSize", PPG
+    End If
 
-         ' The typeface the transcriber ASKED for. The Normal style is the working answer and is
-         ' what everything reads, but a style can be changed afterwards - "update style to match
-         ' selection" on a Normal paragraph, or pasting a block of Tahoma - and then nothing
-         ' records what this book was meant to be. Sh_Doc_Info shows both, so a disagreement
-         ' between them is visible instead of being guessed at over the telephone.
-         Sh_Write_Document_Variables "BaseFontName", Lp_Base_Font_Name
+    ' The Media variable is written at the TOP of this macro now, before File Cleanup
+    ' runs - it is what tells the cleanup whether to make web and e-mail addresses live.
+    ' Writing it here was too late for that, and a screen book got no live links.
 
-         ' *** set for all documents *****
-         .HeaderDistance = InchesToPoints(0)
-         .FooterDistance = InchesToPoints(0)
-         
-         ' *** Set Page Size and Orientation ***
-         '  orientation must bet set before size
-         If PPO = "L" Then
-             Selection.PageSetup.Orientation = wdOrientLandscape
-          Else
-            ' Guarded for ONE statement, and ended again on the very next line. Setting portrait
-            ' raises when the first item in the document is a drop cap, which is why 3.1's
-            ' predecessor 1.8 put this here on 10/24/2023. What it did not do was end it: On
-            ' Error Resume Next stayed in force for the remaining 210-odd lines of this sub, so
-            ' every later failure was swallowed and the transcriber got a half-formatted book
-            ' with nothing said. Those lines set the styles, the table banding and the TOC tab
-            ' stops, and make a dozen Application.Run calls - and VBA error handling is per
-            ' procedure, so an error inside one of THOSE abandons it half-done and comes back
-            ' here to be discarded. The page size two lines below was under it as well.
-            On Error Resume Next
-            Selection.PageSetup.Orientation = wdOrientPortrait 'will crash if first item in document is a drop cap
-            ' Back to AttachFailed, not On Error GoTo 0 - that switched catching off for the
-            ' rest of this sub (issue #20, 10/9/2026).
-            Err.Clear
-            On Error GoTo AttachFailed
-         End If
-
-         .PageWidth = InchesToPoints(PPW)
-         .PageHeight = InchesToPoints(PPH)
-    End With
+    ' The typeface the transcriber ASKED for. The Normal style is the working answer and is
+    ' what everything reads, but a style can be changed afterwards - "update style to match
+    ' selection" on a Normal paragraph, or pasting a block of Tahoma - and then nothing
+    ' records what this book was meant to be. Sh_Doc_Info shows both, so a disagreement
+    ' between them is visible instead of being guessed at over the telephone.
+    Sh_Write_Document_Variables "BaseFontName", Lp_Base_Font_Name
 
    ' ----------------------------------------------------------------------------------------------------------------------------
    ' Fix para styles
@@ -23891,6 +23887,84 @@ AttachFailed:
     
 End Sub   '*** end of Lp_Attach_The_Template macro ***
 
+' The page setup the transcriber chose, put on EVERY section of the book one at a time
+' (issue #63, 12/4/2026). Lp_Attach_The_Template used to set it on ActiveDocument.PageSetup,
+' and Word refuses every property of that with 4608 "Value out of range" as soon as two sections
+' differ in their document grid's line pitch. VistaType LP never sets that pitch; Word keeps one
+' on each section, and a section break put in after the point size has changed can carry a
+' different one. A section's own PageSetup has no such trouble.
+'
+' What each section gets:
+'   - the orientation and page size chosen - EXCEPT, on a re-attach (keepTurnedPages) of a
+'     portrait book, a section after the first that is already landscape stays landscape, at
+'     the chosen size turned on its side: an 8.5 by 11 book's turned page is 11 by 8.5. That
+'     page was turned for a wide table or picture. The old block forced it back to the portrait
+'     size through the document-wide page size. Section 1 always takes the chosen orientation,
+'     as it did before, and a landscape (screen) book still turns every section landscape;
+'   - the chosen margins, mirror and gutter, and no header or footer distance.
+'
+' The orientation goes on first: turning a page moves its size and margins round with it, so
+' they are set after it, where they then stay.
+'
+' The orientation is guarded for its one statement, as it was in the attach since 10/24/2023
+' (its 1.8): setting portrait raises when the first item in the document is a drop cap. The
+' On Error GoTo 0 after it is right HERE, unlike in the attach (issue #20): it hands any other
+' error back to Lp_Attach_The_Template, whose AttachFailed handler reports it.
+'
+' Version: 1.0  Date: 12/4/2026
+Private Sub Lp_Set_Book_Page_Setup(ByVal Doc As Document, ByVal topIn As Single, _
+        ByVal bottomIn As Single, ByVal leftIn As Single, ByVal rightIn As Single, _
+        ByVal mirror As Boolean, ByVal gutterIn As Single, ByVal orient As String, _
+        ByVal widthIn As Single, ByVal heightIn As Single, ByVal keepTurnedPages As Boolean)
+
+    Dim sec As Section
+    Dim secNum As Long
+    Dim wantOrient As Long
+    Dim keepLandscape As Boolean
+
+    If orient = "L" Then wantOrient = wdOrientLandscape Else wantOrient = wdOrientPortrait
+
+    For Each sec In Doc.Sections
+        secNum = secNum + 1
+        With sec.PageSetup
+            keepLandscape = keepTurnedPages And (secNum > 1) And (orient <> "L") _
+                            And (.Orientation = wdOrientLandscape)
+
+            If keepLandscape Then
+                .PageWidth = InchesToPoints(heightIn)
+                .PageHeight = InchesToPoints(widthIn)
+            Else
+                If .Orientation <> wantOrient Then
+                    On Error Resume Next
+                    .Orientation = wantOrient   ' portrait raises if the first item is a drop cap
+                    Err.Clear
+                    On Error GoTo 0
+                End If
+                .PageWidth = InchesToPoints(widthIn)
+                .PageHeight = InchesToPoints(heightIn)
+            End If
+
+            .TopMargin = InchesToPoints(topIn)
+            .BottomMargin = InchesToPoints(bottomIn)
+            .LeftMargin = InchesToPoints(leftIn)
+            .RightMargin = InchesToPoints(rightIn)
+
+            If mirror Then
+                .MirrorMargins = True
+                .Gutter = InchesToPoints(gutterIn)
+                .GutterPos = wdGutterPosLeft
+            Else
+                .GutterPos = wdGutterPosLeft
+                .MirrorMargins = False
+                .Gutter = InchesToPoints(0)
+            End If
+
+            .HeaderDistance = InchesToPoints(0)
+            .FooterDistance = InchesToPoints(0)
+        End With
+    Next sec
+End Sub   '*** end of Lp_Set_Book_Page_Setup ***
+
 Private Sub Lp_Restore_Style_Sizes(ByVal Doc As Document)
     '
     ' Version: 1.0  Date: 9/26/2026 - issue #19
@@ -24031,6 +24105,11 @@ Sub Lp_Set_TOC_and_Print_Page_Num_Tab_Stops()
 '
 ' Sets TOC and Print Page Number tab stops bases on the size of the paper/screen
 '
+' Version 2.1  Date: 12/4/2026 - THE PAGE NUMBER ON A LANDSCAPE PAGE REACHES THE RIGHT MARGIN (issue #63,
+'                                 Jerry): the style's tab is the portrait text width, so on an 11 by 8.5
+'                                 page the right-hand page number stopped 2.5" short. Each "Print Pg Num"
+'                                 paragraph now gets its own section's tab through
+'                                 Lp_Fit_Style_Tab_To_Sections. The TOC styles are left as they were
 ' Version 2.0  Date: 11/27/2026 - NO TabStops.ClearAll (issue #56, Jerry): two crash dumps of the
 '                                 second-attach crash (11/25 and 11/27/2026) both die inside Word's
 '                                 TabStops.ClearAll, and these six are the only ClearAll calls in the
@@ -24052,7 +24131,96 @@ Sub Lp_Set_TOC_and_Print_Page_Num_Tab_Stops()
     Lp_Set_One_Style_Tab "TOC 5", tabPos, wdTabLeaderDots
     Lp_Set_One_Style_Tab "Print Pg Num", tabPos, wdTabLeaderSpaces
 
+    ' The style holds the portrait (section 1) width; a page turned landscape needs its own.
+    Lp_Fit_Style_Tab_To_Sections ActiveDocument, "Print Pg Num", wdTabLeaderSpaces
+
 End Sub   '*** end of Lp_Set_TOC_and_Print_Page_Num_Tab_Stops macro ***
+
+' Every paragraph in styleName gets ONE right tab at the right margin of its own section -
+' PageWidth less the left and right margins, the same sum the style's own tab is made from
+' (TOCTabSetting) - and no other tab (issue #63, Jerry, 12/4/2026). The style can hold only one
+' position, and since 12/4/2026 a re-attached book keeps its landscape pages, so on those the
+' right-hand reference page number stopped at the portrait width.
+'
+' Where the style's tab is already right - every portrait page - the paragraph keeps it and
+' nothing is written. On a landscape page the style's tab is cleared on the paragraph and the
+' paragraph's own tab added. Safe to run again: a paragraph already right is not touched, and
+' a page turned back to portrait loses the paragraph's own tab and gets the style's back.
+'
+' Only for a style whose paragraphs hold one right tab and nothing else. NOT for the TOC
+' styles: a TOC line can carry other tab stops of its own, and this would clear them.
+'
+' Clears tab stops one at a time, never TabStops.ClearAll - see Lp_Set_TOC_and_Print_Page_Num_
+' Tab_Stops (issue #56).
+'
+' Version: 1.0  Date: 12/4/2026
+Private Sub Lp_Fit_Style_Tab_To_Sections(ByVal Doc As Document, ByVal styleName As String, _
+                                         ByVal tabLeader As Long)
+    Dim r As Range
+    Dim p As Paragraph
+    Dim wanted As Single
+    Dim lastEnd As Long
+
+    If Not Sh_Style_Exists(Doc, styleName) Then Exit Sub
+
+    ' ONE search over the whole book, and each paragraph asks its own section. A search inside
+    ' each section's range was tried first and MISSED a paragraph that filled the last section
+    ' on its own: Find reports nothing when the range it is given is exactly the match
+    ' (measured on the build box, 12/4/2026).
+    Set r = Doc.Content
+    With r.Find
+        .ClearFormatting
+        .Text = ""
+        .Format = True
+        .Style = Doc.Styles(styleName)
+        .Forward = True
+        .Wrap = wdFindStop
+    End With
+    lastEnd = -1
+    Do While r.Find.Execute
+        If r.End <= lastEnd Then Exit Do      ' no progress - never loop for ever
+        lastEnd = r.End
+        For Each p In r.Paragraphs
+            With p.Range.Sections(1).PageSetup
+                wanted = .PageWidth - .LeftMargin - .RightMargin
+            End With
+            Lp_Fit_One_Para_Tab p, wanted, tabLeader
+        Next p
+        If r.End >= Doc.Content.End Then Exit Do
+        r.Collapse wdCollapseEnd
+    Loop
+    r.Find.ClearFormatting
+End Sub   '*** end of Lp_Fit_Style_Tab_To_Sections ***
+
+' One paragraph: keep a right tab at wanted, clear every other tab stop, add the right tab if it
+' was not there. Clearing a tab that comes from the style writes a "cleared here" mark on the
+' paragraph; the style itself is not changed.
+'
+' Version: 1.0  Date: 12/4/2026 - issue #63
+Private Sub Lp_Fit_One_Para_Tab(ByVal p As Paragraph, ByVal wanted As Single, ByVal tabLeader As Long)
+    Dim stops As TabStops
+    Dim i As Long
+    Dim found As Boolean
+
+    ' Only the stops someone set. The collection also lists Word's default stops, every half
+    ' inch past the last set one (CustomTab False, measured 12/4/2026); those are not clearable
+    ' settings and are left alone.
+    Set stops = p.TabStops
+    For i = stops.Count To 1 Step -1
+        With stops(i)
+            If .CustomTab Then
+                If Abs(.Position - wanted) < 0.5 And .Alignment = wdAlignTabRight And Not found Then
+                    found = True
+                Else
+                    .Clear
+                End If
+            End If
+        End With
+    Next i
+    If Not found Then
+        stops.Add Position:=wanted, Alignment:=wdAlignTabRight, Leader:=tabLeader
+    End If
+End Sub   '*** end of Lp_Fit_One_Para_Tab ***
 
 Private Sub Lp_Set_One_Style_Tab(ByVal styleName As String, ByVal tabPos As Single, ByVal tabLeader As Long)
 '
@@ -26599,6 +26767,14 @@ Sub Lp_ResizePicturesAndShapesToFitPageWidthAndPageHeight()
 ' Loops through all shapes in the document.  Checks to see if they're too wide, and if they are, resizes them.
 ' Adapted From: https://superuser.com/questions/570121/fitting-images-to-documents-margins-in-a-docx-file
 '
+' Version: 1.1  Date: 12/4/2026 - the width between the margins is read SECTION BY SECTION (issue #63).
+'                               It was read off ActiveDocument.PageSetup, which answers wdUndefined,
+'                               9999999, when the sections differ - and since 12/4/2026 a re-attached
+'                               book with a landscape page always has them differ - so nothing was
+'                               ever too wide and no picture was fitted. Now the narrowest section
+'                               decides which pictures to look at, and a picture is fitted to the
+'                               width of the section it is in, so one on a landscape page keeps the
+'                               wider room it was turned for. A book of one size reads as before
 ' Version: 1.0  Date: 4/5/2024
 '
     Dim Shapes As Integer
@@ -26613,23 +26789,47 @@ Sub Lp_ResizePicturesAndShapesToFitPageWidthAndPageHeight()
     Dim InLineLoop As Integer
     
     'Sets the variables to loop through all shapes in the document, one for shapes and one for inline shapes.
-    'Calculate usable width of page
-    With ActiveDocument.PageSetup
-        WidthAvail = .PageWidth - .LeftMargin - .RightMargin
-    End With
+    'Calculate usable width of page - the NARROWEST section's, see 1.1. A picture no wider than
+    'that fits wherever it is, and only a wider one has its own section looked up.
+    Dim sec As Section
+    Dim secWidth As Single
+    Dim sameWidth As Boolean
+    Dim ownWidth As Single
+    sameWidth = True
+    For Each sec In ActiveDocument.Sections
+        With sec.PageSetup
+            secWidth = .PageWidth - .LeftMargin - .RightMargin
+        End With
+        If WidthAvail = 0 Then
+            WidthAvail = secWidth
+        ElseIf secWidth <> WidthAvail Then
+            sameWidth = False
+            If secWidth < WidthAvail Then WidthAvail = secWidth
+        End If
+    Next sec
     
     For ShapeLoop = 1 To Shapes
         'MsgBox Prompt:="Shape " & ShapeLoop & " width: " & ActiveDocument.Shapes(ShapeLoop).Width
         If ActiveDocument.Shapes(ShapeLoop).Width > WidthAvail Then
-            ActiveDocument.Shapes(ShapeLoop).LockAspectRatio = msoTrue 'forces shape to fit within all margins
-            ActiveDocument.Shapes(ShapeLoop).Width = WidthAvail
+            ownWidth = WidthAvail
+            If Not sameWidth Then ownWidth = Lp_Room_Width_At(ActiveDocument.Shapes(ShapeLoop).Anchor, WidthAvail)
+            If ActiveDocument.Shapes(ShapeLoop).Width > ownWidth Then
+                ActiveDocument.Shapes(ShapeLoop).LockAspectRatio = msoTrue 'forces shape to fit within all margins
+                ActiveDocument.Shapes(ShapeLoop).Width = ownWidth
+            End If
         End If
     Next ShapeLoop
     
     'Loops through all shapes in the document.  Checks to see if they're too wide, and if they are, resizes them.
     For InLineLoop = 1 To inlines
-        If ActiveDocument.InlineShapes(InLineLoop).Width > WidthAvail Then
-            ActiveDocument.InlineShapes(InLineLoop).Width = WidthAvail
+        ownWidth = WidthAvail
+        If Not sameWidth Then
+            If ActiveDocument.InlineShapes(InLineLoop).Width > WidthAvail Then
+                ownWidth = Lp_Room_Width_At(ActiveDocument.InlineShapes(InLineLoop).Range, WidthAvail)
+            End If
+        End If
+        If ActiveDocument.InlineShapes(InLineLoop).Width > ownWidth Then
+            ActiveDocument.InlineShapes(InLineLoop).Width = ownWidth
             ' When Picture is be too tall to fit within the top and bottom margins
             If ActiveDocument.InlineShapes(InLineLoop).ScaleHeight > ActiveDocument.InlineShapes(InLineLoop).ScaleWidth Then
                 WidthPercent = ActiveDocument.InlineShapes(InLineLoop).ScaleWidth
@@ -26640,6 +26840,19 @@ LoopAgain:
     Next InLineLoop
 
 End Sub   '*** end of macro Lp_ResizePicturesToFitPageWidthAndPageHeight ***
+
+' The width between the margins of the section a range is in - for a picture, the page it sits
+' on. Falls back to the width given when the section cannot be read (a range in a header, say).
+'
+' Version: 1.0  Date: 12/4/2026 - issue #63
+Private Function Lp_Room_Width_At(ByVal r As Range, ByVal fallback As Single) As Single
+    Lp_Room_Width_At = fallback
+    On Error GoTo Done
+    With r.Sections(1).PageSetup
+        Lp_Room_Width_At = .PageWidth - .LeftMargin - .RightMargin
+    End With
+Done:
+End Function   '*** end of Lp_Room_Width_At ***
 
 Sub Lp_Resize_Images()
     '
@@ -37740,6 +37953,9 @@ End Function   '*** end of Sh_One_Log_Line ***
 ' any one of these reads may be the thing that raises. A partial line is worth having; a
 ' reporter that dies while reporting is worth nothing.
 '
+' Version: 1.2  Date: 12/4/2026 - the page size is section 1's, with "mixed" after it when the
+'                               sections differ (issue #63). The whole document's PageSetup gives
+'                               wdUndefined then, and the log said 138888.9x138888.9
 ' Version: 1.1  Date: 11/15/2026 - ends with the folder the document is in, as  path "..."
 '                               (issue #55). For a book on OneDrive Word may report an https://
 '                               address here instead of a disk path, and that is what the log
@@ -37763,13 +37979,16 @@ Private Function Sh_Error_Context() As String
     If Sh_ConfiguredAs <> "" Then s = s & "  cfg " & Sh_ConfiguredAs
     s = s & "  tmpl """ & ActiveDocument.AttachedTemplate.Name & """"
 
-    Set ps = ActiveDocument.PageSetup
+    Set ps = ActiveDocument.Sections(1).PageSetup
     If Not ps Is Nothing Then
         ' CStr(Round()) and not Format$: Format$ with "0.##" left a trailing separator on a
         ' whole number, so an 11 inch page logged as "8.5x11." (seen 8/26/2026).
         s = s & "  " & CStr(Round(PointsToInches(ps.PageWidth), 2)) _
               & "x" & CStr(Round(PointsToInches(ps.PageHeight), 2))
         If ps.Orientation = wdOrientLandscape Then s = s & " L" Else s = s & " P"
+        ' Section 1's figures; the whole document answers wdUndefined when its sections differ.
+        If ActiveDocument.PageSetup.PageWidth = wdUndefined _
+           Or ActiveDocument.PageSetup.TopMargin = wdUndefined Then s = s & " mixed"
     End If
 
     s = s & "  " & ActiveDocument.Styles(wdStyleNormal).Font.Name _
