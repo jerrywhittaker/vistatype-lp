@@ -18,6 +18,13 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - LP  - 12/5/2026 - EQUATIONS: LETTERS AT THE FONT SIZE, SCRIPTS 29 PT AT 22, LEFT JUSTIFIED (Jerry):
+'           - LP  - 12/5/2026 - an equation's letters are the document's size (no longer 10% larger in
+'           - LP  - 12/5/2026 - Cambria Math); exponents, subscripts and limits base x 29/22, a script in a
+'           - LP  - 12/5/2026 - script base x 29/22 x 0.73/0.60, each to the half point; equations on a line
+'           - LP  - 12/5/2026 - of their own left justified, and the book's default for new ones left. On
+'           - LP  - 12/5/2026 - attach, from Selected Cleanup (352), and now in Normalize Styles too, so an
+'           - LP  - 12/5/2026 - imported selection's equations arrive sized. Lp_Size_Equations 1.4. A TEST.
 ' Notes:    - LP  - 12/4/2026 - IMPORT SELECTED TEXT: PAGE NUMBERS AND TOC LINES REACH THE MARGIN (Jerry, 3.0.754): text
 '           - LP  - 12/4/2026 - imported from a portrait document onto a landscape page kept the portrait right tab and
 '           - LP  - 12/4/2026 - the number stopped short. The import now runs the attach's fitting on the book
@@ -21795,6 +21802,9 @@ End Sub   '*** end of Lp_Compress_Linear_Math_In_Selection ***
 
 Sub Lp_Size_Equations_In_Selection()
 '
+' Version: 1.1  Date: 12/5/2026 - comment only: what Lp_Size_Equations_In now does (Jerry's rule
+'                                 of 12/5/2026 - letters at the base size, scripts base x 29/22,
+'                                 display equations left justified)
 ' Version: 1.0  Date: 11/12/2026
 '
 ' Author: Jerry Whittaker - jerry@vistatypelp.org
@@ -21802,9 +21812,11 @@ Sub Lp_Size_Equations_In_Selection()
 ' Selected Cleanup (352) > Miscellaneous > "Enlarge equations, superscripts and subscripts" (Jerry,
 ' 11/12/2026). A Word equation put in after the large print template was attached is at Word's own
 ' size, with small exponents and a stacked fraction; this does to the selected paragraphs what the
-' attach does to the whole book (Lp_Size_Equations): every equation, superscript and subscript in
-' them printed at the book's size, fractions within a line of text written across, and the space
-' before a plain superscript or subscript taken out. The selection is widened to whole paragraphs,
+' attach does to the whole book (Lp_Size_Equations): every equation's letters at the book's size,
+' its exponents and subscripts 29 pt at a 22 pt base (the same ratio at other sizes), each one on
+' a line of its own left justified, fractions within a line of text written across, plain
+' superscripts and subscripts printed at the book's size, and the space before one taken out.
+' The book's default justification for new equations is left alone here; the attach sets it. The selection is widened to whole paragraphs,
 ' so an equation only partly selected is still done whole. The size is the Normal style's, as on
 ' attach. The form has already checked that something is selected and the LP template is attached.
 '
@@ -23065,6 +23077,10 @@ Sub Lp_Attach_The_Template()
 
     ' Attaches the LP template with style changes
     '
+    ' Version: 5.6  Date: 12/5/2026 - Lp_Normalize_Styles False: Normalize Styles now sizes equations
+    '                itself (for an imported selection), and the attach keeps its own later sizing
+    '                step, so a big book is not done twice. Equations follow Jerry's rule of
+    '                12/5/2026 (Lp_Size_Equations 1.4)
     ' Version: 5.5  Date: 12/4/2026 - PAGE SETUP SECTION BY SECTION (issue #63): margins, mirror, gutter,
     '                header/footer distance, orientation and page size go on each section through
     '                Lp_Set_Book_Page_Setup, not on ActiveDocument.PageSetup, which raised 4608 "Value out
@@ -23579,8 +23595,10 @@ DoEvents
     ' It owns 74 to 90 of the bar, its 14 passes counting 0 to 100 inside that slice.
     ' The trailing comment here used to read "this routine sets it's on non-modal
     ' messages" - it does still set its own, but on the bar now, through Lp_Ns_Step.
+    ' False: no equation sizing inside it here. The attach does that itself further down, after
+    ' Sh_Set_Whole_Document_Font and Lp_Restore_Style_Sizes, and once is enough on a big book.
     Sh_Progress_Span 74, 90
-    Lp_Normalize_Styles
+    Lp_Normalize_Styles False
     Sh_Progress_Span 0, 100
 
     ' Put each heading's text back to its style's size (issue #19). Sh_Set_Whole_Document_Font
@@ -23598,7 +23616,8 @@ DoEvents
     ' which is the minimum, is only final here. Every attach, so a new point size is caught.
     Lp_Enlarge_Tiny_Pictures ActiveDocument
 
-    ' Word equations, superscripts and subscripts drawn at the book's size (Jerry, 11/12/2026).
+    ' Word equations, superscripts and subscripts drawn at the book's size (Jerry, 11/12/2026),
+    ' scripts 29 pt at a 22 pt base and display equations left justified (Jerry, 12/5/2026).
     ' Must stay AFTER Sh_Set_Whole_Document_Font, Lp_Normalize_Styles and Lp_Restore_Style_Sizes:
     ' each of them lays one size over every character, equations included, and would undo this.
     ' Every attach, from the Normal style's size, so a re-attach does not enlarge them again.
@@ -27405,9 +27424,14 @@ Private Sub Lp_Enlarge_Tiny_Pictures(ByVal Doc As Document)
 End Sub  '***** end of Lp_Enlarge_Tiny_Pictures *****
 
 '---------------------------------------------------------------------------------------------------
-' Lp_Size_Equations - every character of every Word equation, and every superscript and subscript,
-' PRINTS at the book's size (Jerry, 11/12/2026). Large print only: called from the LP attach alone.
+' Lp_Size_Equations - every Word equation's letters at the book's size, its scripts a little larger,
+' and every display equation at the left margin (Jerry, 11/12/2026 and 12/5/2026). Large print
+' only: called from the LP attach and from Lp_Normalize_Styles (so an imported selection too).
 '
+' Version: 1.4  Date: 12/5/2026 - Jerry's new rule (below): the letters at the base size, no longer
+'                                 18.12 / 16.44 larger for Cambria Math; scripts base x 29/22, one
+'                                 level deeper base x 29/22 x 0.73/0.60; display equations left
+'                                 justified, and the book's default for new ones (OMathJc) left
 ' Version: 1.3  Date: 11/12/2026 - works on a range (Lp_Size_Equations_In) as well as the whole book,
 '                                 for Selected Cleanup (352) > Miscellaneous (Jerry): a transcriber
 '                                 who puts in a new equation sizes just that part of the book
@@ -27417,20 +27441,22 @@ End Sub  '***** end of Lp_Enlarge_Tiny_Pictures *****
 '                                 equations lost, became seconds and none lost (SPEED, below)
 ' Version: 1.0  Date: 11/12/2026 - new
 '
-' THE CARDINAL RULE: every character in a large print book is drawn at the size the transcriber set.
-' Measured on Basic Math & Pre-Algebra For Dummies at 24 pt (ink height of the digits, in a PDF):
-'   - Cambria Math draws its digits 90% as tall as VistaTypeLP Sans at the same point size, so
-'     each equation is set 18.12 / 16.44 larger (24 -> 26.5). An equation whose letters are in the
-'     book's own face (Sh_Set_Whole_Document_Font can do that) is set at the base size.
-'   - Exponents, subscripts, limits and in-line fraction parts are drawn at 73% of the equation's
-'     size, a ratio built into Cambria Math that Word has no setting for; a script inside a script
-'     at 60%. They are given main/0.73 and main/0.60, which print at the equation's size.
+' JERRY'S RULE, 12/5/2026, looking at the 11/12/2026 result (which set each equation 10% larger and
+' its scripts so they printed as tall as the text):
+'   - The letters of an equation are the document's font size - the base size, Cambria Math or not.
+'   - Exponents, subscripts and limits about 29 pt at a 22 pt base, the same ratio at other sizes:
+'     base x 29/22, rounded to the half point (22 -> 29, 24 -> 31.5). Word draws them at 73% of
+'     that, a ratio built into Cambria Math that it has no setting for.
+'   - A script inside a script, or a root's index, Word draws at 60%; it is given base x 29/22 x
+'     0.73/0.60, so it prints as tall as a first-level script (22 -> 35.5, 24 -> 38.5). Jerry did
+'     not say this one; it keeps the two levels alike.
+'   - Display equations (on a line of their own) left justified.
 '   - Fractions in an equation within a line of text are written across, 3/4, at full size
 '     (Jerry's choice, 11/12/2026: a stacked one at full size opens its line by two thirds).
-'     Fractions in an equation on its own line stay stacked, at full size.
+'     Fractions in an equation on its own line stay stacked. Unchanged 12/5/2026.
 '   - Word superscript and subscript formatting outside equations ("10" with a raised "5") is
-'     drawn at about 62%, and is set at base/0.62.
-' All measured 99% of a body digit at 18, 24 and 36 pt on vistabuild, 11/12/2026.
+'     drawn at about 62%, and is set at base/0.62 (measured 99% of a body digit 11/12/2026).
+'     Unchanged 12/5/2026.
 '
 ' A SIZE SET ON PART OF AN EQUATION THROUGH THE OBJECT MODEL GOES TO THE WHOLE EQUATION (measured:
 ' ScrSup.Sup.Range.Font.Size = 36.5 made all of it 36.5). So the scripts' sizes and the fraction
@@ -27450,6 +27476,13 @@ End Sub  '***** end of Lp_Enlarge_Tiny_Pictures *****
 ' doc.OMaths(i) by index throughout: For Each over OMaths took 27 minutes on that book.
 Private Sub Lp_Size_Equations(ByVal doc As Document, ByVal baseSize As Single)
     Lp_Size_Equations_In doc.Content, baseSize
+    ' The book's own default too, so an equation typed in later starts at the left margin. It also
+    ' moves any display equation with no setting of its own (measured 12/5/2026).
+    If baseSize > 0 Then
+        On Error Resume Next
+        If doc.OMathJc <> wdOMathJcLeft Then doc.OMathJc = wdOMathJcLeft
+        On Error GoTo 0
+    End If
 End Sub   '*** end of Lp_Size_Equations ***
 
 ' The same, for the equations, superscripts and subscripts inside scope only.
@@ -27469,11 +27502,7 @@ Private Sub Lp_Size_Equations_In(ByVal scope As Range, ByVal baseSize As Single)
         For i = 1 To n
             Set rngs(i) = scope.OMaths(i).Range.Duplicate
             inl(i) = (scope.OMaths(i).Type = wdOMathInline)
-            If rngs(i).Font.Name = "Cambria Math" Then
-                mains(i) = Round(baseSize * 18.12 / 16.44 * 2) / 2
-            Else
-                mains(i) = baseSize
-            End If
+            mains(i) = baseSize                         ' the letters at the book's size (Jerry, 12/5/2026)
             rngs(i).Font.Size = mains(i)
         Next i
 
@@ -27509,6 +27538,21 @@ Private Sub Lp_Size_Equations_In(ByVal scope As Range, ByVal baseSize As Single)
                 End If
             Next i
         End If
+
+        ' Every equation on a line of its own to the left margin (Jerry, 12/5/2026). After the XML
+        ' step, which puts back the <m:oMath> alone and not its paragraph's <m:oMathPara>. The
+        ' setting belongs to the paragraph: one equation set left takes any other in the same
+        ' paragraph with it (measured on vistabuild 12/5/2026); an in-line equation has none.
+        n = scope.OMaths.count
+        For i = 1 To n
+            If scope.OMaths(i).Type <> wdOMathInline Then
+                If scope.OMaths(i).Justification <> wdOMathJcLeft Then
+                    On Error Resume Next
+                    scope.OMaths(i).Justification = wdOMathJcLeft
+                    On Error GoTo 0
+                End If
+            End If
+        Next i
     End If
 
     ' Superscript and subscript formatting outside the equations.
@@ -27572,12 +27616,25 @@ End Sub   '*** end of Lp_Size_Raised_Lowered ***
 ' Lp_Eq_Xml_Resize - one equation's XML with its scripts sized and, for an equation within a line of
 ' text, its fractions written across. A string in, a string out (tested in TestEquationSize).
 '
+' Version: 1.1  Date: 12/5/2026 - scripts mainSize x 29/22 and one level deeper mainSize x 29/22 x
+'                                 0.73/0.60, each rounded to the half point (Jerry), in place of
+'                                 mainSize/0.73 and mainSize/0.60. A script's run with NO size of
+'                                 its own is given one (below)
 ' Version: 1.0  Date: 11/12/2026 - new (Lp_Size_Equations)
 '
-' Inside <m:sup>, <m:sub> and <m:lim> a run's size (<w:sz>, <w:szCs>) becomes mainSize/0.73; one
-' level deeper, or inside a radical's index <m:deg>, mainSize/0.60. Every <m:f> of an in-line
+' Inside <m:sup>, <m:sub> and <m:lim> a run's size (<w:sz>, <w:szCs>) becomes mainSize x 29/22; one
+' level deeper, or inside a radical's index <m:deg>, mainSize x 29/22 x 0.73/0.60 - both rounded to
+' the half point, so 22 gives 29 and 35.5, 24 gives 31.5 and 38.5. Every <m:f> of an in-line
 ' equation gets <m:type m:val="lin"/>. Nothing outside those elements is touched - the package's
 ' styles part has <w:sz> too, and none of it is inside an <m:sup>.
+'
+' A RUN WITH NO SIZE GETS ONE (12/5/2026). An equation at the paragraph style's own size is written
+' with no <w:sz> in its runs at all - measured on vistabuild 12/5/2026, a 24 pt book with its
+' equations set to 24: each run is <w:rPr> with the Cambria Math font and nothing else. Until
+' 12/5/2026 the equation was always 10% larger than the style, so every run carried a size. Now a
+' script's run with no <w:sz>/<w:szCs> gets them, where the schema puts them - after <w:position>
+' and before <w:highlight>, <w:u>, <w:vertAlign>, <w:lang> and the rest - and a run with no <w:rPr>
+' gets one, after its <m:rPr>.
 Private Function Lp_Eq_Xml_Resize(ByVal xml As String, ByVal mainSize As Single, _
                                   ByVal inlineEq As Boolean) As String
     Dim out As String, p As Long, q As Long, gt As Long
@@ -27585,9 +27642,14 @@ Private Function Lp_Eq_Xml_Resize(ByVal xml As String, ByVal mainSize As Single,
     Dim depth As Long, stack(1 To 64) As Long, sp As Long
     Dim v1 As String, v2 As String, vNow As String
     Dim a As Long, z As Long, fEnd As Long, fPr As String
+    ' A script's run: runState 0 before its <w:rPr>, 1 inside it, 2 sized. pre goes before the tag.
+    Dim runOpen As Boolean, inMrPr As Boolean, runState As Long
+    Dim szSeen As Boolean, szCsSeen As Boolean
+    Dim pre As String, szTag As String, szCsTag As String
 
-    v1 = CStr(CLng(Round(mainSize / 0.73 * 2)))
-    v2 = CStr(CLng(Round(mainSize / 0.6 * 2)))
+    ' <w:sz> is in half points, so a size rounded to the half point is a whole number of them.
+    v1 = CStr(CLng(Round(CDbl(mainSize) * 29# / 22# * 2#)))
+    v2 = CStr(CLng(Round(CDbl(mainSize) * 29# / 22# * 0.73 / 0.6 * 2#)))
     p = 1
     Do
         q = InStr(p, xml, "<")
@@ -27600,7 +27662,59 @@ Private Function Lp_Eq_Xml_Resize(ByVal xml As String, ByVal mainSize As Single,
         If k > 0 Then nm = Left$(nm, k - 1)
         If Right$(nm, 1) = "/" Then nm = Left$(nm, Len(nm) - 1)
 
+        ' Inside a script's run: a size put in where it has none.
+        pre = vbNullString
+        If runOpen Then
+            If depth = 1 Then vNow = v1 Else vNow = v2
+            szTag = "<w:sz w:val=""" & vNow & """/>"
+            szCsTag = "<w:szCs w:val=""" & vNow & """/>"
+            Select Case runState
+                Case 0
+                    If inMrPr Then
+                        If nm = "/m:rPr" Then inMrPr = False
+                    ElseIf nm = "m:rPr" Then
+                        If Right$(tag, 2) <> "/>" Then inMrPr = True
+                    ElseIf nm = "w:rPr" Then
+                        If Right$(tag, 2) = "/>" Then
+                            tag = "<w:rPr>" & szTag & szCsTag & "</w:rPr>"
+                            runState = 2
+                        Else
+                            runState = 1
+                            szSeen = False
+                            szCsSeen = False
+                        End If
+                    Else
+                        pre = "<w:rPr>" & szTag & szCsTag & "</w:rPr>"   ' no <w:rPr> at all
+                        runState = 2
+                    End If
+                Case 1
+                    Select Case nm
+                        Case "w:sz"
+                            szSeen = True
+                        Case "w:szCs"
+                            If Not szSeen Then pre = szTag
+                            szSeen = True
+                            szCsSeen = True
+                        Case "/w:rPr", "w:highlight", "w:u", "w:effect", "w:bdr", "w:shd", "w:fitText", _
+                             "w:vertAlign", "w:rtl", "w:cs", "w:em", "w:lang", "w:eastAsianLayout", _
+                             "w:specVanish", "w:oMath", "w:rPrChange"
+                            If Not szSeen Then pre = szTag
+                            If Not szCsSeen Then pre = pre & szCsTag
+                            szSeen = True
+                            szCsSeen = True
+                            If nm = "/w:rPr" Or nm = "w:rPrChange" Then runState = 2
+                    End Select
+            End Select
+            If nm = "/m:r" Then runOpen = False
+        End If
+
         Select Case nm
+            Case "m:r"
+                If depth > 0 And Right$(tag, 2) <> "/>" Then
+                    runOpen = True
+                    runState = 0
+                    inMrPr = False
+                End If
             Case "m:sup", "m:sub", "m:lim", "m:deg"
                 If Right$(tag, 2) <> "/>" And sp < 64 Then
                     sp = sp + 1
@@ -27633,14 +27747,14 @@ Private Function Lp_Eq_Xml_Resize(ByVal xml As String, ByVal mainSize As Single,
                             z = InStr(a, fPr, "/>")
                             If z > 0 Then fPr = Left$(fPr, a - 1) & Mid$(fPr, z + 2)
                         End If
-                        out = out & Mid$(xml, p, q - p) & tag & "<m:fPr><m:type m:val=""lin""/>" & fPr & "</m:fPr>"
+                        out = out & Mid$(xml, p, q - p) & pre & tag & "<m:fPr><m:type m:val=""lin""/>" & fPr & "</m:fPr>"
                         p = fEnd + 8
                         GoTo NextTag
                     End If
                     tag = tag & "<m:fPr><m:type m:val=""lin""/></m:fPr>"
                 End If
         End Select
-        out = out & Mid$(xml, p, q - p) & tag
+        out = out & Mid$(xml, p, q - p) & pre & tag
         p = gt + 1
 NextTag:
     Loop
@@ -31779,8 +31893,14 @@ Private Function Sh_Number_To_Roman(ByVal n As Long) As String
     Sh_Number_To_Roman = out
 End Function   '*** end of Sh_Number_To_Roman ***
 
-Sub Lp_Normalize_Styles()
+Sub Lp_Normalize_Styles(Optional ByVal sizeEquations As Boolean = True)
     '
+    ' Version: 3.19 Date: 12/5/2026 - sizes the Word equations as well (Jerry): letters at the base
+    '                size, scripts base x 29/22, display equations left justified - Lp_Size_Equations,
+    '                the attach's own step, as its last pass before the $pg red. 14 passes. The attach
+    '                passes sizeEquations = False and keeps its later step, which has to follow
+    '                Sh_Set_Whole_Document_Font and Lp_Restore_Style_Sizes; so the new work is on
+    '                Lp_Import_Exported_Selection_File's path, where imported equations now arrive sized
     ' Version: 3.18 Date: 12/3/2026 - duplicate work out (Jerry): the first of two Lp_Set_Table_Border_Weights
     '                calls, the second Normal/Para base-size pass, and an AutomaticallyUpdate = True that the
     '                next line but one set straight back to False. 13 passes
@@ -32223,6 +32343,19 @@ Sub Lp_Normalize_Styles()
     Next spTbl
     On Error GoTo 0
     '*********** end line spacing **************
+
+    ' Word equations at the book's size, scripts 29 pt at a 22 pt base, display equations left
+    ' justified (Jerry, 12/5/2026). AFTER every pass above that sets a size: Lp_Size_Equations
+    ' works from the base size, never from what is there, so a second run sets the same sizes.
+    ' The base size is the Public this macro has used throughout; if it is empty or not a number,
+    ' the Normal style's own size. The attach passes False - see its own step.
+    If sizeEquations Then
+        Lp_Ns_Step stepNo, "Enlarging equations, superscripts and subscripts"
+        Dim eqBase As Single
+        eqBase = CSng(Val(Lp_Base_Font_Size))
+        If eqBase <= 0 Then eqBase = ActiveDocument.Styles(wdStyleNormal).Font.Size
+        Lp_Size_Equations ActiveDocument, eqBase
+    End If
 
     ' LAST thing done to the document, and deliberately silent (Jerry, 7/30/2026).
     ' It used to run near the top, before every style update above - and those updates reset
@@ -32728,8 +32861,8 @@ Private Sub Lp_Ns_Step(ByRef stepNo As Long, ByVal what As String)
 ' One step of Lp_Normalize_Styles's progress bar. Same shape as Lp_Ffc_Step and Dx_Ffc_Step -
 ' counts, works out the percentage, says what is about to happen.
 '
-' LP_NS_STEPS is ONE MORE than the 13 passes, for the reason given at Lp_Ffc_Step: each step
-' announces itself BEFORE its pass runs, so a total of 13 would put the bar at 100% while the
+' LP_NS_STEPS is ONE MORE than the 14 passes, for the reason given at Lp_Ffc_Step: each step
+' announces itself BEFORE its pass runs, so a total of 14 would put the bar at 100% while the
 ' last pass was still working.
 '
 ' THIS SEQUENCE USUALLY RUNS INSIDE ANOTHER ONE. Lp_Attach_The_Template calls Lp_Normalize_Styles
@@ -32742,7 +32875,7 @@ Private Sub Lp_Ns_Step(ByRef stepNo As Long, ByVal what As String)
 ' there before: these thirteen lines used to be written into Sh_NonModalMessageForm, and merely
 ' naming that form LOADS it, so the messages ran into a form nobody had shown.
 
-    Const LP_NS_STEPS As Long = 14      ' 13 passes from 12/3/2026 (two duplicate passes out)
+    Const LP_NS_STEPS As Long = 15      ' 14 passes from 12/5/2026 (equations; the attach skips it)
 
     stepNo = stepNo + 1
     Sh_Progress_Say 100# * stepNo / LP_NS_STEPS, what

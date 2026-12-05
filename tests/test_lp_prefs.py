@@ -187,7 +187,7 @@ def test_a_changed_marker_is_converted_before_normalize(repo_root):
     cond = first(lines, r"^\s*If prefOldMarker <> prefMarker Then\s*$")
     conv = first(lines, r"^\s*Lp_Italics_Runs_Left = Lp_Italics_Convert_Marker\(prefOldMarker, prefMarker\)\s*$")
     marker = first(lines, r"^\s*Lp_Pref_Set_Marker_For_Doc ActiveDocument, prefMarker\s*$")
-    normalize = first(lines, r"^\s*Lp_Normalize_Styles\s*$")
+    normalize = first(lines, r"^\s*Lp_Normalize_Styles(\s+False)?\s*$")
     assert None not in (template, cond, conv, marker, normalize)
     assert template < cond < conv < marker < normalize, (
         "after the template brings the Text styles; the book is told its new marker only once "
