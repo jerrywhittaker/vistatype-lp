@@ -18,6 +18,9 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - LP  - 12/6/2026 - EQUATIONS 2 POINTS LARGER STILL (Jerry, "bump it up again by 2 points"): a Cambria
+'           - LP  - 12/6/2026 - Math equation is base x 28.5/24 (24 -> 28.5), its scripts 29/22 of that (37.5).
+'           - LP  - 12/6/2026 - Lp_Size_Equations 1.6. A TEST.
 ' Notes:    - LP  - 12/6/2026 - EQUATIONS 10% LARGER AGAIN (Jerry): at the base size the whole equation looked
 '           - LP  - 12/6/2026 - 2 points too small at 24 (Cambria Math prints 90% as tall as the book's face).
 '           - LP  - 12/6/2026 - Cambria Math equations are 18.12 / 16.44 larger again (24 -> 26.5), and their
@@ -27432,6 +27435,8 @@ End Sub  '***** end of Lp_Enlarge_Tiny_Pictures *****
 ' and every display equation at the left margin (Jerry, 11/12/2026 and 12/5/2026). Large print
 ' only: called from the LP attach and from Lp_Normalize_Styles (so an imported selection too).
 '
+' Version: 1.6  Date: 12/6/2026 - Cambria Math base x 28.5/24 (24 -> 28.5), 2 points more than 1.5:
+'                                 Jerry, "lets bump it up again by 2 points". Scripts 37.5 at 24
 ' Version: 1.5  Date: 12/6/2026 - Cambria Math 18.12 / 16.44 larger again (24 -> 26.5): at the
 '                                 base size Jerry saw the whole equation 2 points too small, and the
 '                                 scripts follow it (main x 29/22: 24 -> 35)
@@ -27452,14 +27457,15 @@ End Sub  '***** end of Lp_Enlarge_Tiny_Pictures *****
 ' 10% larger and its scripts so they printed as tall as the text):
 '   - The letters of an equation LOOK the document's font size. Cambria Math draws its digits 90%
 '     as tall as VistaTypeLP Sans at the same point size (measured 11/12/2026), so a Cambria Math
-'     equation is set 18.12 / 16.44 larger (24 -> 26.5). On 12/5/2026 it was set at the base size;
-'     on 12/6/2026 Jerry saw the whole equation 2 points too small at 24 and the 10% came back.
+'     equation was set 18.12 / 16.44 larger (24 -> 26.5). On 12/5/2026 it was set at the base size;
+'     on 12/6/2026 Jerry saw the whole equation 2 points too small at 24 and the 10% came back,
+'     then asked for 2 points more: base x 28.5/24 (24 -> 28.5, 22 -> 26, 18 -> 21.5).
 '     An equation in the book's own face (Sh_Set_Whole_Document_Font can do that) is the base size.
 '   - Exponents, subscripts and limits 29/22 of the equation's size, rounded to the half point
-'     (Jerry: "about 29 pt at a 22 pt base"); with the 10% that is 24 -> 26.5 -> 35. Word draws
+'     (Jerry: "about 29 pt at a 22 pt base"); with the larger letters 24 -> 28.5 -> 37.5. Word draws
 '     them at 73% of that, a ratio built into Cambria Math that it has no setting for.
 '   - A script inside a script, or a root's index, Word draws at 60%; it is given main x 29/22 x
-'     0.73/0.60, so it prints as tall as a first-level script (24 -> 26.5 -> 42.5). Jerry did not
+'     0.73/0.60, so it prints as tall as a first-level script (24 -> 28.5 -> 45.5). Jerry did not
 '     say this one; it keeps the two levels alike.
 '   - Display equations (on a line of their own) left justified.
 '   - Fractions in an equation within a line of text are written across, 3/4, at full size
@@ -27513,10 +27519,11 @@ Private Sub Lp_Size_Equations_In(ByVal scope As Range, ByVal baseSize As Single)
         For i = 1 To n
             Set rngs(i) = scope.OMaths(i).Range.Duplicate
             inl(i) = (scope.OMaths(i).Type = wdOMathInline)
-            ' Cambria Math prints 90% as tall as the book's face at the same size: 10% larger, so it
-            ' looks the book's size (Jerry, 12/6/2026: at the base size it looked 2 points small).
+            ' Cambria Math prints 90% as tall as the book's face at the same size. Jerry, 12/6/2026,
+            ' looking at 24 pt books: 24 looked 2 points small, 26.5 still small - 28.5. Kept as a
+            ' share of the base size (28.5 / 24) so every base size scales alike.
             If rngs(i).Font.Name = "Cambria Math" Then
-                mains(i) = Round(baseSize * 18.12 / 16.44 * 2) / 2
+                mains(i) = Round(baseSize * 28.5 / 24 * 2) / 2
             Else
                 mains(i) = baseSize
             End If

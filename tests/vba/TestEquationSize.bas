@@ -12,6 +12,7 @@ Attribute VB_Name = "TestEquationSize"
 ' and a second run changing nothing. Visible:=False, no Selection, closed unsaved, every error a
 ' failure (README.md).
 '
+' Version: 1.6  Date: 12/6/2026 - 2 points more (Jerry): at 24 the letters 28.5, the exponents 37.5
 ' Version: 1.5  Date: 12/6/2026 - Cambria Math equations 10% larger again (Jerry): at 24 the
 '                                letters 26.5 and the exponents 35
 ' Version: 1.4  Date: 12/5/2026 - a script run with no size of its own (an equation at the style's
@@ -145,16 +146,16 @@ Private Sub TestEquationSize_In_A_Book(ByVal T As TestCase)
         stage = "sizing, pass " & pass
         Lp_Size_Equations d, 24
         T.IsEqual d.OMaths.Count, 4, "pass " & pass & ": still 4 equations"
-        T.IsEqual d.OMaths(3).Functions(1).ScrSup.Sup.Range.Font.Size, 35, "pass " & pass & ": x's exponent at 35"
-        T.IsEqual d.OMaths(4).Functions(1).ScrSup.Sup.Range.Font.Size, 35, "pass " & pass & ": y's exponent at 35"
+        T.IsEqual d.OMaths(3).Functions(1).ScrSup.Sup.Range.Font.Size, 37.5, "pass " & pass & ": x's exponent at 37.5"
+        T.IsEqual d.OMaths(4).Functions(1).ScrSup.Sup.Range.Font.Size, 37.5, "pass " & pass & ": y's exponent at 37.5"
         T.IsEqual d.OMaths(3).Range.Paragraphs(1).Range.Start, d.OMaths(4).Range.Paragraphs(1).Range.Start, _
                   "pass " & pass & ": x^2 and y^3 still share their paragraph"
         T.IsEqual d.Paragraphs.Count, pc, "pass " & pass & ": no paragraph added or lost"
         T.IsEqual d.OMaths(1).Functions(1).Type, wdOMathFunctionFrac, "pass " & pass & ": the fraction is still a fraction"
         T.IsEqual d.OMaths(1).Functions(1).Frac.Type, wdOMathFracLin, "pass " & pass & ": written across"
-        T.IsEqual d.OMaths(1).Range.Font.Size, 26.5, "pass " & pass & ": the fraction at 26.5 (Cambria Math, 10% larger, 24 pt book)"
-        T.IsEqual d.OMaths(2).Functions(1).ScrSup.E.Range.Font.Size, 26.5, "pass " & pass & ": 2 at 26.5"
-        T.IsEqual d.OMaths(2).Functions(1).ScrSup.Sup.Range.Font.Size, 35, "pass " & pass & ": its exponent at 35"
+        T.IsEqual d.OMaths(1).Range.Font.Size, 28.5, "pass " & pass & ": the fraction at 28.5 (Cambria Math, base x 28.5/24, 24 pt book)"
+        T.IsEqual d.OMaths(2).Functions(1).ScrSup.E.Range.Font.Size, 28.5, "pass " & pass & ": 2 at 28.5"
+        T.IsEqual d.OMaths(2).Functions(1).ScrSup.Sup.Range.Font.Size, 37.5, "pass " & pass & ": its exponent at 37.5"
         T.IsEqual d.OMaths(2).Type, wdOMathDisplay, "pass " & pass & ": 2^3+10^5 is on a line of its own"
         T.IsEqual d.OMaths(2).Justification, wdOMathJcLeft, "pass " & pass & ": and left justified"
         T.IsEqual d.OMaths(1).Justification, wdOMathJcInline, "pass " & pass & ": the in-line fraction not justified"
@@ -203,7 +204,7 @@ Private Sub TestEquationSize_In_A_Range(ByVal T As TestCase)
     stage = "sizing the middle paragraph"
     Lp_Size_Equations_In d.Paragraphs(2).Range, 24
     T.IsEqual d.OMaths.Count, 3, "still 3 equations"
-    T.IsEqual d.OMaths(2).Functions(1).ScrSup.Sup.Range.Font.Size, 35, "the middle exponent at 35"
+    T.IsEqual d.OMaths(2).Functions(1).ScrSup.Sup.Range.Font.Size, 37.5, "the middle exponent at 37.5"
     T.IsEqual d.OMaths(1).Functions(1).ScrSup.Sup.Range.Font.Size, 24, "the first left at 24"
     T.IsEqual d.OMaths(3).Functions(1).ScrSup.Sup.Range.Font.Size, 24, "the last left at 24"
     T.IsEqual d.OMaths(1).Range.Font.Size, 24, "the first equation left at 24"
