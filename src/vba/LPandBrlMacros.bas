@@ -18,6 +18,10 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - LP  - 12/6/2026 - EQUATIONS 10% LARGER AGAIN (Jerry): at the base size the whole equation looked
+'           - LP  - 12/6/2026 - 2 points too small at 24 (Cambria Math prints 90% as tall as the book's face).
+'           - LP  - 12/6/2026 - Cambria Math equations are 18.12 / 16.44 larger again (24 -> 26.5), and their
+'           - LP  - 12/6/2026 - scripts 29/22 of that (35). Lp_Size_Equations 1.5. A TEST.
 ' Notes:    - LP  - 12/5/2026 - EQUATIONS: LETTERS AT THE FONT SIZE, SCRIPTS 29 PT AT 22, LEFT JUSTIFIED (Jerry):
 '           - LP  - 12/5/2026 - an equation's letters are the document's size (no longer 10% larger in
 '           - LP  - 12/5/2026 - Cambria Math); exponents, subscripts and limits base x 29/22, a script in a
@@ -27424,10 +27428,13 @@ Private Sub Lp_Enlarge_Tiny_Pictures(ByVal Doc As Document)
 End Sub  '***** end of Lp_Enlarge_Tiny_Pictures *****
 
 '---------------------------------------------------------------------------------------------------
-' Lp_Size_Equations - every Word equation's letters at the book's size, its scripts a little larger,
+' Lp_Size_Equations - every Word equation's letters looking the book's size, its scripts a little larger,
 ' and every display equation at the left margin (Jerry, 11/12/2026 and 12/5/2026). Large print
 ' only: called from the LP attach and from Lp_Normalize_Styles (so an imported selection too).
 '
+' Version: 1.5  Date: 12/6/2026 - Cambria Math 18.12 / 16.44 larger again (24 -> 26.5): at the
+'                                 base size Jerry saw the whole equation 2 points too small, and the
+'                                 scripts follow it (main x 29/22: 24 -> 35)
 ' Version: 1.4  Date: 12/5/2026 - Jerry's new rule (below): the letters at the base size, no longer
 '                                 18.12 / 16.44 larger for Cambria Math; scripts base x 29/22, one
 '                                 level deeper base x 29/22 x 0.73/0.60; display equations left
@@ -27441,15 +27448,19 @@ End Sub  '***** end of Lp_Enlarge_Tiny_Pictures *****
 '                                 equations lost, became seconds and none lost (SPEED, below)
 ' Version: 1.0  Date: 11/12/2026 - new
 '
-' JERRY'S RULE, 12/5/2026, looking at the 11/12/2026 result (which set each equation 10% larger and
-' its scripts so they printed as tall as the text):
-'   - The letters of an equation are the document's font size - the base size, Cambria Math or not.
-'   - Exponents, subscripts and limits about 29 pt at a 22 pt base, the same ratio at other sizes:
-'     base x 29/22, rounded to the half point (22 -> 29, 24 -> 31.5). Word draws them at 73% of
-'     that, a ratio built into Cambria Math that it has no setting for.
-'   - A script inside a script, or a root's index, Word draws at 60%; it is given base x 29/22 x
-'     0.73/0.60, so it prints as tall as a first-level script (22 -> 35.5, 24 -> 38.5). Jerry did
-'     not say this one; it keeps the two levels alike.
+' JERRY'S RULE, 12/5/2026 and 12/6/2026, looking at the 11/12/2026 result (which set each equation
+' 10% larger and its scripts so they printed as tall as the text):
+'   - The letters of an equation LOOK the document's font size. Cambria Math draws its digits 90%
+'     as tall as VistaTypeLP Sans at the same point size (measured 11/12/2026), so a Cambria Math
+'     equation is set 18.12 / 16.44 larger (24 -> 26.5). On 12/5/2026 it was set at the base size;
+'     on 12/6/2026 Jerry saw the whole equation 2 points too small at 24 and the 10% came back.
+'     An equation in the book's own face (Sh_Set_Whole_Document_Font can do that) is the base size.
+'   - Exponents, subscripts and limits 29/22 of the equation's size, rounded to the half point
+'     (Jerry: "about 29 pt at a 22 pt base"); with the 10% that is 24 -> 26.5 -> 35. Word draws
+'     them at 73% of that, a ratio built into Cambria Math that it has no setting for.
+'   - A script inside a script, or a root's index, Word draws at 60%; it is given main x 29/22 x
+'     0.73/0.60, so it prints as tall as a first-level script (24 -> 26.5 -> 42.5). Jerry did not
+'     say this one; it keeps the two levels alike.
 '   - Display equations (on a line of their own) left justified.
 '   - Fractions in an equation within a line of text are written across, 3/4, at full size
 '     (Jerry's choice, 11/12/2026: a stacked one at full size opens its line by two thirds).
@@ -27502,7 +27513,13 @@ Private Sub Lp_Size_Equations_In(ByVal scope As Range, ByVal baseSize As Single)
         For i = 1 To n
             Set rngs(i) = scope.OMaths(i).Range.Duplicate
             inl(i) = (scope.OMaths(i).Type = wdOMathInline)
-            mains(i) = baseSize                         ' the letters at the book's size (Jerry, 12/5/2026)
+            ' Cambria Math prints 90% as tall as the book's face at the same size: 10% larger, so it
+            ' looks the book's size (Jerry, 12/6/2026: at the base size it looked 2 points small).
+            If rngs(i).Font.Name = "Cambria Math" Then
+                mains(i) = Round(baseSize * 18.12 / 16.44 * 2) / 2
+            Else
+                mains(i) = baseSize
+            End If
             rngs(i).Font.Size = mains(i)
         Next i
 
