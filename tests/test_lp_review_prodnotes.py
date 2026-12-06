@@ -2,14 +2,16 @@
 
 The Review/Edit/Delete Prodnotes button on Prodnote Review (425) opens a box like the braille
 Review Prodnotes (418): Next, Previous, Delete This Prodnote, Done - and in place of Convert This
-to TN Style, Convert This to a Box Red Style and Convert This to a Box Blue Style. It needs the
-large print template attached before it opens. 418's engine (Dx_Rvp_*) runs both boxes; what is
+to TN Style, Convert This to a Box Red Style and Convert This to a Box Blue Style. Since
+12/6/2026 (Jerry) it opens on any book, as 418 does; only the two Convert buttons need the large
+print template, and each says 135 without it. 418's engine (Dx_Rvp_*) runs both boxes; what is
 the large print box's own is Lp_Review_Prodnotes and Lp_Rvp_*. 418's own checks, which cover the
 shared engine, are in tests/test_review_prodnotes.py.
 
 Each part below fails silently in Word: a Replace All inside the undo record crashes Word outright
-(docs/Undo-Audit.md); a press with no undo record of its own costs a Ctrl+Z per paragraph; a box
-opened before the template check stands over a book it cannot convert; Lp_Is_Lp_Template_Attached
+(docs/Undo-Audit.md); a press with no undo record of its own costs a Ctrl+Z per paragraph; a Box
+Red / Box Blue press on a book without the style is a 5941 error report, not a message;
+Lp_Is_Lp_Template_Attached
 ends with End, which takes every box that stays open down with it; and a MsgBox is none of 10
 point Tahoma, Okay, or an Alt key.
 
@@ -43,17 +45,33 @@ def _body(lines):
     return [c.strip() for c in lines if c.strip()]
 
 
-def test_the_lp_template_is_checked_before_the_box_opens(repo_root):
+def test_the_box_opens_on_any_book(repo_root):
+    """Jerry, 12/6/2026: no large print template check before Review Prodnotes (426) opens."""
     body = _body(_lp_code(repo_root)[START])
     assert body[1] == 'Application.Run MacroName:="Sh_Is_Doc_Open"'
-    assert body[2] == "If Not Lp_Is_The_Attached_Template_LP Then"
-    assert body[3] == 'Sh_Say "VistaType large print template is not attached", "VistaType LP (135)"'
-    assert body[4] == "Exit Sub"
-    assert body[6] == "Dx_Rvp_Open True", "the box opens only after the check"
+    assert body[2] == "Dx_Rvp_Open True", body
+    assert "Lp_Is_The_Attached_Template_LP" not in "\n".join(body)
+
+
+def test_the_box_converts_check_for_the_template_first(repo_root):
+    """Box Red and Box Blue need the template's styles: 135 and nothing changed, on the box's book."""
+    body = _body(_lp_code(repo_root)["Lp_Rvp_Box_Convert"])
     text = "\n".join(body)
+    check = text.index("tmplName = Dx_Rvp_Doc.AttachedTemplate.Name")
+    cond = text.index("If StrComp(tmplName, LP_TEMPLATE_FILE, vbTextCompare) <> 0 Or _")
+    style = text.index("Not Sh_Style_Exists(Dx_Rvp_Doc, styleName) Then")
+    say = text.index('Sh_Say "VistaType large print template is not attached", "VistaType LP (135)"')
+    busy = text.index("Dx_Rvp_Busy = True")
+    undo = text.index("objUndo.StartCustomRecord")
+    assert check < cond < style < say < busy < undo, "the check comes before anything is changed"
     assert "Lp_Is_Lp_Template_Attached" not in text, (
         "Lp_Is_Lp_Template_Attached ends with End, which takes down every box that stays open")
     assert not any(re.fullmatch(r"End", c) for c in body)
+
+
+def test_the_lp_box_titles_its_messages_vistatype_lp(repo_root):
+    body = "\n".join(procedures(module_text(repo_root))["Dx_Rvp_Open"])
+    assert "isLP = forLP Or (Lp_Is_The_Attached_Template_LP = True)" in body
 
 
 def test_the_message_is_the_one_the_other_lp_buttons_give(repo_root):

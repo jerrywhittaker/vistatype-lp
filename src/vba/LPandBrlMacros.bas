@@ -18,6 +18,10 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - LP  - 12/6/2026 - REVIEW/EDIT/DELETE PRODNOTES (425) OPENS ON ANY BOOK (Jerry): no large print
+'           - LP  - 12/6/2026 - template check before Review Prodnotes (426) opens. Its Convert This to a Box
+'           - LP  - 12/6/2026 - Red / Box Blue Style buttons check instead and say 135, as the braille box's
+'           - LP  - 12/6/2026 - Convert This to TN Style says 394. Lp_Review_Prodnotes 1.1. A TEST.
 ' Notes:    - LP  - 12/6/2026 - EQUATIONS 2 POINTS LARGER STILL (Jerry, "bump it up again by 2 points"): a Cambria
 '           - LP  - 12/6/2026 - Math equation is base x 28.5/24 (24 -> 28.5), its scripts 29/22 of that (37.5).
 '           - LP  - 12/6/2026 - Lp_Size_Equations 1.6. A TEST.
@@ -25441,26 +25445,26 @@ End Sub  '***** end of Dx_Review_Prodnotes *****
 
 ' Prodnote Review (425) - Review/Edit/Delete Prodnotes. The large print box, Review Prodnotes
 ' (426) - Jerry, 11/7/2026: as 418, with Convert This to a Box Red Style and Convert This to a Box
-' Blue Style in place of Convert This to TN Style. It needs the large print template, and says so
-' with the message the other large print buttons give, before the box opens. That message is
-' Sh_Say here, not Lp_Is_Lp_Template_Attached's MsgBox, because that sub ends with End, which would
-' take down every box that stays open.
+' Blue Style in place of Convert This to TN Style. Opens on any book (Jerry, 12/6/2026), as the
+' braille box does: Next, Previous and Delete This Prodnote need no template. Only the two
+' Convert buttons need the large print template, which brings Box Red and Box Blue, and each asks
+' for it when pressed (Lp_Rvp_Box_Convert, message 135).
 '
 ' Author: Jerry Whittaker - jerry@vistatypelp.org
 '
+' Version: 1.1  Date: 12/6/2026 - no large print template check before the box opens (Jerry); the
+'                                Box Red and Box Blue buttons check instead
 ' Version: 1.0  Date: 11/7/2026
 Public Sub Lp_Review_Prodnotes()
     Application.Run MacroName:="Sh_Is_Doc_Open"
-    If Not Lp_Is_The_Attached_Template_LP Then
-        Sh_Say "VistaType large print template is not attached", "VistaType LP (135)"
-        Exit Sub
-    End If
     Dx_Rvp_Open True
 End Sub  '***** end of Lp_Review_Prodnotes *****
 
 ' Opens the box - Review Prodnotes (418), or with forLP the large print one (426) - on the book in
 ' front, or brings it back. One run at a time: opening the other box ends the run in this one.
 '
+' Version: 1.2  Date: 12/6/2026 - the large print box (426) titles its messages VistaType LP on any
+'                                book, now that it opens without the large print template
 ' Version: 1.1  Date: 11/8/2026 - the words of 419 are Dx_Rvp_None_Found_Text, shared with Convert
 '                                All Prodnotes to LP Style (Lp_Convert_All_Prodnotes_To_Box)
 ' Version: 1.0  Date: 11/7/2026 - the body of Dx_Review_Prodnotes 1.1, with forLP for 426
@@ -25485,7 +25489,9 @@ Private Sub Dx_Rvp_Open(ByVal forLP As Boolean)
     End If
 
     Set book = ActiveDocument
-    isLP = (Lp_Is_The_Attached_Template_LP = True)
+    ' The large print box's messages are VistaType LP's whatever the book, as it now opens on any
+    ' book (12/6/2026); the braille box's follow the template, as before.
+    isLP = forLP Or (Lp_Is_The_Attached_Template_LP = True)
 
     On Error GoTo eom
     Sh_Last_Activity = "Review prodnotes: finding the prodnotes"
@@ -26265,15 +26271,23 @@ End Sub  '***** end of Lp_Rvp_Box_Blue *****
 ' the next prodnote - as Convert This to TN Style does on 418. Applied as Table Note at Top applies
 ' Box Blue (Lp_Table_Note_At_Top): the paragraph style and nothing else, so the border is the
 ' style's own. Every paragraph of the prodnote, one at a time (Dx_Rvp_Restyle_Run) - never a
-' Replace All, which crashes Word inside the undo record. No check for a missing style: the box
-' opens only with the LP template attached, and that brings Box Red and Box Blue (Jerry, 11/7/2026).
+' Replace All, which crashes Word inside the undo record.
+'
+' NEEDS THE LARGE PRINT TEMPLATE, checked here (12/6/2026). The box opens on any book now (Jerry),
+' so a book without the template is told so with message 135, the words every large print button
+' uses, and nothing changes - as the braille box's Convert This to TN Style asks for the BANA
+' template (394). Asked of the box's own book, Dx_Rvp_Doc, not of whatever is in front. The style
+' itself is checked too, so a template without it is a message, not an error.
 '
 ' The style's bold prefix (Lp_Rvp_Insert_Prefix) goes in after the restyle and inside the same
 ' record, so one Ctrl+Z still takes the whole convert back.
 '
+' Version: 1.2  Date: 12/6/2026 - checks for the large print template and the style itself, and
+'                                says 135, since the box now opens on any book (Jerry)
 ' Version: 1.1  Date: 11/8/2026 - the prodnote starts with the bold Box Red or Box Blue prefix
 ' Version: 1.0  Date: 11/7/2026
 Private Sub Lp_Rvp_Box_Convert(ByVal styleName As String)
+    Dim tmplName As String
     Dim st As Style
     Dim objUndo As UndoRecord
     Dim recording As Boolean
@@ -26284,6 +26298,18 @@ Private Sub Lp_Rvp_Box_Convert(ByVal styleName As String)
     If Dx_Rvp_Busy Then Exit Sub
     Dx_Rvp_BindKeys
     If Not Dx_Rvp_Ready() Then Exit Sub
+
+    tmplName = vbNullString
+    On Error Resume Next
+    tmplName = Dx_Rvp_Doc.AttachedTemplate.Name
+    Err.Clear
+    On Error GoTo 0
+    If StrComp(tmplName, LP_TEMPLATE_FILE, vbTextCompare) <> 0 Or _
+       Not Sh_Style_Exists(Dx_Rvp_Doc, styleName) Then
+        Sh_Say "VistaType large print template is not attached", "VistaType LP (135)"
+        Sh_Focus_Document Dx_Rvp_Doc
+        Exit Sub
+    End If
 
     ' The one on screen was deleted or restyled by hand since it was shown: nothing to convert, so
     ' the box just moves on.
