@@ -203,4 +203,5 @@ def test_the_real_braille_file_cleanup_group_opens_the_prodnotes_menu_form(repo_
     group = re.search(r'<mso:group id="vt_grp_mso_c1_18AD7D7A".*?</mso:group>', body, re.S).group(0)
     refs = re.findall(r'idQ="x1:([^"]+)"', group)
     assert refs == ["btn_Dx_File_Fix_Sequence", "btn_Dx_Selected_File_CleanUp",
-                    "btn_Dx_Prodnotes_Alt_Text_Menu_Starter"]
+                    "btn_Dx_Prodnotes_Alt_Text_Menu_Starter",
+                    "btn_Dx_Equation_Review_Menu_Starter"]  # last, Jerry 12/6/2026

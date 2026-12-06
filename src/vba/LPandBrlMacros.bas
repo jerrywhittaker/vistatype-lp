@@ -18,6 +18,11 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - Sh  - 12/6/2026 - EQUATION REVIEW (Jerry): a new button, last in File Cleanup on BOTH ribbon tabs. No
+'           - Sh  - 12/6/2026 - equations in the document: says so (435). Otherwise Equation Review (431) offers
+'           - Sh  - 12/6/2026 - All Equations, MathType Equations, OMML Equations, and the choice opens Review
+'           - Sh  - 12/6/2026 - Equations (432), a box that stays open: Next, Previous, Done, F6 and the Alt
+'           - Sh  - 12/6/2026 - keys, through the book in order; it changes nothing. Sh_Eqr_*. A TEST.
 ' Notes:    - Sh  - 12/6/2026 - DELETE ALL PRODNOTES SAYS 419, NOT 228 (Jerry): with no prodnotes in the book,
 '           - Sh  - 12/6/2026 - Sh_Delete_Prodnote_Paragraphs gives the message the review boxes and Convert All
 '           - Sh  - 12/6/2026 - give (419, what prodnotes are), through Sh_Say. Message 228 is gone. A TEST.
@@ -3533,6 +3538,31 @@ Private Lp_Locp_Whole As Boolean      ' looking in the whole book, so there is n
 ' The box's window title, for F6 - it must be the form's WHOLE caption, and
 ' tests/test_form_caption_constants_match.py holds the two together.
 Private Const LP_LOCP_TITLE As String = "Locate This Picture (404)"
+
+' EQUATION REVIEW (432), which stays open - Jerry, 12/6/2026. Equation Review on the File Cleanup
+' group of both ribbon tabs opens a menu (431) - All Equations, MathType Equations, OMML Equations -
+' and the choice opens this box: Next, Previous, Done. Each equation is held as a LIVE Range, as
+' 404 holds each copy, so an edit between presses stays with it and one deleted collapses to
+' nothing, which is how Next and Previous know to step over it. It changes nothing in the book.
+Private Sh_Eqr_Doc As Document        ' the book the equations were found in
+Private Sh_Eqr_IsOn As Boolean        ' the box is up. NEVER ask the form's .Visible - that creates it
+Private Sh_Eqr_Busy As Boolean        ' a press is moving the selection; refuses a second press
+Private Sh_Eqr_Hits As Collection     ' a Range for each equation, in the order of the book
+Private Sh_Eqr_At As Long             ' the equation on screen, counted from 1
+Private Sh_Eqr_Kind As Long           ' SH_EQR_KIND_ALL, SH_EQR_KIND_MATHTYPE or SH_EQR_KIND_OMML
+Private Sh_Eqr_SelStart As Long       ' where the box last selected an equation; -1 when not
+Private Sh_Eqr_SelEnd As Long
+' Which ribbon tab the button was pressed on: the messages say VistaType LP or Braille Macros. Set
+' by the starter and NOT cleared by Sh_Eqr_Finish, as Dx_Rvp_ForLP is not.
+Private Sh_Eqr_ForLP As Boolean
+
+Private Const SH_EQR_KIND_ALL As Long = 0
+Private Const SH_EQR_KIND_MATHTYPE As Long = 1
+Private Const SH_EQR_KIND_OMML As Long = 2
+
+' The box's window title, for F6 - it must be the form's WHOLE caption, and
+' tests/test_form_caption_constants_match.py holds the two together.
+Private Const SH_EQR_TITLE As String = "Review Equations (432)"
 
 ' REVIEW PRODNOTES (418), which stays open - Jerry, 11/7/2026. One prodnote is a run of Prodnote
 ' paragraphs that follow each other, and each is held as ONE LIVE Range, from the start of its
@@ -24136,6 +24166,26 @@ Sub Lp_Prodnotes_Menu_Starter()
     Unload Lp_Prodnotes_Menu_Form
 End Sub
 
+Sub Lp_Equation_Review_Menu_Starter()
+'
+' Opens Equation Review (431), from the VistaType LP File Cleanup group (Jerry, 12/6/2026). Any
+' document - no template check. See Sh_Eqr_Menu_Start.
+'
+' Version: 1.0  Date: 12/6/2026 - new (Jerry)
+'
+    Sh_Eqr_Menu_Start True
+End Sub
+
+Sub Dx_Equation_Review_Menu_Starter()
+'
+' Opens Equation Review (431), from the Braille Macros File Cleanup group (Jerry, 12/6/2026). The
+' braille twin of Lp_Equation_Review_Menu_Starter; any document. See Sh_Eqr_Menu_Start.
+'
+' Version: 1.0  Date: 12/6/2026 - new (Jerry)
+'
+    Sh_Eqr_Menu_Start False
+End Sub
+
 Sub Lp_Remove_Space_After_Para()
 '
 ' Removes space following current para and glues it to the next paragraph (toggle)
@@ -29973,6 +30023,524 @@ Public Sub Lp_Locp_AltKey(ByVal key As String)
             Lp_Locp_Done
     End Select
 End Sub  '***** end of Lp_Locp_AltKey *****
+
+'===================================================================================================
+' EQUATION REVIEW - the menu (431) and the box that stays open (432). Jerry, 12/6/2026.
+'
+' Equation Review is the last button in the File Cleanup group on both ribbon tabs. A document with
+' no equations at all is told so (435) and the menu does not open. The menu offers All Equations,
+' MathType Equations and OMML Equations; the choice opens Review Equations (432): Next, Previous,
+' Done, which steps through those equations in the order of the book and changes nothing.
+'
+' WHAT COUNTS. MathType: an inline object whose ProgID begins "Equation.DSMT" - the same test as
+' Sh_Count_MathType_Equations, message 401's count. A floating MathType object is not looked at.
+' OMML: a Word equation, doc.OMaths(i), BY INDEX - For Each over OMaths took 27 minutes on a
+' 1,861-equation book. All: both, in the order of the book. The main text only.
+'
+' The box is built as Locate This Picture (404) is: F6 and Shift+F6 and the Alt keys through the
+' shared list of boxes ("eqr"), the book holding the keyboard when it opens, KeyDown on every
+' button, the title bar's X through Done. It holds no range of the book, so there is no
+' "out of the selected range" message; a cursor put in another equation makes that one current.
+'===================================================================================================
+
+' Both ribbon buttons. No equations at all: says so (435), and the menu does not open (Jerry).
+'
+' Version: 1.0  Date: 12/6/2026
+Private Sub Sh_Eqr_Menu_Start(ByVal forLP As Boolean)
+    Application.Run MacroName:="Sh_Is_Doc_Open"
+    Sh_Eqr_ForLP = forLP
+    If Not Sh_Eqr_Has_Any(ActiveDocument) Then
+        Sh_Say "There are no equations in this document.", IIf(Sh_Eqr_ForLP, "VistaType LP (435)", "Braille Macros (435)")
+        Exit Sub
+    End If
+    Unload Sh_Equation_Review_Menu_Form
+    Sh_Equation_Review_Menu_Form.Show
+    Unload Sh_Equation_Review_Menu_Form
+End Sub  '***** end of Sh_Eqr_Menu_Start *****
+
+' True when the document holds at least one equation of either kind. Stops at the first one, so it
+' is quick on a big book. Never raises; an object that will not say what it is is not one.
+'
+' Version: 1.0  Date: 12/6/2026
+Private Function Sh_Eqr_Has_Any(ByVal doc As Document) As Boolean
+    Dim ils As InlineShape
+
+    On Error Resume Next
+    If doc.OMaths.count > 0 Then
+        Sh_Eqr_Has_Any = True
+        Err.Clear
+        Exit Function
+    End If
+    For Each ils In doc.InlineShapes
+        If Sh_Eqr_Is_MathType_Shape(ils) Then
+            Sh_Eqr_Has_Any = True
+            Exit For
+        End If
+    Next ils
+    Err.Clear
+End Function  '***** end of Sh_Eqr_Has_Any *****
+
+' True for a MathType equation: an embedded OLE object whose ProgID begins "Equation.DSMT" (any
+' version), as Sh_Count_MathType_Equations counts them. Never raises.
+'
+' Version: 1.0  Date: 12/6/2026
+Private Function Sh_Eqr_Is_MathType_Shape(ByVal ils As InlineShape) As Boolean
+    Dim progId As String
+
+    On Error Resume Next
+    If ils.Type <> wdInlineShapeEmbeddedOLEObject Then Exit Function
+    progId = ils.OLEFormat.progId
+    If Err.Number <> 0 Then
+        Err.Clear
+        Exit Function
+    End If
+    Sh_Eqr_Is_MathType_Shape = (LCase$(Left$(progId, 13)) = "equation.dsmt")
+End Function  '***** end of Sh_Eqr_Is_MathType_Shape *****
+
+' What the three menu buttons run, through the menu's OnTime bridge.
+'
+' Version: 1.0  Date: 12/6/2026
+Public Sub Sh_Eqr_All()
+    Sh_Eqr_Open SH_EQR_KIND_ALL
+End Sub  '***** end of Sh_Eqr_All *****
+
+' Version: 1.0  Date: 12/6/2026
+Public Sub Sh_Eqr_MathType()
+    Sh_Eqr_Open SH_EQR_KIND_MATHTYPE
+End Sub  '***** end of Sh_Eqr_MathType *****
+
+' Version: 1.0  Date: 12/6/2026
+Public Sub Sh_Eqr_OMML()
+    Sh_Eqr_Open SH_EQR_KIND_OMML
+End Sub  '***** end of Sh_Eqr_OMML *****
+
+' The kind's words, for message 433 and the box's top line.
+'
+' Version: 1.0  Date: 12/6/2026
+Private Function Sh_Eqr_Kind_Words(ByVal kind As Long) As String
+    Select Case kind
+        Case SH_EQR_KIND_MATHTYPE
+            Sh_Eqr_Kind_Words = "MathType equations"
+        Case SH_EQR_KIND_OMML
+            Sh_Eqr_Kind_Words = "OMML equations"
+        Case Else
+            Sh_Eqr_Kind_Words = "equations"
+    End Select
+End Function  '***** end of Sh_Eqr_Kind_Words *****
+
+' Every equation of the kind in the main text of doc, as a Range each, in the order of the book.
+'
+' Version: 1.0  Date: 12/6/2026
+Private Function Sh_Eqr_Collect(ByVal doc As Document, ByVal kind As Long) As Collection
+    Dim omml As New Collection, mt As New Collection
+    Dim ils As InlineShape
+    Dim i As Long, n As Long
+
+    If kind <> SH_EQR_KIND_MATHTYPE Then
+        n = doc.OMaths.count
+        For i = 1 To n
+            omml.Add doc.OMaths(i).Range.Duplicate
+        Next i
+    End If
+    If kind <> SH_EQR_KIND_OMML Then
+        For Each ils In doc.InlineShapes
+            If Sh_Eqr_Is_MathType_Shape(ils) Then mt.Add ils.Range.Duplicate
+        Next ils
+    End If
+    Set Sh_Eqr_Collect = Sh_Eqr_Merge(omml, mt)
+End Function  '***** end of Sh_Eqr_Collect *****
+
+' Two lists of Ranges, each in the order of the book, as one list in the order of the book.
+'
+' Version: 1.0  Date: 12/6/2026
+Private Function Sh_Eqr_Merge(ByVal a As Collection, ByVal b As Collection) As Collection
+    Dim out As New Collection
+    Dim i As Long, j As Long
+
+    i = 1
+    j = 1
+    Do While i <= a.count Or j <= b.count
+        If j > b.count Then
+            out.Add a(i)
+            i = i + 1
+        ElseIf i > a.count Then
+            out.Add b(j)
+            j = j + 1
+        ElseIf a(i).Start <= b(j).Start Then
+            out.Add a(i)
+            i = i + 1
+        Else
+            out.Add b(j)
+            j = j + 1
+        End If
+    Loop
+    Set Sh_Eqr_Merge = out
+End Function  '***** end of Sh_Eqr_Merge *****
+
+' True when an equation found is still an equation where it was: one deleted since collapses its
+' Range to nothing. Guarded: never raises.
+'
+' Version: 1.0  Date: 12/6/2026
+Private Function Sh_Eqr_Live(ByVal r As Range) As Boolean
+    On Error Resume Next
+    If r Is Nothing Then Exit Function
+    If r.End <= r.Start Then Exit Function
+    If r.OMaths.count > 0 Then
+        Sh_Eqr_Live = True
+    ElseIf r.InlineShapes.count > 0 Then
+        Sh_Eqr_Live = Sh_Eqr_Is_MathType_Shape(r.InlineShapes(1))
+    End If
+    If Err.Number <> 0 Then Sh_Eqr_Live = False
+    Err.Clear
+End Function  '***** end of Sh_Eqr_Live *****
+
+' "MathType" or "OMML" for the equation in r; "" when it is neither now. Guarded.
+'
+' Version: 1.0  Date: 12/6/2026
+Private Function Sh_Eqr_Kind_Of(ByVal r As Range) As String
+    On Error Resume Next
+    If r.OMaths.count > 0 Then
+        Sh_Eqr_Kind_Of = "OMML"
+    ElseIf r.InlineShapes.count > 0 Then
+        If Sh_Eqr_Is_MathType_Shape(r.InlineShapes(1)) Then Sh_Eqr_Kind_Of = "MathType"
+    End If
+    Err.Clear
+End Function  '***** end of Sh_Eqr_Kind_Of *****
+
+' The line at the top of the box: "Equation 3 of 120", and for All Equations which kind it is,
+' "Equation 3 of 120 - MathType". Numbers and words in, for the test.
+'
+' Version: 1.0  Date: 12/6/2026
+Private Function Sh_Eqr_Label(ByVal n As Long, ByVal total As Long, ByVal kindWord As String) As String
+    Sh_Eqr_Label = "Equation " & Format(n, "#,##0") & " of " & Format(total, "#,##0")
+    If Len(kindWord) > 0 Then Sh_Eqr_Label = Sh_Eqr_Label & " - " & kindWord
+End Function  '***** end of Sh_Eqr_Label *****
+
+' Opens the box on the kind chosen, at the first equation at or after the cursor - so closing and
+' opening again carries on where the transcriber was. Already up: on the same book and kind it is
+' brought back where it was; otherwise the old run ends and this one starts.
+'
+' Version: 1.0  Date: 12/6/2026
+Private Sub Sh_Eqr_Open(ByVal kind As Long)
+    Dim book As Document
+    Dim hits As Collection
+    Dim first As Long
+    Dim errNum As Long, errText As String
+
+    Application.Run MacroName:="Sh_Is_Doc_Open"
+    If Sh_Eqr_IsOn Then
+        If Sh_Eqr_Busy Then Exit Sub
+        If ActiveDocument Is Sh_Eqr_Doc And Sh_Eqr_Kind = kind Then
+            Sh_Eqr_Move True, True
+            Exit Sub
+        End If
+        Sh_Eqr_Finish
+    End If
+
+    Set book = ActiveDocument
+    On Error GoTo eom
+    Sh_Last_Activity = "Equation review: finding the equations"
+    Set hits = Sh_Eqr_Collect(book, kind)
+    first = Dx_Rvp_First_From(hits, Selection.Start)
+    Sh_Last_Activity = ""
+    On Error GoTo 0
+
+    If hits.count = 0 Then
+        Sh_Say "No " & Sh_Eqr_Kind_Words(kind) & " were found in this document.", IIf(Sh_Eqr_ForLP, "VistaType LP (433)", "Braille Macros (433)")
+        Exit Sub
+    End If
+
+    Set Sh_Eqr_Hits = hits
+    Set Sh_Eqr_Doc = book
+    Sh_Eqr_Kind = kind
+    Sh_Eqr_At = 0
+    Sh_Eqr_SelStart = -1
+    Sh_Eqr_SelEnd = -1
+    Sh_Eqr_Busy = False
+
+    ' The flag goes up BEFORE the box does, and the box joins the list of boxes before it first
+    ' moves the selection - see Lp_Rst_Finish for why the order matters.
+    Sh_Eqr_IsOn = True
+    Sh_Eqr_BindKeys
+    Sh_Equation_Review_Form.Show vbModeless
+
+    Sh_Eqr_Busy = True
+    Sh_Focus_Document Sh_Eqr_Doc
+    Sh_Eqr_Go first
+    Sh_Eqr_Busy = False
+    Sh_Focus_Document Sh_Eqr_Doc
+    Exit Sub
+
+eom:
+    errNum = Err.Number
+    errText = Err.Description
+    On Error Resume Next
+    Sh_Last_Activity = ""
+    Err.Clear
+    On Error GoTo 0
+    Sh_Report_Error "Sh_Eqr_Open", errNum, errText
+End Sub  '***** end of Sh_Eqr_Open *****
+
+' Selects equation n, brings it into view, and says which it is on the box. The caller holds
+' Sh_Eqr_Busy, so the cursor watch says nothing about the move.
+'
+' Version: 1.0  Date: 12/6/2026
+Private Sub Sh_Eqr_Go(ByVal n As Long)
+    Dim r As Range
+
+    Sh_Eqr_At = n
+    On Error Resume Next
+    Set r = Sh_Eqr_Hits(n).Duplicate
+    r.Select
+    Sh_Eqr_SelStart = Selection.Start
+    Sh_Eqr_SelEnd = Selection.End
+    ActiveWindow.ScrollIntoView r, True
+    Sh_Eqr_Show_Count
+    Err.Clear
+    On Error GoTo 0
+End Sub  '***** end of Sh_Eqr_Go *****
+
+' The line at the top of the box. Only while the box is up - touching the form creates it.
+'
+' Version: 1.0  Date: 12/6/2026
+Private Sub Sh_Eqr_Show_Count()
+    Dim kindWord As String
+
+    If Not Sh_Eqr_IsOn Then Exit Sub
+    On Error Resume Next
+    If Sh_Eqr_Kind = SH_EQR_KIND_ALL Then kindWord = Sh_Eqr_Kind_Of(Sh_Eqr_Hits(Sh_Eqr_At))
+    Sh_Equation_Review_Form.StepText.Caption = Sh_Eqr_Label(Sh_Eqr_At, Sh_Eqr_Hits.count, kindWord)
+    Sh_Equation_Review_Form.Repaint
+    Err.Clear
+End Sub  '***** end of Sh_Eqr_Show_Count *****
+
+' What the Next button runs.
+'
+' Version: 1.0  Date: 12/6/2026
+Public Sub Sh_Eqr_Next()
+    Sh_Eqr_Move True, False
+End Sub  '***** end of Sh_Eqr_Next *****
+
+' What the Previous button runs.
+'
+' Version: 1.0  Date: 12/6/2026
+Public Sub Sh_Eqr_Previous()
+    Sh_Eqr_Move False, False
+End Sub  '***** end of Sh_Eqr_Previous *****
+
+' Steps to the next or the previous equation still there, round the ends as 404 does
+' (Lp_Locp_Step) - or, with stayIfLive, shows the one on screen again. When none is left, says so
+' (436) and closes the box.
+'
+' Version: 1.0  Date: 12/6/2026
+Private Sub Sh_Eqr_Move(ByVal forward As Boolean, ByVal stayIfLive As Boolean)
+    Dim n As Long, tries As Long, total As Long
+
+    If Not Sh_Eqr_IsOn Then Exit Sub
+    If Sh_Eqr_Busy Then Exit Sub
+    ' A press here makes this the box being worked in - the newest, with F6 and the Alt keys.
+    Sh_Eqr_BindKeys
+    If Not Sh_Eqr_Ready() Then Exit Sub
+
+    total = Sh_Eqr_Hits.count
+    n = 0
+    If stayIfLive And Sh_Eqr_At >= 1 And Sh_Eqr_At <= total Then
+        If Sh_Eqr_Live(Sh_Eqr_Hits(Sh_Eqr_At)) Then n = Sh_Eqr_At
+    End If
+    If n = 0 Then
+        n = Sh_Eqr_At
+        Do While tries < total
+            n = Lp_Locp_Step(n, total, forward)
+            tries = tries + 1
+            If Sh_Eqr_Live(Sh_Eqr_Hits(n)) Then Exit Do
+        Loop
+        If tries >= total And Not Sh_Eqr_Live(Sh_Eqr_Hits(n)) Then n = 0
+    End If
+
+    If n = 0 Then
+        Sh_Say "None of the equations found when you started is still in the document." _
+             & vbCr & vbCr & "Choose Equation Review again to look again.", IIf(Sh_Eqr_ForLP, "VistaType LP (436)", "Braille Macros (436)")
+        Sh_Eqr_Finish
+        Exit Sub
+    End If
+    Sh_Eqr_Busy = True
+    Sh_Focus_Document Sh_Eqr_Doc
+    Sh_Eqr_Go n
+    Sh_Eqr_Busy = False
+    Sh_Focus_Document Sh_Eqr_Doc
+End Sub  '***** end of Sh_Eqr_Move *****
+
+' True when the book is still open. When it has been closed, says so (434) and ends the run.
+'
+' Version: 1.0  Date: 12/6/2026
+Private Function Sh_Eqr_Ready() As Boolean
+    If Lp_Rst_Doc_Is_Open(Sh_Eqr_Doc) Then
+        Sh_Eqr_Ready = True
+        Exit Function
+    End If
+    Sh_Say "The document this was working in has been closed." & vbCr & vbCr _
+         & "Open the document and choose Equation Review again.", IIf(Sh_Eqr_ForLP, "VistaType LP (434)", "Braille Macros (434)")
+    Sh_Eqr_Finish
+End Function  '***** end of Sh_Eqr_Ready *****
+
+' What the Done button runs, and what the title bar's X runs through UserForm_QueryClose. The box
+' changed nothing, so there is nothing to report: it just closes (Jerry, 12/6/2026).
+'
+' Version: 1.0  Date: 12/6/2026
+Public Sub Sh_Eqr_Done()
+    If Sh_Eqr_Busy Then Exit Sub
+    Sh_Eqr_Finish
+End Sub  '***** end of Sh_Eqr_Done *****
+
+' The one way out, in the order Lp_Rst_Finish sets out: the flag down first, the box hidden before
+' it is unloaded, the equation let go, and the list of boxes left LAST.
+'
+' Version: 1.0  Date: 12/6/2026
+Private Sub Sh_Eqr_Finish()
+    Dim backTo As Document
+    Dim selStartWas As Long, selEndWas As Long
+
+    Set backTo = Sh_Eqr_Doc
+    selStartWas = Sh_Eqr_SelStart
+    selEndWas = Sh_Eqr_SelEnd
+    On Error Resume Next
+    Sh_Eqr_IsOn = False
+    Sh_Eqr_Busy = False
+    Sh_Equation_Review_Form.Hide
+    Unload Sh_Equation_Review_Form
+    Set Sh_Eqr_Hits = Nothing
+    Set Sh_Eqr_Doc = Nothing
+    Sh_Eqr_At = 0
+    Sh_Eqr_SelStart = -1
+    Sh_Eqr_SelEnd = -1
+    If Lp_Rst_Doc_Is_Open(backTo) Then
+        ' The book is brought forward FIRST, so the selection let go is the book's. Only the
+        ' equation the box selected is let go - the cursor is left at its start, so the next
+        ' keystroke does not type over it; a selection the transcriber made is left alone.
+        Sh_Focus_Document backTo
+        If Selection.Start = selStartWas And Selection.End = selEndWas Then
+            Selection.Collapse wdCollapseStart
+        End If
+    End If
+    Sh_Eqr_UnbindKeys
+    Err.Clear
+    On Error GoTo 0
+End Sub  '***** end of Sh_Eqr_Finish *****
+
+' Word's selection event runs this on every cursor movement (VtEvents); the first test is one
+' Boolean while the box is down. The box holds no range of the book to leave, so nothing is said;
+' a cursor put in ANOTHER equation makes that one current, and Next goes on from there. The list
+' is in the order of the book, so the equation is found by halving it, not by reading every one -
+' a book can hold two thousand.
+'
+' Version: 1.0  Date: 12/6/2026
+Public Sub Sh_Eqr_Watch_Cursor(ByVal Sel As Selection)
+    Dim n As Long, pos As Long
+
+    If Not Sh_Eqr_IsOn Then Exit Sub
+    If Sh_Eqr_Busy Or Dx_Rvp_Busy Or Lp_Rst_Busy Or Lp_Tocb_Busy Or Lp_Locp_Busy Then Exit Sub
+    ' ONLY THE NEWEST BOX WATCHES - see Sh_Box_Opened.
+    If Sh_Box_On_Top() <> "eqr" Then Exit Sub
+
+    On Error Resume Next
+    If Not (Sel.Document Is Sh_Eqr_Doc) Then Exit Sub
+    If Err.Number <> 0 Then Exit Sub
+    If Sel.StoryType <> wdMainTextStory Then Exit Sub
+    pos = Sel.Start
+    If Err.Number <> 0 Then Exit Sub
+    n = Sh_Eqr_Holding(Sh_Eqr_Hits, pos)
+    If n = 0 Or n = Sh_Eqr_At Then Exit Sub
+    If Not Sh_Eqr_Live(Sh_Eqr_Hits(n)) Then Exit Sub
+    Sh_Eqr_At = n
+    Sh_Eqr_SelStart = -1
+    Sh_Eqr_Show_Count
+    Err.Clear
+End Sub  '***** end of Sh_Eqr_Watch_Cursor *****
+
+' Which equation in hits holds the place pos - the last one starting at or before it, if pos is
+' before its end - or 0. hits is in the order of the book, so it is halved, not read through.
+'
+' Version: 1.0  Date: 12/6/2026
+Private Function Sh_Eqr_Holding(ByVal hits As Collection, ByVal pos As Long) As Long
+    Dim lo As Long, hi As Long, md As Long, found As Long
+
+    On Error Resume Next
+    lo = 1
+    hi = hits.count
+    Do While lo <= hi
+        md = (lo + hi) \ 2
+        If hits(md).Start <= pos Then
+            found = md
+            lo = md + 1
+        Else
+            hi = md - 1
+        End If
+    Loop
+    If found > 0 Then
+        If pos < hits(found).End Then Sh_Eqr_Holding = found
+    End If
+    Err.Clear
+End Function  '***** end of Sh_Eqr_Holding *****
+
+' F6, Shift+F6 and the box's Alt keys: joining the shared list gives them to this box while it is
+' the newest (Sh_Box_Opened, ShNonModalMessage).
+'
+' Version: 1.0  Date: 12/6/2026
+Private Sub Sh_Eqr_BindKeys()
+    Sh_Box_Opened "eqr"
+End Sub  '***** end of Sh_Eqr_BindKeys *****
+
+' Version: 1.0  Date: 12/6/2026
+Private Sub Sh_Eqr_UnbindKeys()
+    Sh_Box_Closed "eqr"
+End Sub  '***** end of Sh_Eqr_UnbindKeys *****
+
+' What F6 runs while the box is up. The safety net, as for 404: fired with the box down, it leaves
+' the list.
+'
+' Version: 1.0  Date: 12/6/2026
+Public Sub Sh_Eqr_ToggleFocus()
+    On Error Resume Next
+    If Not Sh_Eqr_IsOn Then
+        Sh_Eqr_UnbindKeys
+        Exit Sub
+    End If
+    Sh_Focus_Modeless_Form SH_EQR_TITLE
+    Err.Clear
+End Sub  '***** end of Sh_Eqr_ToggleFocus *****
+
+' The other half, called from every button's KeyDown on the box: the keyboard goes to the book.
+'
+' Version: 1.0  Date: 12/6/2026
+Public Sub Sh_Eqr_KeyToDocument()
+    On Error Resume Next
+    If Lp_Rst_Doc_Is_Open(Sh_Eqr_Doc) Then
+        Sh_Focus_Document Sh_Eqr_Doc
+    Else
+        Sh_Eqr_Ready
+    End If
+    Err.Clear
+End Sub  '***** end of Sh_Eqr_KeyToDocument *****
+
+' The box's Alt keys from the book (Sh_Box_AltKeys): Next, Previous, Done - what each button does.
+'
+' Version: 1.0  Date: 12/6/2026
+Public Sub Sh_Eqr_AltKey(ByVal key As String)
+    ' The safety net, as for F6: fired with no box up, it leaves the shared list.
+    If Not Sh_Eqr_IsOn Then
+        Sh_Eqr_UnbindKeys
+        Exit Sub
+    End If
+
+    Select Case UCase$(key)
+        Case "N"
+            Sh_Eqr_Next
+        Case "P"
+            Sh_Eqr_Previous
+        Case "D"
+            Sh_Eqr_Done
+    End Select
+End Sub  '***** end of Sh_Eqr_AltKey *****
 
 ' Change the color of some pictures, and that is the whole of what Change Picture Color does.
 '

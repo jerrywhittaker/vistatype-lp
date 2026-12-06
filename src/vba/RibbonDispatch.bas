@@ -43,6 +43,7 @@ Public Function Sh_Dispatch(ByVal macroName As String) As Boolean
         Case "Dx_Change_Prodnotes_To_Transcriber_Notes": Dx_Change_Prodnotes_To_Transcriber_Notes
         Case "Dx_Compress_Linear_Math": Dx_Compress_Linear_Math
         Case "Dx_Embed_Ref_Pg_No": Dx_Embed_Ref_Pg_No
+        Case "Dx_Equation_Review_Menu_Starter": Dx_Equation_Review_Menu_Starter
         Case "Dx_ExportSelectionToNewFile": Dx_ExportSelectionToNewFile
         Case "Dx_File_Fix_Sequence": Dx_File_Fix_Sequence
         Case "Dx_Format_Exercise_Lv_1_and_Lv_2": Dx_Format_Exercise_Lv_1_and_Lv_2
@@ -60,6 +61,7 @@ Public Function Sh_Dispatch(ByVal macroName As String) As Boolean
         Case "Lp_Attach_Lp_Template": Lp_Attach_Lp_Template
         Case "Lp_AutoTag_Page_Numbers": Lp_AutoTag_Page_Numbers
         Case "Lp_Compress_Linear_Math": Lp_Compress_Linear_Math
+        Case "Lp_Equation_Review_Menu_Starter": Lp_Equation_Review_Menu_Starter
         Case "Lp_Export_Selection_To_NewFile": Lp_Export_Selection_To_NewFile
         Case "Lp_File_Fix_Sequence": Lp_File_Fix_Sequence
         Case "Lp_Format_Exercise_Lv_1_and_Lv_2": Lp_Format_Exercise_Lv_1_and_Lv_2

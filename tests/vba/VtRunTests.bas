@@ -162,6 +162,10 @@ Public Sub VtRunAllTests()
     Set Suite = TestImportPageNumTabs_Suite()
     Reporter.ListenTo Suite
 
+    Reporter.Trace "building Equation Review"
+    Set Suite = TestEquationReview_Suite()
+    Reporter.ListenTo Suite
+
     Reporter.Finish
     Exit Sub
 

@@ -52,11 +52,13 @@ End Sub
 ' too, from 9/23/2026 - see Lp_Tocb_Watch_Cursor and Lp_Rst_Watch_Cursor. Each returns on its first
 ' test while its box is down. Locate This Picture (404) too, from 11/1/2026 - Lp_Locp_Watch_Cursor.
 ' And Review Prodnotes (418), from 11/7/2026 - Dx_Rvp_Watch_Cursor, which has the box follow the
-' prodnote the cursor is put in.
+' prodnote the cursor is put in. And Review Equations (432), from 12/6/2026 - Sh_Eqr_Watch_Cursor,
+' which makes an equation the cursor is put in the current one.
 Private Sub App_WindowSelectionChange(ByVal Sel As Selection)
     Sh_HandleDocumentActivated
     Lp_Tocb_Watch_Cursor Sel
     Lp_Rst_Watch_Cursor Sel
     Lp_Locp_Watch_Cursor Sel
     Dx_Rvp_Watch_Cursor Sel
+    Sh_Eqr_Watch_Cursor Sel
 End Sub

@@ -35,6 +35,7 @@ BOXES = {
     "locp": ("locp", "Lp_Locate_Picture_Form", "Lp_Locp_AltKey"),
     "rvp": ("rvp", "Dx_Review_Prodnotes_Form", "Dx_Rvp_AltKey"),
     "lrvp": ("lrvp", "Lp_Review_Prodnotes_Form", "Lp_Rvp_AltKey"),
+    "eqr": ("eqr", "Sh_Equation_Review_Form", "Sh_Eqr_AltKey"),
     "tocb": ("tocb", "Lp_TOC_Format_And_Color_Form", "Lp_Tocb_AltKey"),
     "hv": ("hv", "Lp_Horz_To_Vert_List_Form", "Lp_Hvb_AltKey"),
     "pg2": ("pg", "Sh_Valid_Ref_Pg_No_2_Form", "Sh_PgVal_AltKey"),

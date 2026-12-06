@@ -72,6 +72,18 @@ somewhere else on purpose:
           -- the same as on LP user form Background and Picture Tools (344)
     - [ ] Locate the Picture in the Clipboard (Alt+L)  `Lp_Locate_Picture`  -- the same as on LP
           user form Background and Picture Tools (344)
+- [ ] **Equation Review**  `Dx_Equation_Review_Menu_Starter`  (12/6/2026; the last button in File Cleanup)
+  - on a document with no equations: **Braille Macros message (435)** "There are no equations in this
+    document." and nothing opens
+  - otherwise opens **Braille and LP user form Equation Review (431)**
+    - [ ] All Equations (Alt+A), MathType Equations (Alt+M), OMML Equations (Alt+O), Cancel (Alt+C);
+          the red X runs nothing
+    - [ ] a choice with none of that kind: **Braille Macros message (433)**
+    - [ ] a choice opens **Braille and LP user form Review Equations (432)**, which stays open:
+          Next (Alt+N), Previous (Alt+P), Done (Alt+D); "Equation 3 of 120" at the top (All adds
+          " - MathType" or " - OMML"); Next and Previous go round the ends; F6 / Shift+F6 move
+          between the box and the document; clicking into another equation makes it the current one
+    - [ ] the document closed while the box is up, then Next: **Braille Macros message (434)**
     - [ ] Cancel (Alt+C), and the red X: nothing runs
 
 
@@ -179,6 +191,10 @@ somewhere else on purpose:
               every prodnote, table cells too, and says how many on **LP message VistaType LP (230)**
         - [ ] Cancel (Alt+C)
 
+- [ ] **Equation Review** &nbsp;`Lp_Equation_Review_Menu_Starter`  (12/6/2026; the last button in File Cleanup)
+    - the same box and messages as the braille **Equation Review** button, titled VistaType LP:
+      no equations gives **VistaType LP message (435)**; otherwise
+      **Braille and LP user form Equation Review (431)**, then **Review Equations (432)**
 
 ### Reference Page Numbers
 

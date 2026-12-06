@@ -24,6 +24,8 @@
              Delete Prodnotes and Prodnote to TN were on this group until then; their ids are kept on
              the retired tab below for toolbars that name them. -->
         <button id="btn_Dx_Prodnotes_Alt_Text_Menu_Starter" label="Prodnotes and Alt-Text" imageMso="PictureInsertFromFile" onAction="RibbonAction" tag="Dx_Prodnotes_Alt_Text_Menu_Starter"/>
+        <!-- Equation Review (431), Jerry 12/6/2026: the last button in File Cleanup on both tabs. -->
+        <button id="btn_Dx_Equation_Review_Menu_Starter" label="Equation Review" screentip="Equation Review" supertip="Opens Equation Review (431), for stepping through the equations in the document: all of them, the MathType ones or the OMML ones." imageMso="EquationInsertGallery" onAction="RibbonAction" tag="Dx_Equation_Review_Menu_Starter"/>
       </group>
       <group id="grp_mso_c6_19F8EF46" label="Reference Page Number Formatting" imageMso="WindowsCascade" autoScale="true">
         <button id="btn_Dx_AutoTag_Page_Numbers" label="AutoTag Ref Pages" imageMso="ViewGridlinesFrontPage" onAction="RibbonAction" tag="Dx_AutoTag_Page_Numbers"/>
@@ -65,6 +67,8 @@
              the braille Prodnotes and Alt-Text icon. Delete Prodnotes was here until then; its id
              is kept on the retired tab below for toolbars that name it. -->
         <button id="btn_Lp_Prodnotes_Menu_Starter" label="Prodnote Review" screentip="Prodnote Review" supertip="Large print documents. Opens Prodnote Review (425), for working through the prodnotes in the book." imageMso="PictureInsertFromFile" onAction="RibbonAction" tag="Lp_Prodnotes_Menu_Starter"/>
+        <!-- Equation Review (431), Jerry 12/6/2026: the last button in File Cleanup on both tabs. -->
+        <button id="btn_Lp_Equation_Review_Menu_Starter" label="Equation Review" screentip="Equation Review" supertip="Opens Equation Review (431), for stepping through the equations in the document: all of them, the MathType ones or the OMML ones." imageMso="EquationInsertGallery" onAction="RibbonAction" tag="Lp_Equation_Review_Menu_Starter"/>
       </group>
       <group id="grp_mso_c1_1F535F05" label="Reference Page Numbers" autoScale="true">
         <button id="btn_Lp_AutoTag_Page_Numbers" label="AutoTag Ref Pages" imageMso="ViewGridlinesFrontPage" onAction="RibbonAction" tag="Lp_AutoTag_Page_Numbers"/>

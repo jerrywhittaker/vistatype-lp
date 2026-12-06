@@ -22,6 +22,7 @@
           <mso:control idQ="x1:btn_Dx_File_Fix_Sequence" visible="true"/>
           <mso:control idQ="x1:btn_Dx_Selected_File_CleanUp" visible="true"/>
           <mso:control idQ="x1:btn_Dx_Prodnotes_Alt_Text_Menu_Starter" visible="true"/>
+          <mso:control idQ="x1:btn_Dx_Equation_Review_Menu_Starter" visible="true"/>
         </mso:group>
         <mso:group id="vt_grp_mso_c6_19F8EF46" label="Reference Page Number Formatting" imageMso="WindowsCascade" autoScale="true">
           <mso:control idQ="x1:btn_Dx_AutoTag_Page_Numbers" visible="true"/>
@@ -60,6 +61,7 @@
           <mso:control idQ="x1:btn_Lp_File_Fix_Sequence" visible="true"/>
           <mso:control idQ="x1:btn_Lp_Selected_File_CleanUp" visible="true"/>
           <mso:control idQ="x1:btn_Lp_Prodnotes_Menu_Starter" visible="true"/>
+          <mso:control idQ="x1:btn_Lp_Equation_Review_Menu_Starter" visible="true"/>
         </mso:group>
         <mso:group id="vt_grp_mso_c1_1F535F05" label="Reference Page Numbers" autoScale="true">
           <mso:control idQ="x1:btn_Lp_AutoTag_Page_Numbers" visible="true"/>
