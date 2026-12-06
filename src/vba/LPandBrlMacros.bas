@@ -18,6 +18,9 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - Sh  - 12/6/2026 - DELETE ALL PRODNOTES SAYS 419, NOT 228 (Jerry): with no prodnotes in the book,
+'           - Sh  - 12/6/2026 - Sh_Delete_Prodnote_Paragraphs gives the message the review boxes and Convert All
+'           - Sh  - 12/6/2026 - give (419, what prodnotes are), through Sh_Say. Message 228 is gone. A TEST.
 ' Notes:    - LP  - 12/6/2026 - REVIEW/EDIT/DELETE PRODNOTES (425) OPENS ON ANY BOOK (Jerry): no large print
 '           - LP  - 12/6/2026 - template check before Review Prodnotes (426) opens. Its Convert This to a Box
 '           - LP  - 12/6/2026 - Red / Box Blue Style buttons check instead and say 135, as the braille box's
@@ -25185,6 +25188,9 @@ Sub Sh_Delete_Prodnote_Paragraphs()
 ' removed. Shared: usable from both the Large Print and Braille Macros tabs, so it does NOT
 ' require the LP template -- only that a document is open.
 '
+' Version: 1.5  Date: 12/6/2026 - no prodnotes found is message 419 (Dx_Rvp_None_Found_Text, through
+'                                 Sh_Say), the one the review boxes and Convert All give, in place of
+'                                 228, a bare MsgBox "No prodnotes found" (Jerry). 228 is retired
 ' Version: 1.4  Date: 7/24/2026 - message-box titles now follow the document type: "VistaType LP"
 '                                 for a large print document, "Braille Macros" otherwise
 ' Version: 1.3  Date: 7/23/2026 - dropped the LP-template guard so it works on Braille
@@ -25227,7 +25233,9 @@ Sub Sh_Delete_Prodnote_Paragraphs()
     Next para
 
     If marked.count = 0 Then
-        MsgBox "No prodnotes found", vbInformation, IIf(isLP, "VistaType LP (228)", "Braille Macros (228)")
+        ' The same words as the review boxes and Convert All Prodnotes (419), in place of 228's
+        ' bare "No prodnotes found" (Jerry, 12/6/2026).
+        Sh_Say Dx_Rvp_None_Found_Text(), IIf(isLP, "VistaType LP (419)", "Braille Macros (419)")
         Exit Sub
     End If
 

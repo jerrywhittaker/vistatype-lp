@@ -25,7 +25,7 @@ SAME_DIALOG = {
     "135": "the large print template is not attached, in the same words: a MsgBox in "
            "Lp_Is_Lp_Template_Attached, and Sh_Say in Lp_Rvp_Box_Convert (12/6/2026; Lp_Review_Prodnotes "
            "until then), whose box stays open and so cannot use that sub - it ends with End",
-    "419": "no prodnotes found, in the same words (Dx_Rvp_None_Found_Text): titled for either product by Review Prodnotes (418/426), and VistaType LP only by Convert All Prodnotes to LP Style (11/8/2026)",
+    "419": "no prodnotes found, in the same words (Dx_Rvp_None_Found_Text): titled for either product by Review Prodnotes (418/426), VistaType LP only by Convert All Prodnotes to LP Style (11/8/2026), and titled for either by Delete All Prodnotes, Sh_Delete_Prodnote_Paragraphs, in place of 228 (12/6/2026)",
 }
 
 

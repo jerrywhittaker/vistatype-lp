@@ -300,3 +300,11 @@ def test_only_a_known_label_word_is_taken_from_the_prodnote(repo_root):
     for word in ('"image description"', '"description"', '"note"', '"producer\'s note"'):
         assert word in body, word
     assert "ChrW(8217)" in body and "LCase$" in body
+
+
+def test_delete_all_prodnotes_says_419_not_228(repo_root):
+    """Jerry, 12/6/2026: with no prodnotes, Delete All Prodnotes gives 419's words, not 228's."""
+    body = "\n".join(strip_comment(c) for c in procedures(module_text(repo_root))["Sh_Delete_Prodnote_Paragraphs"])
+    assert 'Sh_Say Dx_Rvp_None_Found_Text(), IIf(isLP, "VistaType LP (419)", "Braille Macros (419)")' in body
+    assert "(228)" not in body
+    assert "(228)" not in module_text(repo_root), "message 228 is retired"
