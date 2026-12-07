@@ -18,6 +18,9 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - Lp  - 12/6/2026 - FONT BUTTON HEIGHT (Jerry): on Attach LP Template & Select Output Media (338)
+'           - Lp  - 12/6/2026 - the VistaTypeLP Sans button is taller (32.25 points, was 28.2) so its two-line
+'           - Lp  - 12/6/2026 - caption fits. Jerry's own edit in the VBA editor, pulled from his add-in.
 ' Notes:    - Lp  - 12/6/2026 - FONT BUTTON WORDING (Jerry): on Attach LP Template & Select Output Media (338)
 '           - Lp  - 12/6/2026 - the VistaTypeLP Sans button now says "(better for math and foreign language)",
 '           - Lp  - 12/6/2026 - not "(specially designed for low vision reading)"; its hover text too. A TEST.

@@ -16,6 +16,9 @@ Attribute VB_Exposed = False
 
 ' Lp_Attach_An_Lp_Template_Form
 '
+' Version: 7.4  Date: 12/6/2026 - the FontSans button is taller, 32.25 points (was 28.2), so its
+'                                two-line caption fits; Jerry's own edit in the VBA editor, in the
+'                                .frx only. Its wording, top, width and font are unchanged
 ' Version: 7.3  Date: 12/6/2026 - the FontSans button (and its hover text) reads "VistaTypeLP Sans
 '                                (better for math and foreign language)", not "specially designed
 '                                for low vision reading" (Jerry). The words are in the .frx only
