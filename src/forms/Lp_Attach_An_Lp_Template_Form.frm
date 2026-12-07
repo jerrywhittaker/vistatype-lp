@@ -16,6 +16,9 @@ Attribute VB_Exposed = False
 
 ' Lp_Attach_An_Lp_Template_Form
 '
+' Version: 7.3  Date: 12/6/2026 - the FontSans button (and its hover text) reads "VistaTypeLP Sans
+'                                (better for math and foreign language)", not "specially designed
+'                                for low vision reading" (Jerry). The words are in the .frx only
 ' Version: 7.2  Date: 12/4/2026 - TOCTabSetting is no longer worked out in AttachOkay_Click. It
 '                                left out the gutter, and nothing read it: the tabs come from
 '                                Lp_Section_Text_Width, and no box shows it (found fixing issue #63)

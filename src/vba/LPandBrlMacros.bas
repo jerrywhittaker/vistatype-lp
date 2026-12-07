@@ -18,6 +18,9 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - Lp  - 12/6/2026 - FONT BUTTON WORDING (Jerry): on Attach LP Template & Select Output Media (338)
+'           - Lp  - 12/6/2026 - the VistaTypeLP Sans button now says "(better for math and foreign language)",
+'           - Lp  - 12/6/2026 - not "(specially designed for low vision reading)"; its hover text too. A TEST.
 ' Notes:    - Sh  - 12/6/2026 - EQUATION REVIEW (Jerry): a new button, last in File Cleanup on BOTH ribbon tabs. No
 '           - Sh  - 12/6/2026 - equations in the document: says so (435). Otherwise Equation Review (431) offers
 '           - Sh  - 12/6/2026 - All Equations, MathType Equations, OMML Equations, and the choice opens Review
