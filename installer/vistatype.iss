@@ -521,6 +521,10 @@ begin
                     WizardForm.WelcomeLabel1, WizardForm.WelcomeLabel2, FileName);
   LayOutBrandedPage(WizardForm.FinishedPage, WizardForm.WizardBitmapImage2,
                     WizardForm.FinishedHeadingLabel, WizardForm.FinishedLabel, FileName);
+  { The Ready to Install box does not wrap by default, so the long Quick Access Toolbar
+    options ran off its right edge (Jerry, 12/8/2026). Wrap them instead. }
+  WizardForm.ReadyMemo.WordWrap := True;
+  WizardForm.ReadyMemo.ScrollBars := ssVertical;
 end;
 
 { --- Do we hold a saved copy of the toolbar this user had before VistaType touched it?

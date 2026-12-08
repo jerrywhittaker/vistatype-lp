@@ -32,3 +32,10 @@ def test_no_bare_toolbar_left_in_the_options(repo_root):
     for name in EXPECTED:
         bare = re.sub("Quick Access Toolbar", "", descriptions(repo_root)[name])
         assert "toolbar" not in bare.lower(), name
+
+
+def test_ready_page_wraps_long_lines(repo_root):
+    """Jerry, 12/8/2026: the Ready to Install box cut the chosen option off at its right edge."""
+    text = (repo_root / "installer" / "vistatype.iss").read_text(encoding="utf-8-sig")
+    body = text.split("procedure InitializeWizard();", 1)[1].split("\nend;", 1)[0]
+    assert "WizardForm.ReadyMemo.WordWrap := True;" in body
