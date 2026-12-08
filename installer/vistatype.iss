@@ -358,7 +358,7 @@ Name: "qat\mine";     Description: "Keep my toolbar exactly as it is, and add th
                       Flags: exclusive unchecked
 ; Only offered when we actually hold a saved copy, i.e. an earlier VistaType install
 ; rewrote their toolbar. checkedonce so a later upgrade stops pestering them about it.
-Name: "qat\restore";  Description: "Put back the toolbar I had before VistaType LP and Braille Macros was installed, then add its icons"; \
+Name: "qat\restore";  Description: "Put back the toolbar I had before VistaType LP and Braille Macros was installed, then add the VistaType LP icons"; \
                       Flags: exclusive unchecked checkedonce; Check: HasQatBackup
 
 ; There was a "Ribbon tabs:" task here until 8/9/2026. It is gone, and the tabs are now always

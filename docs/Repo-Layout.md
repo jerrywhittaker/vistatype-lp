@@ -559,7 +559,7 @@ bug was doing it *by merge*, on top of someone else's toolbar. Jerry's call, 7/2
 |---|---|---|
 | `Mine` | Keep their toolbar untouched; append VistaType's icons. Nothing hidden, moved or reordered. | `qat\mine` (default) |
 | `Vista` | Write the curated toolbar whole. No merging at all. | `qat\vista` |
-| `Restore` | Put back `.vtqatbak` (their pre-VistaType toolbar), then append our icons. | `qat\restore`, shown only when `HasQatBackup` |
+| `Restore` | Put back `.vtqatbak` (their pre-VistaType toolbar), then append the VistaType LP icons. | `qat\restore`, shown only when `HasQatBackup` |
 | `None` | Touch nothing. | parent task unchecked |
 
 `.vtqatbak` is written **once** and never overwritten, so it is still the user's true
