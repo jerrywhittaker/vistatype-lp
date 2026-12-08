@@ -255,7 +255,9 @@ tools/windows/  Export-Vba.ps1 / Import-Vba.ps1 / New-UserForm.ps1 / Run-VbaTest
                  the box until 12/4/2026, when it came into the repo with ONE MiniPlus dump per crash
                  (`-mp -n 1`, was two full `-ma` dumps of about 1.2 GB each) and arming only at
                  >= 4 GB free. ProcDump's help says a .NET process is dumped full anyway, and Word
-                 loads .NET through SWIFT, so the saving is not yet measured. KILLING PROCDUMP KILLS
+                 loads .NET through SWIFT, so the saving is not yet measured. From 12/8/2026 a dump
+                 is kept when Windows logged a crash (Event 1000) for that Word even if its exit code
+                 reads 0 - a 12/4 crash dump was deleted that way. KILLING PROCDUMP KILLS
                  THE WORD IT WATCHES: to update it, copy the new script over only while no Word and
                  no procdump64 is running, then Stop-/Start-ScheduledTask VistaProcDump (the
                  one-shot swap-watcher.ps1 on the box does the waiting when Word is open). Remove

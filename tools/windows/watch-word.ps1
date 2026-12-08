@@ -29,7 +29,12 @@
 #   * A session's dumps are the files named in its own ProcDump output. Dumps of any other
 #     session are never touched.
 #   * Word exit code non-zero (255 and 4 seen), or unknown: that session's dumps are renamed
-#     *-CRASH-exit<N>.dmp and kept. Exit code 0: that session's dumps are deleted.
+#     *-CRASH-exit<N>.dmp and kept. Exit code 0: that session's dumps are deleted - UNLESS
+#     Windows logged a crash for that Word (Application log, Event 1000, WINWORD, same
+#     process id), in which case they are kept as *-CRASH-exit0-event1000.dmp. 12/8/2026
+#     (Jerry, "fix the watcher script"): on 12/4 13:30 Word crashed (Event 1000, BEX64
+#     c0000005) 20 s after starting, the exit code still read 0, and the one dump of it was
+#     deleted. The exit code alone cannot be trusted to say "ended normally".
 #   * Free-space guard at attach: >= 4 GB free arms it; under 4 GB it refuses to arm and says
 #     so in the log (once per Word), checking again every 30 s. A full dump was about 1.2 GB.
 #   * Old dumps are cleared by the daily task "VistaBoxCleanup" (Clean-BuildBox.ps1): kept
@@ -86,6 +91,20 @@ function Get-SessionDumps([string[]]$lines) {
     @($names | Select-Object -Unique | Where-Object { Test-Path $_ } | ForEach-Object { Get-Item $_ })
 }
 
+# True if Windows logged a crash (Event 1000, "Application Error") for this Word process
+# since it started. Event 1000 is written by Windows Error Reporting as the process dies,
+# so it is the record Event Viewer shows; the message carries the process id in hex.
+function Test-WindowsSawCrash([int]$wpid, [datetime]$since) {
+    $hex = '0x{0:x}' -f $wpid
+    for ($try = 0; $try -lt 4; $try++) {
+        $ev = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000; StartTime = $since.AddSeconds(-5) } -ErrorAction SilentlyContinue |
+                Where-Object { $_.Message -match 'WINWORD\.EXE' -and $_.Message -match ('process id: ' + $hex + '(\s|$)') })
+        if ($ev.Count -gt 0) { return $true }
+        Start-Sleep -Seconds 5   # give Windows Error Reporting time to write the event
+    }
+    return $false
+}
+
 function Get-ExitCode($proc, [string[]]$lines) {
     $l = $lines | Where-Object { $_ -match 'Exit Code 0x([0-9A-Fa-f]+)' } | Select-Object -Last 1
     if ($l -match 'Exit Code 0x([0-9A-Fa-f]+)') { return [Convert]::ToInt64($Matches[1], 16) }
@@ -109,6 +128,7 @@ while ($true) {
     if (-not $word) { Start-Sleep -Seconds 5; continue }
     $wpid = $word.Id
     $null = $word.Handle   # hold a handle so the exit code can be read after Word exits
+    $wordStarted = $word.StartTime
 
     if (Test-OtherProcDumpOn $wpid) {
         if (-not $refused.ContainsKey("pd$wpid")) { Write-Log "another ProcDump is already attached to Word pid $wpid - not attaching, waiting"; $refused["pd$wpid"] = 1 }
@@ -154,7 +174,13 @@ while ($true) {
     $done[$wpid] = 1
 
     $code = Get-ExitCode $word $lines
-    if ($code -eq 0) {
+    if ($code -eq 0 -and $mine.Count -gt 0 -and (Test-WindowsSawCrash $wpid $wordStarted)) {
+        foreach ($d in $mine) {
+            $new = $d.BaseName + "-CRASH-exit0-event1000.dmp"
+            Rename-Item $d.FullName $new
+            Write-Log "CRASH: Word pid $wpid exit code read 0 but Windows logged a crash (Event 1000); kept $new ($([int]($d.Length / 1MB)) MB)"
+        }
+    } elseif ($code -eq 0) {
         foreach ($d in $mine) { Remove-Item $d.FullName -Force -ErrorAction SilentlyContinue; Write-Log "Word ended normally (exit 0) - deleted this session's dump $($d.Name)" }
     } else {
         $tag = if ($null -eq $code) { 'unknown' } else { "$code" }
