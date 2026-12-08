@@ -375,13 +375,12 @@ somewhere else on purpose:
 
 ## Tab: VTLP QAT Icons
 
-> Hidden by design (`visible="false"`) — it will not appear on the ribbon. It exists only
-> so the Quick Access Toolbar's entries have ribbon controls to resolve against. Test these
-> **eight** from the Quick Access Toolbar (or by keyboard shortcut), not from a tab.
+> Shown since 12/8/2026 (Jerry), so a transcriber can right-click any of its icons and choose
+> **Add to Quick Access Toolbar**. Until then it was hidden. It holds only the **eight**
+> VistaType LP buttons the installer puts on the Quick Access Toolbar; until 12/8/2026 it was
+> labeled "LP and BRL QAT Icons" and also carried 14 of Word's own commands. Test each one
+> from this tab AND from the Quick Access Toolbar, and right-click one onto the toolbar.
 > Document Settings is Ctrl+Alt+Shift+I.
-> It holds only those eight VistaType LP buttons. Until 12/8/2026 it was labeled "LP and BRL
-> QAT Icons" and also carried 14 of Word's own commands (Open, Save, Font and so on); Jerry
-> renamed it and took those off, since Word supplies them itself.
 
 ### QAT icons
 

@@ -28,10 +28,11 @@ def test_attr_returns_the_literal_source_text():
     assert mod.attr('<button id="x"/>', "label") is None
 
 
-def test_the_hidden_and_retired_tabs_are_not_offered_to_the_user():
-    """The QAT tab must stay embedded: every toolbar in the field names its button ids."""
+def test_the_retired_tab_is_not_offered_to_the_user_but_the_qat_tab_is():
+    """Jerry, 12/8/2026: the QAT icons get a tab of their own on the user's ribbon, so a
+    transcriber can add them to the toolbar by hand. The retired buttons never do."""
     ids = [t[0] for t in mod.visible_tabs(RIBBON)]
-    assert ids == ["tab_LP", "tab_BRL"]
+    assert ids == ["tab_LP", "tab_BRL", "tab_LP_and_BRL_QAT_Icons"]
 
 
 def test_every_button_is_emitted_as_a_reference_not_a_standalone_macro_button():
@@ -65,7 +66,8 @@ def test_a_word_control_keeps_its_mso_prefix():
 def test_the_counts_name_each_tab_and_its_buttons():
     _, counts = mod.generate(RIBBON)
     assert counts == [("VistaType LP", "vt_tab_VistaType_LP", 2),
-                      ("Braille Macros", "vt_tab_Braille_Macros", 1)]
+                      ("Braille Macros", "vt_tab_Braille_Macros", 1),
+                      ("QAT Icons", "vt_tab_QAT_Icons", 2)]
 
 
 def test_the_whole_generated_file_is_well_formed(tmp_path):

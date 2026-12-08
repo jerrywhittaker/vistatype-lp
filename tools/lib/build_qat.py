@@ -14,7 +14,7 @@ This script does two jobs:
   VALIDATE  installer/qat-template.officeUI    -- the hand-curated full toolbar. Its layout,
             separators, ordering and the visible="false" entries that suppress Word's default
             buttons are all deliberate, so it is NOT generated. It is only checked: every
-            x1:btn_* it names must exist on the hidden tab, with a matching imageMso.
+            x1:btn_* it names must exist on the VTLP QAT Icons tab, with a matching imageMso.
 
 Exits non-zero if the two have drifted, so `make build` refuses to ship a toolbar whose
 buttons point at ribbon controls that are not there.
@@ -62,7 +62,7 @@ def read(path):
 
 
 def hidden_tab_buttons(ribbon_xml):
-    """The VistaType <button> entries on the hidden tab: id -> (imageMso, label)."""
+    """The VistaType <button> entries on the VTLP QAT Icons tab: id -> (imageMso, label)."""
     m = re.search(rf'<tab id="{HIDDEN_TAB}".*?</tab>', ribbon_xml, re.S)
     if not m:
         sys.exit(f"ERROR: tab {HIDDEN_TAB} not found in {RIBBON}")
@@ -79,7 +79,7 @@ def hidden_tab_buttons(ribbon_xml):
 
 
 def validate_full(buttons):
-    """Every x1:btn_* on the curated toolbar must exist on the hidden tab, same icon."""
+    """Every x1:btn_* on the curated toolbar must exist on the VTLP QAT Icons tab, same icon."""
     try:
         full = read(FULL)
     except FileNotFoundError:
@@ -99,12 +99,12 @@ def validate_full(buttons):
         if want and got and want != got:
             problems.append(f"{bid}: toolbar icon '{got}' but ribbon icon '{want}'")
     for bid in sorted(set(buttons) - referenced):
-        print(f"  note: {bid} is on the hidden tab but not on the curated toolbar")
+        print(f"  note: {bid} is on the VTLP QAT Icons tab but not on the curated toolbar")
     return problems
 
 
 def generate_icons_only(buttons, ribbon_xml):
-    """Emit the append-safe file, in the order the buttons appear on the hidden tab."""
+    """Emit the append-safe file, in the order the buttons appear on the VTLP QAT Icons tab."""
     m = re.search(rf'<tab id="{HIDDEN_TAB}".*?</tab>', ribbon_xml, re.S)
     order = [re.search(r'id="([^"]+)"', b.group(0)).group(1)
              for b in re.finditer(r"<button\b[^>]*/>", m.group(0))]
@@ -142,7 +142,7 @@ def main():
     if not buttons:
         sys.exit(f"ERROR: no VistaType buttons found on the {HIDDEN_TAB} tab")
 
-    print(f"VistaType buttons on the hidden tab: {len(buttons)}")
+    print(f"VistaType buttons on the VTLP QAT Icons tab: {len(buttons)}")
     problems = validate_full(buttons)
 
     if problems:

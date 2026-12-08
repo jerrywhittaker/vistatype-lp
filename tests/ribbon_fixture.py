@@ -1,8 +1,8 @@
 """A small stand-in for src/ribbon/customUI14.xml.
 
 Small enough to reason about, shaped like the real one: two tabs a transcriber should be
-able to hide and reorder, the hidden QAT tab the installed toolbars depend on, and the
-retired-buttons tab.
+able to hide and reorder, the QAT tab (hidden in the add-in, offered on the user's ribbon
+since 12/8/2026, and the one the installed toolbars depend on), and the retired-buttons tab.
 """
 
 RIBBON = """<?xml version="1.0" encoding="utf-8"?>

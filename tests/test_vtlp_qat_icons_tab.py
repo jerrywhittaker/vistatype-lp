@@ -4,6 +4,11 @@ Jerry, 12/8/2026: the hidden tab that was labeled "LP and BRL QAT Icons" is now 
 Icons", and holds only the eight VistaType LP buttons the installer adds to the toolbar. The 14
 Word commands it also carried (Open, Save, Font and so on) were taken off it. The tab's id and the
 eight button ids are unchanged, because toolbars in the field name the buttons by id.
+
+Later the same day: Jerry wanted the tab SEEN, so a transcriber can right-click its icons onto the
+toolbar themselves. The add-in's own copy stays hidden (it is the definition the toolbars point
+at); the installer puts a copy on the user's ribbon like the other two tabs, which they can hide
+or move in Customize the Ribbon.
 """
 
 import re
@@ -28,10 +33,13 @@ def tab(repo_root):
     return m.group(0)
 
 
-def test_label_and_hidden(repo_root):
+def test_label_and_shown_like_the_other_two_tabs(repo_root):
+    """Shown only as the fallback when the installer has not put the tabs on the user's ribbon,
+    the same VtTabVisible switch as the VistaType LP and Braille Macros tabs."""
     opening = tab(repo_root).split(">", 1)[0]
     assert 'label="VTLP QAT Icons"' in opening
-    assert 'visible="false"' in opening
+    assert 'getVisible="VtTabVisible"' in opening
+    assert 'visible="false"' not in opening
 
 
 def test_only_the_eight_vistatype_buttons(repo_root):
@@ -44,3 +52,12 @@ def test_icons_only_toolbar_still_has_the_eight(repo_root):
     qat = (repo_root / "installer" / "qat-icons-only.officeUI").read_text(encoding="utf-8-sig")
     for bid in BUTTONS:
         assert f"x1:{bid}" in qat, bid
+
+
+def test_offered_on_the_users_ribbon_with_all_eight(repo_root):
+    import build_ribbon_tabs as mod
+    xml = (repo_root / "src" / "ribbon" / "customUI14.xml").read_text(encoding="utf-8")
+    body, counts = mod.generate(xml)
+    assert ("VTLP QAT Icons", "vt_tab_VTLP_QAT_Icons", 8) in counts
+    tab = body.split('<mso:tab id="vt_tab_VTLP_QAT_Icons"', 1)[1].split("</mso:tab>", 1)[0]
+    assert re.findall(r'idQ="x1:([^"]+)"', tab) == BUTTONS
