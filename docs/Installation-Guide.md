@@ -362,21 +362,98 @@ ribbon; otherwise contact us (below) so we don’t remove your customizations. R
 
 ## Manual installation (only if you can’t run the installer)
 
-Some locked-down computers block running an `.exe`. In that case an administrator can
-place the two files by hand:
+Some computers, often at schools and agencies, don't allow a downloaded `.exe` to run. On those
+you can install VistaType LP yourself, by copying its files into place. Follow the steps in
+order.
 
-| File | Copy it to |
+You need these six files:
+
+| File | What it is |
 |---|---|
-| `LPandBRL.dotm` | `%AppData%\Microsoft\Word\STARTUP` (create the `STARTUP` folder if missing) |
-| `LargePrintTemplate.dotx` | `%AppData%\Microsoft\Templates` |
+| `LPandBRL.dotm` | The add-in: all the VistaType LP macros, and the **VistaType LP** and **Braille Macros** ribbon tabs |
+| `LargePrintTemplate.dotx` | The large print template, attached to each large print document |
+| `VistaTypeLPSans-Regular.ttf`, `VistaTypeLPSans-Bold.ttf`, `VistaTypeLPSans-Italic.ttf`, `VistaTypeLPSans-BoldItalic.ttf` | The VistaTypeLP Sans font |
 
-Tip: paste `%AppData%\Microsoft\Word\STARTUP` into the File Explorer address bar to open
-that folder directly. Close Word first, then reopen it after copying.
+### Step 1: Close Word
 
-> With a manual install, the ribbon tabs still appear (they’re built into
-> `LPandBRL.dotm`), but the Quick Access Toolbar icons are **not** added automatically.
-> Everything is still reachable: the tools are on the **VistaType LP** and **Braille
-> Macros** tabs, and the keyboard shortcuts work (Ctrl+Alt+Shift+I for Document Settings,
-> for instance). To put an icon on your toolbar yourself, right-click any VistaType ribbon
-> button → *Add to Quick Access Toolbar*. You may also need to confirm the STARTUP folder
-> is a trusted location in the Trust Center.
+Close every Word window. Word loads add-ins only when it starts, and it can't replace a file
+it has open.
+
+### Step 2: Unblock the files
+
+Windows marks a file that came from the internet or from an email. Word won't run the macros
+in a template marked that way. Instead it shows a red bar: *“Microsoft has blocked macros from
+running because the source of this file is untrusted.”*
+
+For each of the six files:
+
+1. Right-click the file and choose **Properties**.
+2. On the **General** tab, look at the bottom. If there is a **Security** line saying the file
+   came from another computer, tick **Unblock**.
+3. Click **OK**.
+
+If there is no Security line, that file isn't blocked; go on to the next one.
+
+### Step 3: Install the font
+
+1. Select the four `.ttf` files.
+2. Right-click them and choose **Install**. On Windows 11, choose **Show more options** first
+   if you don't see Install.
+3. If Windows says the font is already installed, choose **Yes** to replace it.
+
+Without the font, Word can't use VistaTypeLP Sans, and the VistaTypeLP Sans choice in
+VistaType LP is grayed out.
+
+### Step 4: Copy the add-in into Word's STARTUP folder
+
+1. Open File Explorer, click in the address bar, paste `%AppData%\Microsoft\Word\STARTUP`,
+   and press Enter.
+2. If Windows says it can't find the folder, go to `%AppData%\Microsoft\Word` instead and
+   create a new folder there named `STARTUP`. Then open it.
+3. Copy `LPandBRL.dotm` into the folder. If an older `LPandBRL.dotm` is already there, choose
+   **Replace**.
+4. Leave this File Explorer window open; you need it in Step 6.
+
+### Step 5: Copy the template
+
+1. In a second File Explorer window, paste `%AppData%\Microsoft\Templates` into the address
+   bar and press Enter.
+2. Copy `LargePrintTemplate.dotx` into the folder. If an older copy is already there, choose
+   **Replace**.
+
+### Step 6: Make sure Word trusts the STARTUP folder
+
+Word runs the macros in an add-in without asking only if the add-in's folder is a
+*trusted location*. Word normally trusts its STARTUP folder already. Check that it does.
+
+1. In the File Explorer window from Step 4, click in the address bar and copy the full path
+   it shows (it starts with `C:\Users\`).
+2. Open Word.
+3. Go to *File → Options → Trust Center → Trust Center Settings… → Trusted Locations*.
+4. Look down the list for the path you copied. If it's there, click **OK** twice and go on to
+   Step 7.
+5. If it isn't there: click **Add new location…**, paste the path into the Path box, and click
+   **OK**.
+6. If the path starts with two backslashes (`\\`), your folders are kept on a network. Tick
+   **Allow Trusted Locations on my network** at the bottom of the list.
+7. Click **OK** twice.
+
+### Step 7: Restart Word and check
+
+Close Word and open it again. You should see the **VistaType LP** and **Braille Macros** tabs
+on the ribbon, with no red or yellow security bar.
+
+> With a manual install, the Quick Access Toolbar icons are **not** added. Everything is still
+> on the **VistaType LP** and **Braille Macros** tabs, and the keyboard shortcuts work
+> (Ctrl+Alt+Shift+I for Document Settings, for instance). To put a button on your toolbar,
+> right-click it on the ribbon and choose *Add to Quick Access Toolbar*.
+>
+> **Do not copy a `Word.officeUI` file** from another computer or from a VistaType LP
+> download. That file holds your whole Quick Access Toolbar and every ribbon change you have
+> made, and copying one over yours replaces all of them.
+
+### If your antivirus deletes `LPandBRL.dotm`
+
+Some antivirus programs mistake the VistaType LP macros for a threat and delete the file, or
+move it to quarantine. Tell your antivirus to restore it and to allow it, or ask your IT
+department to. Then copy the file into the STARTUP folder again.
