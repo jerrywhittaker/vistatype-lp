@@ -221,15 +221,25 @@ function Get-NormalizedGroupId($id) {
 
 # Is this group one of ours? Three ways, and ALL THREE are needed:
 #   * the id we write,
-#   * the add-in controls it holds (Word may have renumbered the id),
 #   * the same id as one of the template's groups with the decoration off -- which is how a
 #     PRE-3.0 group is recognized. Those hold no resolvable controls at all.
-# A group the user added satisfies none of them and is never touched.
-function Test-OurGroup($doc, $g, $templateGroupIds) {
+#   * Word renumbered the id (the user moved or renamed our tab): then it must carry the LABEL
+#     of one of the template's groups AND hold nothing but the add-in's own buttons.
+# A group the user built satisfies none of them and is never touched.
+#
+# Issue #64, reproduced 12/8/2026: the third rule used to be "holds ANY add-in control", so a
+# group the transcriber built on Home with Document Settings and Word's Bold in it was deleted
+# on upgrade, Bold and all, and a custom tab of theirs holding one went entirely. A group that
+# mixes in a Word command, or that they named themselves, is theirs.
+function Test-OurGroup($doc, $g, $templateGroupIds, $templateGroupLabels) {
     if ($g.GetAttribute("id") -like "vt_grp_*") { return $true }
-    if ((Get-OurControlNames $doc $g).Count -gt 0) { return $true }
     if ($templateGroupIds -and
         ($templateGroupIds -contains (Get-NormalizedGroupId $g.GetAttribute("id")))) { return $true }
+    if ($templateGroupLabels -and ($templateGroupLabels -ccontains $g.GetAttribute("label"))) {
+        $all = @($g.SelectNodes(".//*[@idQ]")).Count
+        $ours = @(Get-OurControlNames $doc $g).Count
+        if ($all -gt 0 -and $ours -eq $all) { return $true }
+    }
     return $false
 }
 
@@ -502,9 +512,12 @@ function Apply-One([string]$Target) {
 
                 # This tab's group ids with the decoration off, which is what identifies both a
                 # Word-renumbered copy and a pre-3.0 one.
-                $wantGroups = @()
+                $wantGroups = @(); $wantLabels = @()
                 foreach ($g in (Get-Elements $t)) {
-                    if ($g.LocalName -eq "group") { $wantGroups += (Get-NormalizedGroupId $g.GetAttribute("id")) }
+                    if ($g.LocalName -eq "group") {
+                        $wantGroups += (Get-NormalizedGroupId $g.GetAttribute("id"))
+                        $wantLabels += $g.GetAttribute("label")
+                    }
                 }
 
                 # EVERY tab of ours that answers to this template tab, not just the first.
@@ -512,8 +525,16 @@ function Apply-One([string]$Target) {
                 foreach ($e in (Get-Elements $tabsNode)) {
                     if ($e.LocalName -ne "tab") { continue }
                     if ($e.GetAttribute("id") -eq $wantId) { $found += ,@(1000, $e); continue }
-                    $have = Get-OurControlNames $doc $e
-                    if ($have.Count -gt 0) {
+                    if (@(Get-OurControlNames $doc $e).Count -gt 0) {
+                        # Count only the add-in buttons inside groups that are OURS (#64): a tab
+                        # of the user's that merely holds one of our buttons in a group of their
+                        # own is not a copy of our tab, and must not be "cleaned up" as one.
+                        $have = @()
+                        foreach ($g in (Get-Elements $e)) {
+                            if ($g.LocalName -eq "group" -and (Test-OurGroup $doc $g $wantGroups $wantLabels)) {
+                                $have += @(Get-OurControlNames $doc $g)
+                            }
+                        }
                         # NOT $shared. That name holds the toolbar's own sharedControls element
                         # (line 386), and this block used to overwrite it with a count. Harmless
                         # only because every toolbar write finishes above, before the tabs work
@@ -544,7 +565,7 @@ function Apply-One([string]$Target) {
                     # appended beside them, and the tab came out with fourteen groups, half of
                     # them rendering as empty placeholders because their controls point nowhere.
                     foreach ($g in (Get-Elements $existing)) {
-                        if (Test-OurGroup $doc $g $wantGroups) { [void]$existing.RemoveChild($g) }
+                        if (Test-OurGroup $doc $g $wantGroups $wantLabels) { [void]$existing.RemoveChild($g) }
                     }
                     foreach ($g in (Get-Elements $t)) {
                         [void]$existing.AppendChild((Copy-Tree $doc $t.OwnerDocument $g $prefixMap))
@@ -558,7 +579,7 @@ function Apply-One([string]$Target) {
                         $dup = $f[1]
                         if ($dup -eq $existing) { continue }
                         foreach ($g in (Get-Elements $dup)) {
-                            if (Test-OurGroup $doc $g $wantGroups) { [void]$dup.RemoveChild($g) }
+                            if (Test-OurGroup $doc $g $wantGroups $wantLabels) { [void]$dup.RemoveChild($g) }
                         }
                         if ((Get-Elements $dup).Count -eq 0) {
                             [void]$tabsNode.RemoveChild($dup)

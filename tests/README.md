@@ -61,6 +61,13 @@ temporary folder first.
 itself a defect. A fixture written with plain LF tests something the build never sees. Use
 `write_crlf` from `conftest.py`.
 
+## The installer's ribbon script is tested on the build box
+
+`tests/installer/Test-MergeQat-Tabs.ps1` runs `installer/scripts/Merge-Qat.ps1` for real against
+throwaway ribbon files. It needs Windows PowerShell, so it runs on the build box by hand (the
+command is in its header) and not in `make test`. Run it after any change to how that script
+handles ribbon tabs. `test_merge_qat_user_groups.py` here only checks the rule is in the script.
+
 ## The VBA tests are separate
 
 They need Word, so they run on the build box: `make vba-test`, and `tests/vba/README.md`. This

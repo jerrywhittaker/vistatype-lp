@@ -466,6 +466,11 @@ tests/          the Python test suite over tools/lib - the build's own checkers 
                 touched. `make installer` also runs `make vba-test`. That one is on the installer
                 and not on every build because it starts Word and `make try` is the fast loop -
                 say so if that trade should change.
+tests/installer/Test-MergeQat-Tabs.ps1
+                runs installer/scripts/Merge-Qat.ps1 for real on throwaway Word.officeUI files (Windows
+                PowerShell, so on the build box, by hand; usage in its header): fresh install,
+                the transcriber's own groups and tab surviving an upgrade (#64), a renumbered tab not
+                doubled, the 2.2 tab removed. Run it after any change to Merge-Qat.ps1's tab code.
 tests/vba/      the VBA unit tests - `make vba-test`. They do NOT reference the built add-in:
                 tools/lib/build_vba_test_bundle.py lifts the procedures each test names out of
                 src/vba as they stand, follows what they call, and the runner imports that into
@@ -590,7 +595,11 @@ Three subtleties that make it actually work:
   was always perfect.
 
   A tab or group of ours is now recognized three ways, and `Merge-Qat.ps1` needs **all three**:
-  the `vt_*` id we write; the add-in controls it carries; or **the same id as one of the
+  the `vt_*` id we write; for a group Word renumbered, **the label of one of the template's
+  groups AND nothing in it but add-in buttons** (issue #64, 12/8/2026: the rule used to be "holds
+  ANY add-in control", and an upgrade deleted a transcriber's own group that mixed Document
+  Settings with Word's Bold, and their whole custom tab; a tab is only a copy of ours if one of
+  its groups passes this test); or **the same id as one of the
   template's groups with the decoration stripped** — `vt_grp_mso_c1_18B5F8FF` and
   `mso_c1.18B5F8FF` are the same group, ours prefixed with dots turned into underscores. That
   last test is the only thing that sees a pre-3.0 group.
