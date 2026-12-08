@@ -6,8 +6,8 @@ Word commands it also carried (Open, Save, Font and so on) were taken off it. Th
 eight button ids are unchanged, because toolbars in the field name the buttons by id.
 
 Later the same day: Jerry wanted the tab SEEN, so a transcriber can right-click its icons onto the
-toolbar themselves. The add-in's own copy stays hidden (it is the definition the toolbars point
-at); the installer puts a copy on the user's ribbon like the other two tabs, which they can hide
+toolbar themselves. The add-in's own copy (the definition the toolbars point at) shows only as the
+fallback, like the other two tabs; the installer puts a copy on the user's ribbon like the other two tabs, which they can hide
 or move in Customize the Ribbon.
 """
 

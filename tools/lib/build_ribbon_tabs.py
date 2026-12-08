@@ -32,8 +32,8 @@ Both render and both fire -- tested -- but the reference form is right for three
 
 `tab_LP_and_BRL_QAT_Icons` ("VTLP QAT Icons") is offered too, from 12/8/2026 (Jerry): it
 holds the eight Quick Access Toolbar buttons, so a transcriber can see them on a tab and
-right-click any of them onto the toolbar themselves. Its embedded copy stays hidden and keeps
-its ids, because every toolbar already installed in the field references them; the user's tab
+right-click any of them onto the toolbar themselves. Its embedded copy shows only as the
+fallback (VtTabVisible, like the other two) and keeps its ids, because every toolbar already installed in the field references them; the user's tab
 only points at those buttons, like the other two tabs do.
 
 Usage:  python3 tools/lib/build_ribbon_tabs.py [--check-only]

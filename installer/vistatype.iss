@@ -244,7 +244,7 @@ Source: "scripts\Remove-Qat.ps1";    DestDir: "{userappdata}\VistaType LP"; Flag
 ; them later without needing the installer again.
 Source: "qat-template.officeUI";     DestDir: "{userappdata}\VistaType LP"; Flags: ignoreversion
 Source: "qat-icons-only.officeUI";   DestDir: "{userappdata}\VistaType LP"; Flags: ignoreversion
-; The two VistaType ribbon tabs, in the form Word treats as the user's own custom tabs so
+; The three VistaType ribbon tabs (VistaType LP, Braille Macros and, from 12/8/2026, VTLP QAT Icons), in the form Word treats as the user's own custom tabs so
 ; that Customize the Ribbon lists them. Generated from the ribbon by tools/lib/build_ribbon_tabs.py.
 Source: "ribbon-tabs.officeUI";      DestDir: "{userappdata}\VistaType LP"; Flags: ignoreversion
 ; Install a copy of the GPL so the user "receives a copy of the license" per the GPL.

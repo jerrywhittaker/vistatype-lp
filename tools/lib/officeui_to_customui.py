@@ -9,7 +9,7 @@ named in the control's `tag` -- so the existing parameterless Subs need no chang
 
 Built-in Word controls (idQ="mso:...") become <control idMso="..."/>. QAT
 customizations are intentionally NOT carried over (a template customUI can't merge
-them reliably; the hidden "VTLP QAT Icons" tab, once "LP and BRL QAT Icons", holds the QAT buttons).
+them reliably; the "VTLP QAT Icons" tab, once the hidden "LP and BRL QAT Icons", holds the QAT buttons).
 
 Usage:  python3 tools/lib/officeui_to_customui.py [Word.officeUI] [out.xml]
         defaults: Word.officeUI -> src/ribbon/customUI14.xml
