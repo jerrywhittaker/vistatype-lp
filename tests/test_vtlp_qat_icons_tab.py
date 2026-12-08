@@ -6,8 +6,8 @@ Word commands it also carried (Open, Save, Font and so on) were taken off it. Th
 eight button ids are unchanged, because toolbars in the field name the buttons by id.
 
 Later the same day: Jerry wanted the tab SEEN, so a transcriber can right-click its icons onto the
-toolbar themselves. The add-in's own copy (the definition the toolbars point at) shows only as the
-fallback, like the other two tabs; the installer puts a copy on the user's ribbon like the other two tabs, which they can hide
+toolbar themselves, and unticked by default in Customize the Ribbon. The add-in's own copy (the
+definition the toolbars point at) is always hidden; the installer puts a copy on the user's ribbon like the other two tabs, which they can hide
 or move in Customize the Ribbon.
 """
 
@@ -33,13 +33,10 @@ def tab(repo_root):
     return m.group(0)
 
 
-def test_label_and_shown_like_the_other_two_tabs(repo_root):
-    """Shown only as the fallback when the installer has not put the tabs on the user's ribbon,
-    the same VtTabVisible switch as the VistaType LP and Braille Macros tabs."""
+def test_label_and_the_add_ins_copy_is_hidden(repo_root):
     opening = tab(repo_root).split(">", 1)[0]
     assert 'label="VTLP QAT Icons"' in opening
-    assert 'getVisible="VtTabVisible"' in opening
-    assert 'visible="false"' not in opening
+    assert 'visible="false"' in opening
 
 
 def test_only_the_eight_vistatype_buttons(repo_root):
@@ -59,5 +56,20 @@ def test_offered_on_the_users_ribbon_with_all_eight(repo_root):
     xml = (repo_root / "src" / "ribbon" / "customUI14.xml").read_text(encoding="utf-8")
     body, counts = mod.generate(xml)
     assert ("VTLP QAT Icons", "vt_tab_VTLP_QAT_Icons", 8) in counts
-    tab = body.split('<mso:tab id="vt_tab_VTLP_QAT_Icons"', 1)[1].split("</mso:tab>", 1)[0]
+    head, tab = body.split('<mso:tab id="vt_tab_VTLP_QAT_Icons"', 1)[1].split(">", 1)
+    assert 'visible="false"' in head, "unticked in Customize the Ribbon until the user ticks it"
+    tab = tab.split("</mso:tab>", 1)[0]
     assert re.findall(r'idQ="x1:([^"]+)"', tab) == BUTTONS
+    # The other two tabs are still written ticked.
+    assert body.count('insertBeforeQ="mso:TabInsert" visible="true">') == 2
+
+
+def test_the_installer_removes_version_2_2s_tab(repo_root):
+    """Jerry, 12/8/2026: on upgrade from 2.2, its "LP and BRL QAT Icons" tab goes. Recognized by
+    its label AND its one group, mso_c2.4EA2EBA; only that group is removed. The script cannot be
+    run on Linux, so this checks the rule is there and placed before the tabs are written."""
+    ps = (repo_root / "installer" / "scripts" / "Merge-Qat.ps1").read_text(encoding="utf-8-sig")
+    block = ps.split('if ($Tabs -eq "Install") {', 1)[1].split("Load-Template $TabsTemplate", 1)[0]
+    assert '-ne "LP and BRL QAT Icons"' in block
+    assert '"mso_c2_4EA2EBA"' in block
+    assert "RemoveChild($g)" in block

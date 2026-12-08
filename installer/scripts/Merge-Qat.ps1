@@ -472,6 +472,28 @@ function Apply-One([string]$Target) {
         $tabsNode = Get-OrCreate $doc $ns $ribbon "tabs"
 
         if ($Tabs -eq "Install") {
+            # Version 2.2's "LP and BRL QAT Icons" tab. Jerry, 12/8/2026: take it out on upgrade;
+            # "VTLP QAT Icons" replaces it. Test-LegacyOurTab cannot see it - it needs two groups
+            # and this tab has one - so it is recognized here by BOTH its label and its one group
+            # (mso_c2.4EA2EBA, as 2.2 shipped it). Its VistaType buttons point at the old macro
+            # namespace and do nothing in 3.x; the 14 Word commands beside them are in Word itself.
+            # Only that group is removed. A group the transcriber added keeps the tab, and a tab
+            # they renamed is left alone.
+            foreach ($e in (Get-Elements $tabsNode)) {
+                if ($e.LocalName -ne "tab") { continue }
+                if ($e.GetAttribute("label") -ne "LP and BRL QAT Icons") { continue }
+                if ($e.GetAttribute("id") -like "vt_tab_*") { continue }
+                foreach ($g in (Get-Elements $e)) {
+                    if ((Get-NormalizedGroupId $g.GetAttribute("id")) -eq "mso_c2_4EA2EBA") { [void]$e.RemoveChild($g) }
+                }
+                if ((Get-Elements $e).Count -eq 0) {
+                    [void]$tabsNode.RemoveChild($e)
+                    Write-Log ("  removed version 2.2's 'LP and BRL QAT Icons' tab (" + $e.GetAttribute("id") + ")")
+                } else {
+                    Write-Log ("  emptied version 2.2's 'LP and BRL QAT Icons' tab but kept it: it holds a group the user added")
+                }
+            }
+
             $tpl = Load-Template $TabsTemplate "tabs"
             $installed = 0; $refreshed = 0; $duplicates = 0; $bestScore = -1
             foreach ($t in $tpl.Items) {

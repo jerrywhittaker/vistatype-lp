@@ -92,10 +92,10 @@ the tabs live where Word will let the user edit them; it is the trade.
   `tab_LP_and_BRL_QAT_Icons` ribbon tab and validates `qat-template.officeUI` against it;
   `make build` fails if they disagree. (`qat-controls.xml` / `make qat`'s old behavior and
   `tools/lib/extract_qat.py` are obsolete.)
-  Users restore an accidentally-removed icon by right-clicking it on the **VTLP QAT Icons** tab
-  and choosing *Add to Quick Access Toolbar* (from 12/8/2026, Jerry: the tab is on the user's
-  ribbon, put there by the installer like the other two), or by re-running the installer and
-  choosing "keep my toolbar".
+  Users restore an accidentally-removed icon by ticking **VTLP QAT Icons** in Customize the
+  Ribbon, then right-clicking the icon on that tab and choosing *Add to Quick Access Toolbar*
+  (from 12/8/2026, Jerry: the installer puts the tab in the user's ribbon UNTICKED), or by
+  re-running the installer and choosing "keep my toolbar".
 
 - **Toolbar facts worth not re-deriving** (measured on the build box, 7/28/2026):
   Word does **not** rewrite `Word.officeUI` on exit when the user changed nothing (same
@@ -297,9 +297,9 @@ open `dist/LPandBRL.dotm` in Word once and confirm:
 - the two visible tabs appear (**VistaType LP**, **Braille Macros**) and merge with —
   don't replace — your normal ribbon. The third tab, **VTLP QAT Icons**, holds
   the eight Quick Access Toolbar buttons. It is the definition the toolbar's `idQ` references
-  resolve against, and since 12/8/2026 it is also shown, so a transcriber can right-click its
-  icons onto the toolbar. Like the other two, the add-in's copy shows only when the installer
-  has not put the tabs on the user's ribbon;
+  resolve against. Since 12/8/2026 the installer also puts it in Customize the Ribbon,
+  UNTICKED, so a transcriber can tick it and right-click its icons onto the toolbar. The
+  add-in's own copy is always hidden and must *not* show;
 - a couple of buttons actually run their macro (the `RibbonAction` dispatcher);
 - **which set of tabs you are looking at.** Opening the built `.dotm` by hand shows the
   *embedded* tabs, which will not be listed in *Customize the Ribbon* — correct for that

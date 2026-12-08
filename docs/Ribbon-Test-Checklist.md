@@ -375,11 +375,13 @@ somewhere else on purpose:
 
 ## Tab: VTLP QAT Icons
 
-> Shown since 12/8/2026 (Jerry), so a transcriber can right-click any of its icons and choose
-> **Add to Quick Access Toolbar**. Until then it was hidden. It holds only the **eight**
+> Unticked by default since 12/8/2026 (Jerry): it is listed in File > Options > Customize the
+> Ribbon, and a transcriber ticks it to see it, then right-clicks any of its icons and chooses
+> **Add to Quick Access Toolbar**. Until then it was not reachable at all. It holds only the **eight**
 > VistaType LP buttons the installer puts on the Quick Access Toolbar; until 12/8/2026 it was
 > labeled "LP and BRL QAT Icons" and also carried 14 of Word's own commands. Test each one
 > from this tab AND from the Quick Access Toolbar, and right-click one onto the toolbar.
+> On a 2.2 upgrade, the old "LP and BRL QAT Icons" tab must be GONE.
 > Document Settings is Ctrl+Alt+Shift+I.
 
 ### QAT icons

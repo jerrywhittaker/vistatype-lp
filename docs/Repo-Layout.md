@@ -607,7 +607,7 @@ Three subtleties that make it actually work:
   `make build` now *enforces* that via `tools/lib/build_qat.py` — they had already drifted
   (the toolbar carries `ParagraphMarks`, which is not on the tab). It also generates
   `qat-icons-only.officeUI`. **Never rename the eight `btn_*` ids on the VTLP QAT Icons tab**: every
-  toolbar already installed in the field references them by `idQ`. That tab (id `tab_LP_and_BRL_QAT_Icons`, label "VTLP QAT Icons" since 12/8/2026) holds ONLY those eight; Word's own commands were taken off it that day. Later that day it was made visible: `build_ribbon_tabs.py` now writes it into the user's ribbon as a third tab (`vt_tab_VTLP_QAT_Icons`), and the add-in's copy uses `getVisible="VtTabVisible"` like the other two.
+  toolbar already installed in the field references them by `idQ`. That tab (id `tab_LP_and_BRL_QAT_Icons`, label "VTLP QAT Icons" since 12/8/2026) holds ONLY those eight; Word's own commands were taken off it that day. Later that day `build_ribbon_tabs.py` began writing it into the user's ribbon as a third tab (`vt_tab_VTLP_QAT_Icons`), UNTICKED (`visible="false"`) so it waits in Customize the Ribbon; the add-in's copy stays `visible="false"`. `Merge-Qat.ps1` also removes version 2.2's "LP and BRL QAT Icons" tab on upgrade (by its label and its one group, `mso_c2.4EA2EBA`).
 - **XML comments may not contain `--`.** Word and PowerShell both refuse to parse the file,
   and the symptom is an install that silently leaves the toolbar alone. `build_qat.py`
   parse-checks both toolbar files for exactly this reason. **Inno's Pascal has the same trap

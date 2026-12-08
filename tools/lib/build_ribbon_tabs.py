@@ -32,8 +32,9 @@ Both render and both fire -- tested -- but the reference form is right for three
 
 `tab_LP_and_BRL_QAT_Icons` ("VTLP QAT Icons") is offered too, from 12/8/2026 (Jerry): it
 holds the eight Quick Access Toolbar buttons, so a transcriber can see them on a tab and
-right-click any of them onto the toolbar themselves. Its embedded copy shows only as the
-fallback (VtTabVisible, like the other two) and keeps its ids, because every toolbar already installed in the field references them; the user's tab
+right-click any of them onto the toolbar themselves. It is written UNTICKED, so it waits in
+Customize the Ribbon until the transcriber ticks it. Its embedded copy is always hidden and keeps
+its ids, because every toolbar already installed in the field references them; the user's tab
 only points at those buttons, like the other two tabs do.
 
 Usage:  python3 tools/lib/build_ribbon_tabs.py [--check-only]
@@ -45,6 +46,9 @@ import xml.etree.ElementTree as ET
 RIBBON = "src/ribbon/customUI14.xml"
 OUT = "installer/ribbon-tabs.officeUI"
 QAT_TAB = "tab_LP_and_BRL_QAT_Icons"   # offered to the user since 12/8/2026; embedded copy hidden
+# Written UNTICKED (visible="false"): it is in Customize the Ribbon for a transcriber to tick, but
+# off the ribbon until they do. Jerry, 12/8/2026. An upgrade never changes a tab's tick either way.
+HIDDEN_BY_DEFAULT = {QAT_TAB}
 # Buttons that have shipped and been taken off every visible tab (customUI14.xml explains). Kept
 # embedded so a toolbar already naming one does not go blank; never offered as a tab of its own.
 RETIRED_TAB = "tab_VT_Retired_Buttons"
@@ -123,8 +127,9 @@ def generate(ribbon_xml):
         # insertBeforeQ (the qualified form), never insertBeforeMso, and never an anchor in a
         # foreign namespace -- the legacy file anchored one tab after Adobe Acrobat's tab,
         # which only resolved on a machine that had Acrobat.
+        shown = "false" if tab_id in HIDDEN_BY_DEFAULT else "true"
         lines.append(f'      <mso:tab id="{vt_tab}" label="{label}" '
-                     f'insertBeforeQ="mso:TabInsert" visible="true">')
+                     f'insertBeforeQ="mso:TabInsert" visible="{shown}">')
         n_buttons = 0
         for ghead, gblock in groups_of(block):
             gid = "vt_" + attr(ghead, "id")
