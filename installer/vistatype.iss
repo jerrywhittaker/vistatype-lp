@@ -511,6 +511,95 @@ begin
   Body.Height := Page.Height - Body.Top - ScaleY(16);
 end;
 
+{ --- The Ready to Install box: long lines wrap UNDER their own indent.
+      Jerry, 12/8/2026: the Quick Access Toolbar options are long, and the box cut them off at
+      its right edge. WordWrap alone (3.0.769) wrapped them back to the left edge, below the
+      heading, which reads as a new item. A plain Windows text box has no hanging indent, so
+      the lines are broken here instead, measured in pixels with the box's own font, and each
+      new line starts with the same spaces as the line it came from. WordWrap stays on in
+      InitializeWizard as a safety net; a line that already fits is never touched. }
+function LeadingSpaces(const S: String): String;
+var
+  I: Integer;
+begin
+  I := 1;
+  while (I <= Length(S)) and (S[I] = ' ') do
+    I := I + 1;
+  Result := Copy(S, 1, I - 1);
+end;
+
+function WrapWithIndent(Line: String; MaxWidth: Integer; Canvas: TCanvas;
+  NewLine: String): String;
+var
+  Indent, Rest: String;
+  I, LastSpace: Integer;
+begin
+  Indent := LeadingSpaces(Line);
+  Result := '';
+  Rest := Line;
+  while Canvas.TextWidth(Rest) > MaxWidth do
+  begin
+    LastSpace := 0;
+    for I := Length(Indent) + 1 to Length(Rest) do
+      if Rest[I] = ' ' then
+      begin
+        if Canvas.TextWidth(Copy(Rest, 1, I - 1)) <= MaxWidth then
+          LastSpace := I
+        else
+          Break;
+      end;
+    { A single word wider than the box: leave it to WordWrap. }
+    if LastSpace = 0 then
+      Break;
+    Result := Result + Copy(Rest, 1, LastSpace - 1) + NewLine;
+    Rest := Indent + Copy(Rest, LastSpace + 1, Length(Rest));
+  end;
+  Result := Result + Rest;
+end;
+
+function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo,
+  MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
+var
+  Text, Line: String;
+  Bmp: TBitmap;
+  MaxWidth, P: Integer;
+begin
+  { The same text Inno builds by default: each part that has anything, then a blank line. }
+  Text := '';
+  if MemoUserInfoInfo <> '' then Text := Text + MemoUserInfoInfo + NewLine + NewLine;
+  if MemoDirInfo <> '' then Text := Text + MemoDirInfo + NewLine + NewLine;
+  if MemoTypeInfo <> '' then Text := Text + MemoTypeInfo + NewLine + NewLine;
+  if MemoComponentsInfo <> '' then Text := Text + MemoComponentsInfo + NewLine + NewLine;
+  if MemoGroupInfo <> '' then Text := Text + MemoGroupInfo + NewLine + NewLine;
+  if MemoTasksInfo <> '' then Text := Text + MemoTasksInfo + NewLine + NewLine;
+
+  Result := '';
+  Bmp := TBitmap.Create;
+  try
+    Bmp.Canvas.Font.Assign(WizardForm.ReadyMemo.Font);
+    MaxWidth := WizardForm.ReadyMemo.ClientWidth - ScaleX(12);
+    while Text <> '' do
+    begin
+      P := Pos(NewLine, Text);
+      if P = 0 then
+      begin
+        Line := Text;
+        Text := '';
+      end
+      else
+      begin
+        Line := Copy(Text, 1, P - 1);
+        Text := Copy(Text, P + Length(NewLine), Length(Text));
+      end;
+      Result := Result + WrapWithIndent(Line, MaxWidth, Bmp.Canvas, NewLine);
+      if P <> 0 then
+        Result := Result + NewLine;
+    end;
+  finally
+    Bmp.Free;
+  end;
+end;
+
 procedure InitializeWizard();
 var
   FileName: String;
@@ -522,7 +611,8 @@ begin
   LayOutBrandedPage(WizardForm.FinishedPage, WizardForm.WizardBitmapImage2,
                     WizardForm.FinishedHeadingLabel, WizardForm.FinishedLabel, FileName);
   { The Ready to Install box does not wrap by default, so the long Quick Access Toolbar
-    options ran off its right edge (Jerry, 12/8/2026). Wrap them instead. }
+    options ran off its right edge (Jerry, 12/8/2026). UpdateReadyMemo breaks them under
+    their indent; this wrap is only the safety net. }
   WizardForm.ReadyMemo.WordWrap := True;
   WizardForm.ReadyMemo.ScrollBars := ssVertical;
 end;

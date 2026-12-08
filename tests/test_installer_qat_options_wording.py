@@ -39,3 +39,13 @@ def test_ready_page_wraps_long_lines(repo_root):
     text = (repo_root / "installer" / "vistatype.iss").read_text(encoding="utf-8-sig")
     body = text.split("procedure InitializeWizard();", 1)[1].split("\nend;", 1)[0]
     assert "WizardForm.ReadyMemo.WordWrap := True;" in body
+
+
+def test_ready_page_wraps_under_the_indent(repo_root):
+    """Jerry, 12/8/2026: wrapped lines started at the left edge; they must keep their indent."""
+    text = (repo_root / "installer" / "vistatype.iss").read_text(encoding="utf-8-sig")
+    assert "function UpdateReadyMemo(" in text
+    body = text.split("function UpdateReadyMemo(", 1)[1].split("\nend;", 1)[0]
+    assert "WrapWithIndent(" in body
+    helper = text.split("function WrapWithIndent(", 1)[1].split("\nend;", 1)[0]
+    assert "Rest := Indent +" in helper
