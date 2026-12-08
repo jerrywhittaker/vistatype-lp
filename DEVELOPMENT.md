@@ -219,9 +219,9 @@ Three things to hold on to:
 
   `Get-MpThreat` lists what Defender has found and `Get-MpComputerStatus` gives the definition
   version and when it last updated — enough to line a detection up against a definition change.
-  Note that `make installer` delivers into `VT Installer` on the build box Desktop, which is a
-  Defender **exclusion** on that machine: a file there is not being scanned, so it proves
-  nothing. Copy it elsewhere to test it.
+  `make installer` delivers into `VT Installer` on the build box Desktop. That folder was a
+  Defender exclusion from 8/13/2026 until 12/8/2026, when it was removed: Defender now scans
+  builds there like anywhere else, so one that is deleted there has been flagged.
 
 The whole background — what the detection is, what in the installer scores against it, the two
 free fixes, reporting a false positive to Microsoft, and the code-signing options — is in

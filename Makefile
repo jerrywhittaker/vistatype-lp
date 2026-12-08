@@ -450,9 +450,10 @@ fonts:
 # It goes in that FOLDER and not on the Desktop itself because Windows Defender deletes the
 # Setup.exe within seconds of it landing - Trojan:Win32/Bearfoos.B!ml, a machine-learning
 # guess, on an unsigned installer that drops a macro-enabled template into Word's STARTUP
-# folder. "VT Installer" is a Defender exclusion on the build box, so builds survive there.
-# Jerry, 8/13/2026. The exclusion is on that machine only; a transcriber downloading from
-# GitHub has no such thing, and a code-signing certificate is the actual fix.
+# folder. "VT Installer" WAS a Defender exclusion on the build box (Jerry, 8/13/2026) so builds
+# survived there. REMOVED 12/8/2026 (Jerry): Defender, cloud lookup on, now passes 3.0.774
+# on arrival and on run, and VirusTotal's Microsoft engine no longer flags it (5/69 others
+# still do). If Defender deletes a build from this folder again, that is the warning.
 # Bump the third digit and write it to all four places the version must agree.
 # Runs before every installer build so each Setup.exe is distinguishable (Jerry, 7/26/2026).
 # The .frx captions are handled by Import-Vba.ps1 during the build itself.
