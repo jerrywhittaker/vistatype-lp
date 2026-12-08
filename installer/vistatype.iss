@@ -352,13 +352,13 @@ Name: "qat";          GroupDescription: "Quick Access Toolbar (the small row of 
 ; that caused the complaints: that one merged silently, hid buttons they had chosen to keep,
 ; and offered no way back. This asks, saves what they had, and can restore it.
 ; With `exclusive`, the entry WITHOUT `unchecked` is the one selected.
-Name: "qat\vista";    Description: "Replace my toolbar with the standard VistaType LP and Braille Macros toolbar (mine is saved, and I can get it back)"; \
+Name: "qat\vista";    Description: "Replace my Quick Access Toolbar with the standard VistaType LP and Braille Macros Quick Access Toolbar (mine is saved, and I can get it back)"; \
                       Flags: exclusive
-Name: "qat\mine";     Description: "Keep my toolbar exactly as it is, and add the VistaType LP and Braille Macros icons on the end"; \
+Name: "qat\mine";     Description: "Keep my Quick Access Toolbar exactly as it is, and add the VistaType LP icons on the end"; \
                       Flags: exclusive unchecked
 ; Only offered when we actually hold a saved copy, i.e. an earlier VistaType install
 ; rewrote their toolbar. checkedonce so a later upgrade stops pestering them about it.
-Name: "qat\restore";  Description: "Put back the toolbar I had before VistaType LP and Braille Macros was installed, then add the VistaType LP icons"; \
+Name: "qat\restore";  Description: "Put back the Quick Access Toolbar I had before VistaType LP and Braille Macros was installed, then add the VistaType LP icons"; \
                       Flags: exclusive unchecked checkedonce; Check: HasQatBackup
 
 ; There was a "Ribbon tabs:" task here until 8/9/2026. It is gone, and the tabs are now always
