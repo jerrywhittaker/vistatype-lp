@@ -89,7 +89,7 @@
           <mso:control idQ="x1:btn_Lp_About" visible="true"/>
         </mso:group>
       </mso:tab>
-      <mso:tab id="vt_tab_VTLP_QAT_Icons" label="VTLP QAT Icons" insertBeforeQ="mso:TabInsert" visible="true">
+      <mso:tab id="vt_tab_VTLP_QAT_Icons" label="VTLP QAT Icons" insertBeforeQ="mso:TabInsert" visible="false">
         <mso:group id="vt_grp_mso_c2_4EA2EBA" label=" " autoScale="true">
           <mso:control idQ="x1:btn_Sh_Doc_Info" visible="true"/>
           <mso:control idQ="x1:btn_Lp_Toggle_Space_After_Current_Para" visible="true"/>
