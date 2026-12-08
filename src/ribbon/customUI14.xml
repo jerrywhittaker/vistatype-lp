@@ -96,23 +96,9 @@
         <button id="btn_Lp_About" label="Version &amp;&amp; Updates" imageMso="TagMarkComplete" onAction="RibbonAction" tag="Lp_About"/>
       </group>
     </tab>
-    <tab id="tab_LP_and_BRL_QAT_Icons" label="LP and BRL QAT Icons" insertBeforeMso="TabInsert" visible="false">
+    <tab id="tab_LP_and_BRL_QAT_Icons" label="VTLP QAT Icons" insertBeforeMso="TabInsert" visible="false">
       <group id="grp_mso_c2_4EA2EBA" label=" " autoScale="true">
-        <control idMso="FileOpenUsingBackstage"/>
-        <control idMso="FileSave"/>
-        <control idMso="FileNewDefault"/>
         <button id="btn_Sh_Doc_Info" label="Document Settings" imageMso="Info" onAction="RibbonAction" tag="Sh_Doc_Info"/>
-        <control idMso="ZoomTwoPages"/>
-        <control idMso="ViewDraftView"/>
-        <control idMso="ViewPrintLayoutView"/>
-        <control idMso="SetLanguageMenu"/>
-        <control idMso="StyleGalleryClassic"/>
-        <control idMso="DocumentTemplate"/>
-        <control idMso="AutoFormat"/>
-        <control idMso="AutoCorrect"/>
-        <control idMso="StylesPane"/>
-        <control idMso="Font"/>
-        <control idMso="FontSize"/>
         <button id="btn_Lp_Toggle_Space_After_Current_Para" label="No Space After this Paragraph" imageMso="SlidesPerPageSlideOutline" onAction="RibbonAction" tag="Lp_Toggle_Space_After_Current_Para"/>
         <button id="btn_Lp_Keep_With_Next_Para" label="Keep Paragraph With Next Paragraph" imageMso="Pushpin" onAction="RibbonAction" tag="Lp_Keep_With_Next_Para"/>
         <button id="btn_Sh_Move_Paragraph_To_Next_Page" label="Move Paragraph to Next Page" imageMso="_3DPerspectiveDecrease" onAction="RibbonAction" tag="Sh_Move_Paragraph_To_Next_Page"/>

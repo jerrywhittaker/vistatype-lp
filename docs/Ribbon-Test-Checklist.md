@@ -373,12 +373,15 @@ somewhere else on purpose:
         - [ ] View Version
 
 
-## Tab: LP and BRL QAT Icons
+## Tab: VTLP QAT Icons
 
 > Hidden by design (`visible="false"`) — it will not appear on the ribbon. It exists only
 > so the Quick Access Toolbar's entries have ribbon controls to resolve against. Test these
 > **eight** from the Quick Access Toolbar (or by keyboard shortcut), not from a tab.
 > Document Settings is Ctrl+Alt+Shift+I.
+> It holds only those eight VistaType LP buttons. Until 12/8/2026 it was labeled "LP and BRL
+> QAT Icons" and also carried 14 of Word's own commands (Open, Save, Font and so on); Jerry
+> renamed it and took those off, since Word supplies them itself.
 
 ### QAT icons
 

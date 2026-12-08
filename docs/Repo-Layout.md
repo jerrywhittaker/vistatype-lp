@@ -607,7 +607,7 @@ Three subtleties that make it actually work:
   `make build` now *enforces* that via `tools/lib/build_qat.py` — they had already drifted
   (the toolbar carries `ParagraphMarks`, which is not on the tab). It also generates
   `qat-icons-only.officeUI`. **Never rename the eight `btn_*` ids on the hidden tab**: every
-  toolbar already installed in the field references them by `idQ`.
+  toolbar already installed in the field references them by `idQ`. That tab (id `tab_LP_and_BRL_QAT_Icons`, label "VTLP QAT Icons" since 12/8/2026) holds ONLY those eight; Word's own commands were taken off it that day.
 - **XML comments may not contain `--`.** Word and PowerShell both refuse to parse the file,
   and the symptom is an install that silently leaves the toolbar alone. `build_qat.py`
   parse-checks both toolbar files for exactly this reason. **Inno's Pascal has the same trap

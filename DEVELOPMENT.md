@@ -93,7 +93,7 @@ the tabs live where Word will let the user edit them; it is the trade.
   `make build` fails if they disagree. (`qat-controls.xml` / `make qat`'s old behavior and
   `tools/lib/extract_qat.py` are obsolete.)
   Users restore an accidentally-removed icon by **re-running the installer** and choosing
-  "keep my toolbar" — the "LP and BRL QAT Icons" tab is `visible="false"` and cannot be
+  "keep my toolbar" — the "VTLP QAT Icons" tab is `visible="false"` and cannot be
   reached, so the old advice to right-click it was impossible to follow.
 
 - **Toolbar facts worth not re-deriving** (measured on the build box, 7/28/2026):
@@ -294,7 +294,7 @@ that needs a Document, a UserForm or a dialog — say so in the register row.
 open `dist/LPandBRL.dotm` in Word once and confirm:
 - the VBA project compiles (VBE → *Debug → Compile*);
 - the two visible tabs appear (**VistaType LP**, **Braille Macros**) and merge with —
-  don't replace — your normal ribbon. The third tab, **LP and BRL QAT Icons**, is
+  don't replace — your normal ribbon. The third tab, **VTLP QAT Icons**, is
   `visible="false"` by design and must *not* show: it exists only so the Quick Access
   Toolbar's `idQ` references have ribbon controls to resolve against;
 - a couple of buttons actually run their macro (the `RibbonAction` dispatcher);
