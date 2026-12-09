@@ -18,6 +18,11 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - Sh  - 12/9/2026 - HOW TO EDIT, ON REVIEW EQUATIONS (432) (Jerry): a new line above "Use F6 or
+'           - Sh  - 12/9/2026 - Shift+F6...": OMML - "Correct the selected OMML equation here on the screen.";
+'           - Sh  - 12/9/2026 - MathType - "Double click the equation to edit in MathType.", or without MathType
+'           - Sh  - 12/9/2026 - on the computer "MathType must be installed in order to edit this equation."
+'           - Sh  - 12/9/2026 - New label EditHelp; Sh_Eqr_Edit_Help, Sh_Eqr_Show_Count 1.1. A TEST.
 ' Notes:    - Sh  - 12/9/2026 - EQUATION COUNTS ON THE MENU (Jerry): Equation Review (431)'s buttons say
 '           - Sh  - 12/9/2026 - "All Equations - Count = 1,528", "MathType Equations - Count = ...", "OMML
 '           - Sh  - 12/9/2026 - Equations - Count = ...". Counted once before the menu opens; the count also
@@ -3565,6 +3570,9 @@ Private Sh_Eqr_SelEnd As Long
 ' Which ribbon tab the button was pressed on: the messages say VistaType LP or Braille Macros. Set
 ' by the starter and NOT cleared by Sh_Eqr_Finish, as Dx_Rvp_ForLP is not.
 Private Sh_Eqr_ForLP As Boolean
+' MathType is installed on this computer: read once when the box opens, for the line that says how
+' to edit a MathType equation (Jerry, 12/9/2026).
+Private Sh_Eqr_MT_Installed As Boolean
 
 Private Const SH_EQR_KIND_ALL As Long = 0
 Private Const SH_EQR_KIND_MATHTYPE As Long = 1
@@ -30264,6 +30272,7 @@ Private Sub Sh_Eqr_Open(ByVal kind As Long)
 
     Set Sh_Eqr_Hits = hits
     Set Sh_Eqr_Doc = book
+    Sh_Eqr_MT_Installed = Sh_MathType_Is_Installed()
     Sh_Eqr_Kind = kind
     Sh_Eqr_At = 0
     Sh_Eqr_SelStart = -1
@@ -30312,19 +30321,41 @@ Private Sub Sh_Eqr_Go(ByVal n As Long)
     On Error GoTo 0
 End Sub  '***** end of Sh_Eqr_Go *****
 
-' The line at the top of the box. Only while the box is up - touching the form creates it.
+' The line at the top of the box, and under it how to edit the equation on screen. Only while the
+' box is up - touching the form creates it.
 '
+' Version: 1.1  Date: 12/9/2026 - the line saying how to edit this equation (Jerry)
 ' Version: 1.0  Date: 12/6/2026
 Private Sub Sh_Eqr_Show_Count()
-    Dim kindWord As String
+    Dim kindWord As String, thisKind As String
 
     If Not Sh_Eqr_IsOn Then Exit Sub
     On Error Resume Next
-    If Sh_Eqr_Kind = SH_EQR_KIND_ALL Then kindWord = Sh_Eqr_Kind_Of(Sh_Eqr_Hits(Sh_Eqr_At))
+    thisKind = Sh_Eqr_Kind_Of(Sh_Eqr_Hits(Sh_Eqr_At))
+    If Sh_Eqr_Kind = SH_EQR_KIND_ALL Then kindWord = thisKind
     Sh_Equation_Review_Form.StepText.Caption = Sh_Eqr_Label(Sh_Eqr_At, Sh_Eqr_Hits.count, kindWord)
+    Sh_Equation_Review_Form.EditHelp.Caption = Sh_Eqr_Edit_Help(thisKind, Sh_Eqr_MT_Installed)
     Sh_Equation_Review_Form.Repaint
     Err.Clear
 End Sub  '***** end of Sh_Eqr_Show_Count *****
+
+' The line above "Use F6 or Shift+F6..." on the box (Jerry, 12/9/2026): how to edit the equation on
+' screen. kindWord is Sh_Eqr_Kind_Of's "OMML" or "MathType"; anything else - an equation deleted
+' since the list was made - gets no line. Words in, words out, for the test.
+'
+' Version: 1.0  Date: 12/9/2026
+Private Function Sh_Eqr_Edit_Help(ByVal kindWord As String, ByVal mtInstalled As Boolean) As String
+    Select Case kindWord
+        Case "OMML"
+            Sh_Eqr_Edit_Help = "Correct the selected OMML equation here on the screen."
+        Case "MathType"
+            If mtInstalled Then
+                Sh_Eqr_Edit_Help = "Double click the equation to edit in MathType."
+            Else
+                Sh_Eqr_Edit_Help = "MathType must be installed in order to edit this equation."
+            End If
+    End Select
+End Function  '***** end of Sh_Eqr_Edit_Help *****
 
 ' What the Next button runs.
 '

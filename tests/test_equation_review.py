@@ -84,6 +84,22 @@ def test_each_menu_button_shows_its_count(repo_root):
     assert 'words & " - Count = " & Format(n, "#,##0")' in cap
 
 
+def test_the_box_says_how_to_edit_each_equation(repo_root):
+    """Jerry, 12/9/2026: a line above "Use F6 or Shift+F6..." - OMML is corrected on the screen,
+    MathType by a double click, or MathType must be installed. Set wherever the top line is, so a
+    cursor moved into another equation gets it too. The wording is tested in Word by
+    tests/vba/TestEquationReview.bas."""
+    show = "\n".join(_code(repo_root, "Sh_Eqr_Show_Count"))
+    assert "EditHelp.Caption = Sh_Eqr_Edit_Help(thisKind, Sh_Eqr_MT_Installed)" in show
+    opener = "\n".join(_code(repo_root, "Sh_Eqr_Open"))
+    assert opener.index("Sh_Eqr_MT_Installed = Sh_MathType_Is_Installed()") < opener.index(".Show vbModeless")
+    text = "\n".join(_code(repo_root, "Sh_Eqr_Edit_Help"))
+    for line in ("Correct the selected OMML equation here on the screen.",
+                 "Double click the equation to edit in MathType.",
+                 "MathType must be installed in order to edit this equation."):
+        assert f'"{line}"' in text, line
+
+
 def test_the_titles_follow_the_tab_and_are_written_out(repo_root):
     """Written out in full, so tests/test_message_numbers_unique.py can see each number."""
     text = module_text(repo_root)

@@ -1,6 +1,7 @@
 Attribute VB_Name = "TestEquationReview"
 '@uses Sh_Eqr_Label
 '@uses Sh_Eqr_Button_Caption
+'@uses Sh_Eqr_Edit_Help
 '@uses Sh_Count_MathType_Equations
 '@uses Sh_Eqr_Collect
 '@uses Sh_Eqr_Merge
@@ -19,6 +20,7 @@ Attribute VB_Name = "TestEquationReview"
 ' Word with no desktop; Sh_Eqr_Is_MathType_Shape is the same test as message 401's count.
 ' Visible:=False, no Selection, closed unsaved, every error a failure (README.md).
 '
+' Version: 1.2  Date: 12/9/2026 - the line saying how to edit the equation
 ' Version: 1.1  Date: 12/9/2026 - the counts on the menu's buttons
 ' Version: 1.0  Date: 12/6/2026
 '
@@ -38,6 +40,14 @@ Public Function TestEquationReview_Suite() As TestSuite
         .IsEqual Sh_Eqr_Button_Caption("All Equations", 1528), "All Equations - Count = 1,528"
         .IsEqual Sh_Eqr_Button_Caption("MathType Equations", 0), "MathType Equations - Count = 0"
         .IsEqual Sh_Eqr_Button_Caption("OMML Equations", 12345), "OMML Equations - Count = 12,345"
+    End With
+
+    With Suite.Test("the line saying how to edit the equation (432)")
+        .IsEqual Sh_Eqr_Edit_Help("OMML", True), "Correct the selected OMML equation here on the screen."
+        .IsEqual Sh_Eqr_Edit_Help("OMML", False), "Correct the selected OMML equation here on the screen."
+        .IsEqual Sh_Eqr_Edit_Help("MathType", True), "Double click the equation to edit in MathType."
+        .IsEqual Sh_Eqr_Edit_Help("MathType", False), "MathType must be installed in order to edit this equation."
+        .IsEqual Sh_Eqr_Edit_Help("", True), "", "an equation deleted since: no line"
     End With
 
     With Suite.Test("Next and Previous go round the ends (404's rule)")
