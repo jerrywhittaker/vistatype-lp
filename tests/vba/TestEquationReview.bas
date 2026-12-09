@@ -1,6 +1,7 @@
 Attribute VB_Name = "TestEquationReview"
 '@uses Sh_Eqr_Label
-'@uses Sh_Eqr_Has_Any
+'@uses Sh_Eqr_Button_Caption
+'@uses Sh_Count_MathType_Equations
 '@uses Sh_Eqr_Collect
 '@uses Sh_Eqr_Merge
 '@uses Sh_Eqr_Holding
@@ -18,6 +19,7 @@ Attribute VB_Name = "TestEquationReview"
 ' Word with no desktop; Sh_Eqr_Is_MathType_Shape is the same test as message 401's count.
 ' Visible:=False, no Selection, closed unsaved, every error a failure (README.md).
 '
+' Version: 1.1  Date: 12/9/2026 - the counts on the menu's buttons
 ' Version: 1.0  Date: 12/6/2026
 '
 Option Explicit
@@ -30,6 +32,12 @@ Public Function TestEquationReview_Suite() As TestSuite
         .IsEqual Sh_Eqr_Label(3, 120, ""), "Equation 3 of 120"
         .IsEqual Sh_Eqr_Label(1, 1528, "MathType"), "Equation 1 of 1,528 - MathType"
         .IsEqual Sh_Eqr_Label(7, 9, "OMML"), "Equation 7 of 9 - OMML"
+    End With
+
+    With Suite.Test("the counts on the menu's buttons (431)")
+        .IsEqual Sh_Eqr_Button_Caption("All Equations", 1528), "All Equations - Count = 1,528"
+        .IsEqual Sh_Eqr_Button_Caption("MathType Equations", 0), "MathType Equations - Count = 0"
+        .IsEqual Sh_Eqr_Button_Caption("OMML Equations", 12345), "OMML Equations - Count = 12,345"
     End With
 
     With Suite.Test("Next and Previous go round the ends (404's rule)")
@@ -53,7 +61,7 @@ Private Sub TestEquationReview_In_A_Book(ByVal T As TestCase)
     stage = "making the scratch book"
     Set d = Documents.Add(Visible:=False)
     d.Content.Text = "a x^2 b" & vbCr & "2^3" & vbCr & "the end"
-    T.IsEqual Sh_Eqr_Has_Any(d), False, "no equations yet: Equation Review says so (435)"
+    T.IsEqual Sh_Count_MathType_Equations(d) + d.OMaths.Count, 0, "no equations yet: Equation Review says so (435)"
 
     Set r = d.Paragraphs(1).Range
     r.SetRange r.Start + 2, r.Start + 5
@@ -66,7 +74,8 @@ Private Sub TestEquationReview_In_A_Book(ByVal T As TestCase)
     T.IsEqual d.OMaths.Count, 2, "the scratch book has 2 equations"
 
     stage = "finding them"
-    T.IsEqual Sh_Eqr_Has_Any(d), True, "with equations, the menu opens"
+    T.IsEqual Sh_Count_MathType_Equations(d), 0, "the menu's MathType count"
+    T.IsEqual d.OMaths.Count, 2, "the menu's OMML count"
     Set hits = Sh_Eqr_Collect(d, 2)
     T.IsEqual hits.Count, 2, "OMML Equations finds both"
     T.IsEqual hits(1).Start < hits(2).Start, True, "in the order of the book"

@@ -18,6 +18,10 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - Sh  - 12/9/2026 - EQUATION COUNTS ON THE MENU (Jerry): Equation Review (431)'s buttons say
+'           - Sh  - 12/9/2026 - "All Equations - Count = 1,528", "MathType Equations - Count = ...", "OMML
+'           - Sh  - 12/9/2026 - Equations - Count = ...". Counted once before the menu opens; the count also
+'           - Sh  - 12/9/2026 - decides 435, so Sh_Eqr_Has_Any is gone. Sh_Eqr_Menu_Start 1.1. A TEST.
 ' Notes:    - Lp  - 12/6/2026 - FONT BUTTON HEIGHT (Jerry): on Attach LP Template & Select Output Media (338)
 '           - Lp  - 12/6/2026 - the VistaTypeLP Sans button is taller (32.25 points, was 28.2) so its two-line
 '           - Lp  - 12/6/2026 - caption fits. Jerry's own edit in the VBA editor, pulled from his add-in.
@@ -30050,41 +30054,43 @@ End Sub  '***** end of Lp_Locp_AltKey *****
 '===================================================================================================
 
 ' Both ribbon buttons. No equations at all: says so (435), and the menu does not open (Jerry).
+' Each of the menu's three buttons shows its count: "All Equations - Count = 1,528" (Jerry,
+' 12/9/2026). Counted once, here, before the menu opens - the same counts the check needs.
 '
+' Version: 1.1  Date: 12/9/2026 - the counts on the menu's buttons; the counting replaces
+'                                Sh_Eqr_Has_Any, which stopped at the first equation
 ' Version: 1.0  Date: 12/6/2026
 Private Sub Sh_Eqr_Menu_Start(ByVal forLP As Boolean)
+    Dim mtCount As Long, ommlCount As Long
+
     Application.Run MacroName:="Sh_Is_Doc_Open"
     Sh_Eqr_ForLP = forLP
-    If Not Sh_Eqr_Has_Any(ActiveDocument) Then
+    mtCount = Sh_Count_MathType_Equations(ActiveDocument)
+    On Error Resume Next
+    ommlCount = ActiveDocument.OMaths.count
+    Err.Clear
+    On Error GoTo 0
+    If mtCount + ommlCount = 0 Then
         Sh_Say "There are no equations in this document.", IIf(Sh_Eqr_ForLP, "VistaType LP (435)", "Braille Macros (435)")
         Exit Sub
     End If
     Unload Sh_Equation_Review_Menu_Form
-    Sh_Equation_Review_Menu_Form.Show
+    With Sh_Equation_Review_Menu_Form
+        .AllButton.Caption = Sh_Eqr_Button_Caption("All Equations", mtCount + ommlCount)
+        .MathTypeButton.Caption = Sh_Eqr_Button_Caption("MathType Equations", mtCount)
+        .OMMLButton.Caption = Sh_Eqr_Button_Caption("OMML Equations", ommlCount)
+        .Show
+    End With
     Unload Sh_Equation_Review_Menu_Form
 End Sub  '***** end of Sh_Eqr_Menu_Start *****
 
-' True when the document holds at least one equation of either kind. Stops at the first one, so it
-' is quick on a big book. Never raises; an object that will not say what it is is not one.
+' A menu button's caption: Sh_Eqr_Button_Caption("All Equations", 1528) gives
+' "All Equations - Count = 1,528" (Jerry, 12/9/2026).
 '
-' Version: 1.0  Date: 12/6/2026
-Private Function Sh_Eqr_Has_Any(ByVal doc As Document) As Boolean
-    Dim ils As InlineShape
-
-    On Error Resume Next
-    If doc.OMaths.count > 0 Then
-        Sh_Eqr_Has_Any = True
-        Err.Clear
-        Exit Function
-    End If
-    For Each ils In doc.InlineShapes
-        If Sh_Eqr_Is_MathType_Shape(ils) Then
-            Sh_Eqr_Has_Any = True
-            Exit For
-        End If
-    Next ils
-    Err.Clear
-End Function  '***** end of Sh_Eqr_Has_Any *****
+' Version: 1.0  Date: 12/9/2026
+Private Function Sh_Eqr_Button_Caption(ByVal words As String, ByVal n As Long) As String
+    Sh_Eqr_Button_Caption = words & " - Count = " & Format(n, "#,##0")
+End Function  '***** end of Sh_Eqr_Button_Caption *****
 
 ' True for a MathType equation: an embedded OLE object whose ProgID begins "Equation.DSMT" (any
 ' version), as Sh_Count_MathType_Equations counts them. Never raises.

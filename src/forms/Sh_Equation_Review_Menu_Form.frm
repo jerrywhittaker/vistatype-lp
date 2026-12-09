@@ -16,6 +16,8 @@ Attribute VB_Exposed = False
 
 ' Sh_Equation_Review_Menu_Form  -  "Equation Review (431)", both ribbon tabs' File Cleanup group
 '
+' Version: 1.1  Date: 12/9/2026 - Jerry: each button shows its count ("All Equations - Count = 1,528"),
+'                                set by Sh_Eqr_Menu_Start before Show
 ' Version: 1.0  Date: 12/6/2026 - Jerry
 '
 ' Opened by Lp_Equation_Review_Menu_Starter and Dx_Equation_Review_Menu_Starter only when the

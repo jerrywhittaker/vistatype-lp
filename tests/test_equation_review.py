@@ -54,15 +54,34 @@ def test_the_starters_check_for_equations_before_the_menu(repo_root):
         assert f"Sh_Eqr_Menu_Start {forLP}" in body, (name, body)
     body = "\n".join(_code(repo_root, "Sh_Eqr_Menu_Start"))
     doc = body.index('Application.Run MacroName:="Sh_Is_Doc_Open"')
-    check = body.index("If Not Sh_Eqr_Has_Any(ActiveDocument) Then")
+    check = body.index("If mtCount + ommlCount = 0 Then")
     say = body.index('Sh_Say "There are no equations in this document.", '
                      'IIf(Sh_Eqr_ForLP, "VistaType LP (435)", "Braille Macros (435)")')
-    show = body.index(f"{MENU}.Show")
+    show = body.index(f"With {MENU}")
+    assert ".Show" in body[show:]
     assert doc < check < say < show, "no equations: say so, and the menu never opens"
     assert "vbModeless" not in body, "the menu is modal; only the box stays open"
     for check_name in ("Lp_Is_The_Attached_Template_LP", "Lp_Is_Lp_Template_Attached",
                        "Dx_Is_BANA_Template_Attached"):
         assert check_name not in body, "any document - no template check"
+
+
+def test_each_menu_button_shows_its_count(repo_root):
+    """Jerry, 12/9/2026: "All Equations - Count = nnnnn", and the same for MathType and OMML.
+    Counted once, before the menu opens; set after the Unload, or Show would build a fresh form
+    without them."""
+    body = "\n".join(_code(repo_root, "Sh_Eqr_Menu_Start"))
+    assert "mtCount = Sh_Count_MathType_Equations(ActiveDocument)" in body, "the same count as 401"
+    assert "ommlCount = ActiveDocument.OMaths.count" in body
+    unload = body.index(f"Unload {MENU}")
+    show = body.index(".Show")
+    for button, words, n in (("AllButton", "All Equations", "mtCount + ommlCount"),
+                             ("MathTypeButton", "MathType Equations", "mtCount"),
+                             ("OMMLButton", "OMML Equations", "ommlCount")):
+        line = f'.{button}.Caption = Sh_Eqr_Button_Caption("{words}", {n})'
+        assert unload < body.index(line) < show, button
+    cap = "\n".join(_code(repo_root, "Sh_Eqr_Button_Caption"))
+    assert 'words & " - Count = " & Format(n, "#,##0")' in cap
 
 
 def test_the_titles_follow_the_tab_and_are_written_out(repo_root):
@@ -132,7 +151,7 @@ def test_the_box_is_on_the_shared_lists(repo_root):
 
 
 def test_omml_equations_are_read_by_index(repo_root):
-    for name in ("Sh_Eqr_Collect", "Sh_Eqr_Has_Any"):
+    for name in ("Sh_Eqr_Collect", "Sh_Eqr_Menu_Start"):
         body = "\n".join(_code(repo_root, name))
         assert not re.search(r"For Each \w+ In \w+\.OMaths", body), (
             f"{name}: For Each over OMaths took 27 minutes on a 1,861-equation book")
