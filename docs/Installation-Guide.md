@@ -367,7 +367,8 @@ you can install VistaType LP yourself, by copying its files into place. Follow t
 order.
 
 All the files are in the zip named **VistaType LP *version* Manual Install**, beside the
-installer on the download page. Download it, but don't open it yet.
+installer on the download page. (If you are reading this in the zip's READ ME FIRST file, you
+already have it.)
 
 You need these six files from it:
 
