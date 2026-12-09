@@ -70,6 +70,8 @@ RIBBON    := Word.officeUI
 PROJNAME  := LPandBRL
 APPVER    := 3.0.774
 SETUP_EXE := VistaType LP and Braille Macros Setup $(APPVER).exe
+# The no-installer route, built beside every Setup.exe from the same dist/ files (Jerry, 12/8/2026).
+MANUAL_ZIP := VistaType LP $(APPVER) Manual Install.zip
 VERDATE   := $(shell date +%-m/%-d/%Y)
 
 # Everything ISCC reads out of dist/. VistaType LP bundled a typeface, VistaTypeLP Legible,
@@ -504,6 +506,13 @@ installer-build: check-config check-branding $(if $(SIGNING),check-sign-config) 
 	$(SSH) '$(WIN_PWSH) -NoProfile -Command "Remove-Item \"$(WIN_DIR)/dist/setup-staged.exe\" -Force -ErrorAction SilentlyContinue"'
 	$(SSH) '$(WIN_PWSH) -NoProfile -Command "$$d = Join-Path ([Environment]::GetFolderPath(\"Desktop\")) \"VT Installer\"; if (-not (Test-Path $$d)) { New-Item -ItemType Directory -Force -Path $$d | Out-Null }; Copy-Item \"$(WIN_DIR)/dist/$(SETUP_EXE)\" $$d -Force"'
 	@echo "Built dist/$(SETUP_EXE)  ($(if $(SIGNING),SIGNED and timestamped,UNSIGNED); also copied to 'VT Installer' on the build box Desktop)"
+	@# The manual-install zip: same add-in and template as this Setup.exe, plus the fonts, the
+	@# licenses and the guide's manual steps (tools/lib/build_manual_zip.py). A release carries
+	@# it beside the .exe. Copied to "VT Installer" under a space-free name, like the .exe.
+	python3 tools/lib/build_manual_zip.py "dist/$(MANUAL_ZIP)" $(APPVER)
+	scp -q "dist/$(MANUAL_ZIP)" "$(WIN_HOST):$(WIN_DIR)/dist/manual-staged.zip"
+	$(SSH) '$(WIN_PWSH) -NoProfile -Command "$$d = Join-Path ([Environment]::GetFolderPath(\"Desktop\")) \"VT Installer\"; Move-Item \"$(WIN_DIR)/dist/manual-staged.zip\" (Join-Path $$d \"$(MANUAL_ZIP)\") -Force"'
+	@echo "Built dist/$(MANUAL_ZIP)  (also copied to 'VT Installer' on the build box Desktop)"
 	@# Keep only the newest three Setup.exe files in dist/ ON THE BOX (12/4/2026): every build
 	@# left one there, 67 of them by then, and C: on the box was down to 4 GB. Newest by version
 	@# number, not by date. Only dist/ on the box - never the Desktop "VT Installer" folder,

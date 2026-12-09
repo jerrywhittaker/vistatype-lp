@@ -260,7 +260,7 @@ git merge --ff-only dev
 git tag -a v3.0.7 -m "VistaType LP 3.0.7"
 git checkout dev
 git push origin main dev --follow-tags      # only when you're ready to publish
-gh release create v3.0.7 "dist/VistaType LP and Braille Macros Setup 3.0.7.exe" --title "VistaType LP 3.0.7"
+gh release create v3.0.7 "dist/VistaType LP and Braille Macros Setup 3.0.7.exe" "dist/VistaType LP 3.0.7 Manual Install.zip" --title "VistaType LP 3.0.7"
 gh release view v3.0.7 --json assets          # verify: must list the .exe, not []
 ```
 

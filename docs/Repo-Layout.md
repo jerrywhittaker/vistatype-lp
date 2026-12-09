@@ -528,6 +528,12 @@ Makefile        pull / build / build-dispatch / ribbon / qat / read / fonts / tr
                  up yet". After ISCC, signtool verify /pa must pass AND report a timestamp, or the
                  make fails. `font-installer-signed` does the same for the font-only installer.
                  docs/Code-Signing.md, "Signing with Azure Artifact Signing")
+                (Every installer build also makes "VistaType LP <ver> Manual Install.zip" in dist/
+                 and in "VT Installer" (tools/lib/build_manual_zip.py, Jerry 12/8/2026): the same
+                 LPandBRL.dotm and LargePrintTemplate.dotx as that Setup.exe, the four VistaTypeLP
+                 Sans faces, LICENSE.txt, the three OFL texts, and READ ME FIRST.txt generated from
+                 the "Manual installation" section of docs/Installation-Guide.md. Never a
+                 Word.officeUI. A release attaches it beside the .exe. Test: test_manual_zip.py)
                 (After every installer build, `make installer` leaves only the newest three
                  "VistaType LP and Braille Macros Setup *.exe" files in dist/ ON THE BOX, newest by
                  version number - added 12/4/2026, when 67 old ones had piled up and C: there was

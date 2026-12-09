@@ -602,8 +602,9 @@ The "never commit on `main`" rule below still holds for everything else.
    ```bash
    git push origin main dev --follow-tags
    gh release create v3.1 "dist/VistaType LP and Braille Macros Setup 3.1.exe" \
+       "dist/VistaType LP 3.1 Manual Install.zip" \
        --title "VistaType LP 3.1" --notes "<what changed, in transcriber-facing terms>"
-   gh release view v3.1 --json assets      # VERIFY: must list the .exe, not []
+   gh release view v3.1 --json assets      # VERIFY: must list the .exe and the zip, not []
    ```
 
 9. Delete the superseded `"VistaType LP and Braille Macros Setup *.exe"` from `dist/` and the VM Desktop (keep old
@@ -657,7 +658,7 @@ git checkout -b hotfix/3.1.0.1 v3.1     # the TAG — an exact copy of what ship
 git checkout main && git merge --ff-only hotfix/3.1.0.1
 git tag -a v3.1.0.1 -m "VistaType LP 3.1.0.1"
 git push origin main --follow-tags    # only when Jerry says "push"
-gh release create v3.1.0.1 "dist/VistaType LP and Braille Macros Setup 3.1.0.1.exe" --title "VistaType LP 3.1.0.1"
+gh release create v3.1.0.1 "dist/VistaType LP and Braille Macros Setup 3.1.0.1.exe" "dist/VistaType LP 3.1.0.1 Manual Install.zip" --title "VistaType LP 3.1.0.1"
 git branch -d hotfix/3.1.0.1            # merged; the tag is the permanent record
 ```
 
