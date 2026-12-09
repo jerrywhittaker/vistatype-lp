@@ -366,7 +366,10 @@ Some computers, often at schools and agencies, don't allow a downloaded `.exe` t
 you can install VistaType LP yourself, by copying its files into place. Follow the steps in
 order.
 
-You need these six files:
+All the files are in the zip named **VistaType LP *version* Manual Install**, beside the
+installer on the download page. Download it, but don't open it yet.
+
+You need these six files from it:
 
 | File | What it is |
 |---|---|
@@ -393,6 +396,9 @@ For each of the six files:
 3. Click **OK**.
 
 If there is no Security line, that file isn't blocked; go on to the next one.
+
+**Shortcut:** unblock the zip itself, the same way, *before* you unzip it (right-click →
+**Extract All…**). Every file that comes out of an unblocked zip is unblocked too.
 
 ### Step 3: Install the font
 
