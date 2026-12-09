@@ -19,7 +19,7 @@ Attribute VB_Name = "LPandBrlMacros"
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
 ' Notes:    - Sh  - 12/9/2026 - HOW TO EDIT, ON REVIEW EQUATIONS (432) (Jerry): a new line above "Use F6 or
-'           - Sh  - 12/9/2026 - Shift+F6...": OMML - "Correct the selected OMML equation here on the screen.";
+'           - Sh  - 12/9/2026 - Shift+F6...": OMML - "Correct the selected OMML equation on the screen or click the equation's right bar to open the OMML editor.";
 '           - Sh  - 12/9/2026 - MathType - "Double click the equation to edit in MathType.", or without MathType
 '           - Sh  - 12/9/2026 - on the computer "MathType must be installed in order to edit this equation."
 '           - Sh  - 12/9/2026 - New label EditHelp; Sh_Eqr_Edit_Help, Sh_Eqr_Show_Count 1.1. A TEST.
@@ -30347,7 +30347,7 @@ End Sub  '***** end of Sh_Eqr_Show_Count *****
 Private Function Sh_Eqr_Edit_Help(ByVal kindWord As String, ByVal mtInstalled As Boolean) As String
     Select Case kindWord
         Case "OMML"
-            Sh_Eqr_Edit_Help = "Correct the selected OMML equation here on the screen."
+            Sh_Eqr_Edit_Help = "Correct the selected OMML equation on the screen or click the equation's right bar to open the OMML editor."
         Case "MathType"
             If mtInstalled Then
                 Sh_Eqr_Edit_Help = "Double click the equation to edit in MathType."

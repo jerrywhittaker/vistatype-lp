@@ -94,7 +94,7 @@ def test_the_box_says_how_to_edit_each_equation(repo_root):
     opener = "\n".join(_code(repo_root, "Sh_Eqr_Open"))
     assert opener.index("Sh_Eqr_MT_Installed = Sh_MathType_Is_Installed()") < opener.index(".Show vbModeless")
     text = "\n".join(_code(repo_root, "Sh_Eqr_Edit_Help"))
-    for line in ("Correct the selected OMML equation here on the screen.",
+    for line in ("Correct the selected OMML equation on the screen or click the equation's right bar to open the OMML editor.",
                  "Double click the equation to edit in MathType.",
                  "MathType must be installed in order to edit this equation."):
         assert f'"{line}"' in text, line

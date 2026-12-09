@@ -43,8 +43,8 @@ Public Function TestEquationReview_Suite() As TestSuite
     End With
 
     With Suite.Test("the line saying how to edit the equation (432)")
-        .IsEqual Sh_Eqr_Edit_Help("OMML", True), "Correct the selected OMML equation here on the screen."
-        .IsEqual Sh_Eqr_Edit_Help("OMML", False), "Correct the selected OMML equation here on the screen."
+        .IsEqual Sh_Eqr_Edit_Help("OMML", True), "Correct the selected OMML equation on the screen or click the equation's right bar to open the OMML editor."
+        .IsEqual Sh_Eqr_Edit_Help("OMML", False), "Correct the selected OMML equation on the screen or click the equation's right bar to open the OMML editor."
         .IsEqual Sh_Eqr_Edit_Help("MathType", True), "Double click the equation to edit in MathType."
         .IsEqual Sh_Eqr_Edit_Help("MathType", False), "MathType must be installed in order to edit this equation."
         .IsEqual Sh_Eqr_Edit_Help("", True), "", "an equation deleted since: no line"
