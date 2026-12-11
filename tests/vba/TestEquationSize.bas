@@ -3,6 +3,8 @@ Attribute VB_Name = "TestEquationSize"
 '@uses Lp_Size_Equations_In
 '@uses Lp_Eq_Xml_Resize
 '@uses Lp_Size_Raised_Lowered
+'@uses Lp_Eq_Xml_Cut
+'@uses Lp_Eq_Xml_Of_Copies
 '
 ' Word equations, superscripts and subscripts at the book's size in large print (Jerry,
 ' 11/12/2026). First the XML rewrite on its own - a string in, a string out: script runs sized,
@@ -12,6 +14,9 @@ Attribute VB_Name = "TestEquationSize"
 ' and a second run changing nothing. Visible:=False, no Selection, closed unsaved, every error a
 ' failure (README.md).
 '
+' Version: 1.7  Date: 12/11/2026 - issue #60: the same book sized again by the route a very big book
+'                                takes (the equations read from a hidden copy of themselves), with
+'                                every check the same, and no document left open
 ' Version: 1.6  Date: 12/6/2026 - 2 points more (Jerry): at 24 the letters 28.5, the exponents 37.5
 ' Version: 1.5  Date: 12/6/2026 - Cambria Math equations 10% larger again (Jerry): at 24 the
 '                                letters 26.5 and the exponents 35
@@ -98,20 +103,22 @@ Public Function TestEquationSize_Suite() As TestSuite
         .IsEqual Lp_Eq_Xml_Resize(x, 24, False), y, "one level deeper at 38.5"
     End With
 
-    TestEquationSize_In_A_Book Suite.Test("in a book at 24 pt: equations, fraction and raised text sized, twice the same")
+    TestEquationSize_In_A_Book Suite.Test("in a book at 24 pt: equations, fraction and raised text sized, twice the same"), False
+    TestEquationSize_In_A_Book Suite.Test("the same, by the big-book route (#60): equations read from a hidden copy"), True
     TestEquationSize_In_A_Range Suite.Test("Selected Cleanup: only the selected paragraph is sized")
 
     Set TestEquationSize_Suite = Suite
 End Function
 
 ' The book: "Take [3/4] of the cake." / [2^3+10^5] / "10" + raised "5" / "[x^2] and [y^3]".
-Private Sub TestEquationSize_In_A_Book(ByVal T As TestCase)
+Private Sub TestEquationSize_In_A_Book(ByVal T As TestCase, ByVal viaScratch As Boolean)
     Dim d As Document, r As Range
-    Dim stage As String, txt As String, pc As Long, pass As Long
+    Dim stage As String, txt As String, pc As Long, pass As Long, docs As Long
 
     On Error GoTo Failed
     stage = "making the scratch book"
     Set d = Documents.Add(Visible:=False)
+    docs = Documents.Count
     d.Styles(wdStyleNormal).Font.Size = 24
     d.Content.Text = "Take 3/4 of the cake." & vbCr & "2^3+10^5" & vbCr & "105" & vbCr & "x^2 and y^3" & vbCr & "read 3 2 as"
     d.Content.Font.Size = 24
@@ -144,7 +151,8 @@ Private Sub TestEquationSize_In_A_Book(ByVal T As TestCase)
 
     For pass = 1 To 2
         stage = "sizing, pass " & pass
-        Lp_Size_Equations d, 24
+        Lp_Size_Equations d, 24, viaScratch
+        T.IsEqual Documents.Count, docs, "pass " & pass & ": no scratch document left open"
         T.IsEqual d.OMaths.Count, 4, "pass " & pass & ": still 4 equations"
         T.IsEqual d.OMaths(3).Functions(1).ScrSup.Sup.Range.Font.Size, 37.5, "pass " & pass & ": x's exponent at 37.5"
         T.IsEqual d.OMaths(4).Functions(1).ScrSup.Sup.Range.Font.Size, 37.5, "pass " & pass & ": y's exponent at 37.5"

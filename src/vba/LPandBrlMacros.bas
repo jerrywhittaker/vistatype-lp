@@ -18,6 +18,12 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - Lp  - 12/11/2026 - 5151 IN THE LP ATTACH (issue #60): "Enlarging equations, superscripts and
+'           - Lp  - 12/11/2026 - subscripts" read the whole book's XML in one piece, and Word cannot give back more
+'           - Lp  - 12/11/2026 - than about 537 million characters - the Big Ideas book is 533 million freshly
+'           - Lp  - 12/11/2026 - opened. When that read fails, the equations are copied into a hidden scratch
+'           - Lp  - 12/11/2026 - document and read from there. Lp_Size_Equations 1.7, new Lp_Eq_Xml_Cut and
+'           - Lp  - 12/11/2026 - Lp_Eq_Xml_Of_Copies. A TEST.
 ' Notes:    - DN  - 12/10/2026 - BOX 402 (Jerry): font-size step 1 now reads: Select the "Size" tab
 '           - DN  - 12/10/2026 - followed by "Define" on the menu. (Was: Select the "Size" tab.)
 '           - Sh  - 12/9/2026 - HOW TO EDIT, ON REVIEW EQUATIONS (432) (Jerry): a new line above "Use F6 or
@@ -27539,6 +27545,9 @@ End Sub  '***** end of Lp_Enlarge_Tiny_Pictures *****
 ' and every display equation at the left margin (Jerry, 11/12/2026 and 12/5/2026). Large print
 ' only: called from the LP attach and from Lp_Normalize_Styles (so an imported selection too).
 '
+' Version: 1.7  Date: 12/11/2026 - 5151 on the Big Ideas book (issue #60): when Word will not give
+'                                 the book's XML in one piece, the equations are read from a hidden
+'                                 copy of themselves (5151 ON A VERY BIG BOOK, below)
 ' Version: 1.6  Date: 12/6/2026 - Cambria Math base x 28.5/24 (24 -> 28.5), 2 points more than 1.5:
 '                                 Jerry, "lets bump it up again by 2 points". Scripts 37.5 at 24
 ' Version: 1.5  Date: 12/6/2026 - Cambria Math 18.12 / 16.44 larger again (24 -> 26.5): at the
@@ -27595,8 +27604,18 @@ End Sub  '***** end of Lp_Enlarge_Tiny_Pictures *****
 ' or character gained or lost). If the count of <m:oMath> found is not the count of equations, the
 ' XML step is not done at all, rather than risk putting one equation's XML in another's place.
 ' doc.OMaths(i) by index throughout: For Each over OMaths took 27 minutes on that book.
-Private Sub Lp_Size_Equations(ByVal doc As Document, ByVal baseSize As Single)
-    Lp_Size_Equations_In doc.Content, baseSize
+'
+' 5151 ON A VERY BIG BOOK (issue #60, measured 12/11/2026): Word cannot give back XML longer than
+' about 2^29 characters (536,870,912) - Range.WordOpenXML raises 5151, "Word was unable to read
+' this document. It may be corrupt", with nothing wrong with the book. The Big Ideas Grade 5
+' DAISY/NIMAS conversion, 1,530 MathType equations and 614 pages, reads as 533 million characters
+' freshly opened, and the attach's earlier steps took it over the line. So when the one-piece read
+' fails, or gives back fewer equations than the book has, the equations alone are copied into a
+' hidden scratch document and that small document's XML is read instead (Lp_Eq_Xml_Of_Copies).
+' viaScratch True goes that way at once - for the test (TestEquationSize), which has no 500 MB book.
+Private Sub Lp_Size_Equations(ByVal doc As Document, ByVal baseSize As Single, _
+                              Optional ByVal viaScratch As Boolean = False)
+    Lp_Size_Equations_In doc.Content, baseSize, viaScratch
     ' The book's own default too, so an equation typed in later starts at the left margin. It also
     ' moves any display equation with no setting of its own (measured 12/5/2026).
     If baseSize > 0 Then
@@ -27607,10 +27626,11 @@ Private Sub Lp_Size_Equations(ByVal doc As Document, ByVal baseSize As Single)
 End Sub   '*** end of Lp_Size_Equations ***
 
 ' The same, for the equations, superscripts and subscripts inside scope only.
-Private Sub Lp_Size_Equations_In(ByVal scope As Range, ByVal baseSize As Single)
+Private Sub Lp_Size_Equations_In(ByVal scope As Range, ByVal baseSize As Single, _
+                                 Optional ByVal viaScratch As Boolean = False)
     Dim n As Long, i As Long, rngs() As Range, mains() As Single, inl() As Boolean
     Dim allXml As String, els() As String, found As Long
-    Dim p As Long, a As Long, z As Long, newEl As String
+    Dim newEl As String
     Dim sz As Single
 
     If baseSize <= 0 Then Exit Sub
@@ -27634,26 +27654,23 @@ Private Sub Lp_Size_Equations_In(ByVal scope As Range, ByVal baseSize As Single)
             rngs(i).Font.Size = mains(i)
         Next i
 
-        ' The scripts and the in-line fractions, through the XML.
-        allXml = scope.WordOpenXML
+        ' The scripts and the in-line fractions, through the XML. The book's XML in one piece first
+        ' (fast); a book too big for that (issue #60, below) - or any read that does not give back
+        ' every equation - reads them again from a hidden copy of the equations alone.
         ReDim els(1 To n)
-        p = 1
-        Do
-            a = InStr(p, allXml, "<m:oMath")
-            If a = 0 Then Exit Do
-            z = a + 8
-            If Mid$(allXml, z, 1) = ">" Or Mid$(allXml, z, 1) = " " Then
-                z = InStr(a, allXml, "</m:oMath>")
-                If z = 0 Then Exit Do
-                found = found + 1
-                If found > n Then Exit Do
-                els(found) = Mid$(allXml, a, z + 10 - a)
-                p = z + 10
-            Else
-                p = z                                   ' <m:oMathPara> and its properties
-            End If
-        Loop
-        allXml = vbNullString
+        If Not viaScratch Then
+            On Error Resume Next
+            allXml = scope.WordOpenXML
+            If Err.Number <> 0 Then allXml = vbNullString
+            On Error GoTo 0
+            found = Lp_Eq_Xml_Cut(allXml, n, els)
+            allXml = vbNullString
+        End If
+        If found <> n Then
+            allXml = Lp_Eq_Xml_Of_Copies(rngs, n)
+            found = Lp_Eq_Xml_Cut(allXml, n, els)
+            allXml = vbNullString
+        End If
 
         If found = n Then
             For i = n To 1 Step -1
@@ -27688,6 +27705,72 @@ Private Sub Lp_Size_Equations_In(ByVal scope As Range, ByVal baseSize As Single)
     Lp_Size_Raised_Lowered scope, True, sz
     Lp_Size_Raised_Lowered scope, False, sz
 End Sub   '*** end of Lp_Size_Equations_In ***
+
+' Each <m:oMath> in xml, in order, into els(1 To n); the count found. <m:oMathPara> and its
+' properties are stepped over. Stops at n, so a count above n means "not the same equations".
+' xml is ByRef ON PURPOSE: it can be 500 MB of text, and ByVal would copy it (issue #60). It is a
+' String variable at every call, so the ByVal rule's fault (a Variant into a ByRef String) cannot
+' happen here, and it is only read.
+' Version: 1.0  Date: 12/11/2026 - new: the cutting loop out of Lp_Size_Equations_In, for both reads (issue #60)
+Private Function Lp_Eq_Xml_Cut(ByRef xml As String, ByVal n As Long, ByRef els() As String) As Long
+    Dim p As Long, a As Long, z As Long, found As Long
+
+    p = 1
+    Do
+        a = InStr(p, xml, "<m:oMath")
+        If a = 0 Then Exit Do
+        z = a + 8
+        If Mid$(xml, z, 1) = ">" Or Mid$(xml, z, 1) = " " Then
+            z = InStr(a, xml, "</m:oMath>")
+            If z = 0 Then Exit Do
+            found = found + 1
+            If found > n Then Exit Do
+            els(found) = Mid$(xml, a, z + 10 - a)
+            p = z + 10
+        Else
+            p = z                                       ' <m:oMathPara> and its properties
+        End If
+    Loop
+    Lp_Eq_Xml_Cut = found
+End Function   '*** end of Lp_Eq_Xml_Cut ***
+
+' The XML of the equations rngs(1 To n) alone: each copied, in order and on a paragraph of its own,
+' into a hidden scratch document, which is read once and closed unsaved. Only the equations go in -
+' not the book's pictures or MathType objects, which are most of a big book's XML - so its XML is
+' small whatever the book's size (issue #60). Empty if the copy fails; the caller then finds no
+' equations and leaves the scripts as they are, as it always has when the count does not match.
+' Screen updating is turned off for it, whoever calls, because that is what tells Word's
+' NewDocument handler a macro made the document and not to reconfigure Word for it (see the note
+' there); it is put back as it was.
+' Version: 1.0  Date: 12/11/2026 - new (issue #60)
+Private Function Lp_Eq_Xml_Of_Copies(ByRef rngs() As Range, ByVal n As Long) As String
+    Dim tmp As Document, r As Range, i As Long, wasUpdating As Boolean
+
+    wasUpdating = Application.ScreenUpdating
+    Application.ScreenUpdating = False
+    On Error GoTo Failed
+    Set tmp = Documents.Add(Visible:=False)
+    For i = 1 To n
+        Set r = tmp.Content
+        r.Collapse wdCollapseEnd
+        r.FormattedText = rngs(i).FormattedText
+        tmp.Content.InsertParagraphAfter
+    Next i
+    Lp_Eq_Xml_Of_Copies = tmp.Content.WordOpenXML
+
+Done:
+    ' Resume, not a fall-through, brings a failure here, so this On Error Resume Next is in force
+    ' and a Close that fails cannot reach the attach or leave the screen off.
+    On Error Resume Next
+    If Not tmp Is Nothing Then tmp.Close SaveChanges:=wdDoNotSaveChanges
+    If wasUpdating Then Application.ScreenUpdating = True
+    Err.Clear
+    Exit Function
+
+Failed:
+    Lp_Eq_Xml_Of_Copies = vbNullString
+    Resume Done
+End Function   '*** end of Lp_Eq_Xml_Of_Copies ***
 
 ' Every run with superscript (or subscript) formatting in the main text set to sz.
 '
