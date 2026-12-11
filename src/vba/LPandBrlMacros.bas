@@ -18,7 +18,9 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
-' Notes:    - Sh  - 12/9/2026 - HOW TO EDIT, ON REVIEW EQUATIONS (432) (Jerry): a new line above "Use F6 or
+' Notes:    - DN  - 12/10/2026 - BOX 402 (Jerry): font-size step 1 now reads: Select the "Size" tab
+'           - DN  - 12/10/2026 - followed by "Define" on the menu. (Was: Select the "Size" tab.)
+'           - Sh  - 12/9/2026 - HOW TO EDIT, ON REVIEW EQUATIONS (432) (Jerry): a new line above "Use F6 or
 '           - Sh  - 12/9/2026 - Shift+F6...": OMML - "Correct the selected OMML equation on the screen or click the equation's right bar to open the OMML editor.";
 '           - Sh  - 12/9/2026 - MathType - "Double click the equation to edit in MathType.", or without MathType
 '           - Sh  - 12/9/2026 - on the computer "MathType must be installed in order to edit this equation."
@@ -42151,7 +42153,7 @@ FormatTheEquations:
             lpNote = lpNote & "4. Select the ""Apply"" button, then select the ""OK"" button." & vbCr
             lpNote = lpNote & vbCr
             lpNote = lpNote & "Here is how to set up the font sizes MathType uses:" & vbCr
-            lpNote = lpNote & "1. Select the ""Size"" tab." & vbCr
+            lpNote = lpNote & "1. Select the ""Size"" tab followed by ""Define"" on the menu." & vbCr
             lpNote = lpNote & "2. Change the ""Full"" setting to match the point size used in the document." & vbCr
             lpNote = lpNote & "3. Change the ""Subscript/Superscript"" setting to match the point size used in the document, "
             lpNote = lpNote & "and make sure that ""%"" is changed to ""Points""." & vbCr

@@ -192,7 +192,7 @@ JERRYS_402 = (
     '4. Select the "Apply" button, then select the "OK" button.\r'
     "\r"
     "Here is how to set up the font sizes MathType uses:\r"
-    '1. Select the "Size" tab.\r'
+    '1. Select the "Size" tab followed by "Define" on the menu.\r'
     '2. Change the "Full" setting to match the point size used in the document.\r'
     '3. Change the "Subscript/Superscript" setting to match the point size used in the document, '
     'and make sure that "%" is changed to "Points".\r'
