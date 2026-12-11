@@ -114,6 +114,10 @@ Public Sub VtRunAllTests()
     Set Suite = TestTrailingPagenums_Suite()
     Reporter.ListenTo Suite
 
+    Reporter.Trace "building Text equations with an answer blank compressed"
+    Set Suite = TestTextEquationBlanks_Suite()
+    Reporter.ListenTo Suite
+
     Reporter.Trace "building Equations hidden in comments (DAISY from EPUB)"
     Set Suite = TestMathMLComments_Suite()
     Reporter.ListenTo Suite

@@ -18,6 +18,9 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - Lp  - 12/11/2026 - TEXT EQUATIONS WITH AN ANSWER BLANK (Jerry): "0.9 / 0.1 = _______" was left
+'           - Lp  - 12/11/2026 - uncompressed by Fix Common File Errors - the blank was not math, so nothing stood
+'           - Lp  - 12/11/2026 - on the right of the sign. A run of underscores now counts. Lp_Clm_Word_Kind. A TEST.
 ' Notes:    - DN  - 12/11/2026 - PAGE NUMBERS AT THE END OF THE BOOK (Jerry): <pagenum> elements with no text after
 '           - DN  - 12/11/2026 - them - Big Ideas Gr 5 Vol 2 ends with ten, A29 to A38 - are dropped before the $pg
 '           - DN  - 12/11/2026 - passes, not joined; joining elsewhere unchanged. New Sh_Drop_Trailing_Pagenums. A TEST.
@@ -21918,6 +21921,8 @@ End Sub   '*** end of Lp_Size_Equations_In_Selection ***
 '     1 2 3 and the three compact fractions
 '   * no run of three or more letters - "Area", "sin", "and" are words, so they end the equation
 '   * a run of exactly two letters only beside a digit - "2xy" is math, "is" and "xy" are not
+'   * or an answer blank, underscores and nothing else - "598.44 - 45.61 = ________" is compressed
+'     with its blank kept as it is (Jerry, 12/11/2026)
 '
 ' A word ending in a comma, semicolon, colon, period or question mark ENDS the equation it
 ' belongs to, so "x = 5, y = 6" is two equations and keeps its space after the comma, and the
@@ -22430,12 +22435,25 @@ End Function   '*** end of Lp_Clm_Is_Math_Char ***
 ' 1 = math with a digit or a letter in it, 2 = math made only of operators, 0 = not math. See the
 ' note above Lp_Clm_Find_And_Compress for the rules on letters.
 '
+' AN ANSWER BLANK - a run of underscores, "________" - counts as 1, as a number would: it stands for
+' the answer. Without it "598.44 - 45.61 = ________" had nothing on the right of its sign and was
+' left alone; 87 worksheet lines in Big Ideas Math Gr 5 Vol 2 were missed that way (Jerry, 12/11/2026).
+' Underscores mixed with anything else are still not math.
+'
+' Version: 1.1  Date: 12/11/2026 - an answer blank (underscores only) counts as math with a digit
 ' Version: 1.0  Date: 9/15/2026
 Private Function Lp_Clm_Word_Kind(ByVal w As String) As Long
     Dim i As Long
     Dim c As String
     Dim letRun As Long, maxRun As Long
     Dim hasDigit As Boolean, hasLetter As Boolean
+
+    If Len(w) > 0 Then
+        If Lp_Clm_Only_Chars(w, "_") Then
+            Lp_Clm_Word_Kind = 1
+            Exit Function
+        End If
+    End If
 
     For i = 1 To Len(w)
         c = Mid$(w, i, 1)
