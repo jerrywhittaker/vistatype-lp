@@ -181,3 +181,13 @@ def test_the_vba_suite_is_registered(repo_root):
     assert f"'@uses {HELPER}" in vba
     runner = (repo_root / "tests" / "vba" / "VtRunTests.bas").read_bytes().decode("latin-1")
     assert "TestEmptyPagenums_Suite()" in runner
+
+
+def test_trailing_page_numbers_dropped_before_tagging(repo_root):
+    """Jerry, 12/11/2026: page numbers at the very end of the book, with no text after them, are
+    dropped - after the prolog is cut and before either $pg pattern, for DAISY and NIMAS alike."""
+    lines = _procs(repo_root)[CONVERTER]
+    drop = _index(lines, "fileContent = Sh_Drop_Trailing_Pagenums(fileContent)")
+    prolog = _index(lines, "If dtPos > 1 Then fileContent = Mid$(fileContent, dtPos)")
+    assert prolog < drop < _index(lines, DAISY_REPLACE)
+    assert drop < _index(lines, NIMAS_REPLACE)

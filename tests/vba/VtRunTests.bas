@@ -110,6 +110,10 @@ Public Sub VtRunAllTests()
     Set Suite = TestEmptyPagenums_Suite()
     Reporter.ListenTo Suite
 
+    Reporter.Trace "building Page numbers at the end of the book dropped (DAISY/NIMAS)"
+    Set Suite = TestTrailingPagenums_Suite()
+    Reporter.ListenTo Suite
+
     Reporter.Trace "building Equations hidden in comments (DAISY from EPUB)"
     Set Suite = TestMathMLComments_Suite()
     Reporter.ListenTo Suite

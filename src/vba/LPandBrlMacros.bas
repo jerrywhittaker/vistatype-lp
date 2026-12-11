@@ -18,6 +18,9 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - DN  - 12/11/2026 - PAGE NUMBERS AT THE END OF THE BOOK (Jerry): <pagenum> elements with no text after
+'           - DN  - 12/11/2026 - them - Big Ideas Gr 5 Vol 2 ends with ten, A29 to A38 - are dropped before the $pg
+'           - DN  - 12/11/2026 - passes, not joined; joining elsewhere unchanged. New Sh_Drop_Trailing_Pagenums. A TEST.
 ' Notes:    - Lp  - 12/11/2026 - 5151 IN THE LP ATTACH (issue #60): "Enlarging equations, superscripts and
 '           - Lp  - 12/11/2026 - subscripts" read the whole book's XML in one piece, and Word cannot give back more
 '           - Lp  - 12/11/2026 - than about 537 million characters - the Big Ideas book is 533 million freshly
@@ -41644,6 +41647,10 @@ Sub Sh_Convert_XML_File_To_Word_Document()
     dtPos = InStr(1, fileContent, "<dtbook", vbTextCompare)
     If dtPos > 1 Then fileContent = Mid$(fileContent, dtPos)
 
+    ' Page numbers at the very end of the book, with no text after them, are dropped before
+    ' tagging (Jerry, 12/11/2026): nothing follows them, so joining them would make no sense.
+    fileContent = Sh_Drop_Trailing_Pagenums(fileContent)
+
     Dim reTag As Object
     Set reTag = CreateObject("VBScript.RegExp")
     reTag.Global = True
@@ -46546,6 +46553,66 @@ Function Sh_Book_Type_From_Opf(ByVal opfText As String) As String
         End If
     Next m
 End Function   '*** end of Sh_Book_Type_From_Opf function ***
+
+Function Sh_Drop_Trailing_Pagenums(ByVal xml As String) As String
+'
+' Drops the <pagenum> elements at the very END of a DAISY or NIMAS book - the ones with no text
+' after them, only closing tags and white space (Jerry, 12/11/2026). Run by the converter before
+' its $pg passes, so they never become $pg tags at all.
+'
+' Jerry's rule, 12/11/2026: back-to-back page numbers still join into one range, any count (his
+' rule of 10/16/2026, unchanged) - EXCEPT page numbers that are the last pages of the book with
+' no text following them. Those are not kept: no text follows them, so joining them would make
+' no sense. Big Ideas Math Grade 5 Volume 2 (NIMAS) ends with ten, A29 to A38, straight after its
+' photo credits. One on its own at the end goes too - nothing follows it either.
+'
+'   "<p>Valdis Torms</p> <pagenum id=""pA29"" page=""special"">A29</pagenum> <pagenum ... />
+'    </level3></book></dtbook>"   ->   "<p>Valdis Torms</p>  </level3></book></dtbook>"
+'
+' Any text, picture, or other element after a page number - an empty <p></p> too - and it stays.
+' Only the last 64 KB of the book is looked at, so a very big book is not copied piece by piece;
+' that is room for about a thousand page numbers.
+'
+' Version: 1.0  Date: 12/11/2026 - new (Jerry)
+'
+    Const WINDOW As Long = 65536
+    Dim head As String, tail As String, a As Long, e As Long, c As String
+    Dim re As Object, changed As Boolean
+
+    Set re = CreateObject("VBScript.RegExp")
+    re.Pattern = "^(\s|</[^>]*>)*$"
+
+    If Len(xml) > WINDOW Then
+        head = Left$(xml, Len(xml) - WINDOW)
+        tail = Mid$(xml, Len(xml) - WINDOW + 1)
+    Else
+        tail = xml
+    End If
+
+    Do
+        a = InStrRev(tail, "<pagenum")
+        If a = 0 Then Exit Do
+        c = Mid$(tail, a + 8, 1)
+        If c <> " " And c <> ">" And c <> "/" And c <> vbTab And c <> vbCr And c <> vbLf Then Exit Do
+        e = InStr(a, tail, ">")
+        If e = 0 Then Exit Do
+        If Mid$(tail, e - 1, 1) <> "/" Then             ' not <pagenum ... />: find </pagenum>
+            e = InStr(e, tail, "</pagenum")
+            If e = 0 Then Exit Do
+            e = InStr(e, tail, ">")
+            If e = 0 Then Exit Do
+        End If
+        If Not re.Test(Mid$(tail, e + 1)) Then Exit Do  ' text or another element follows it
+        tail = Left$(tail, a - 1) & Mid$(tail, e + 1)
+        changed = True
+    Loop
+
+    If changed Then
+        Sh_Drop_Trailing_Pagenums = head & tail
+    Else
+        Sh_Drop_Trailing_Pagenums = xml
+    End If
+End Function   '*** end of Sh_Drop_Trailing_Pagenums function ***
 
 Function Sh_Tag_Empty_Pagenums(ByVal xml As String) As String
 '
