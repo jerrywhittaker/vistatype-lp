@@ -1019,11 +1019,13 @@ End Sub
 '     "GutterSize" variable is never cleared and can be stale.
 '   * The point size from the Normal style. A size with no button keeps 18.
 '
-' The boxes get Str, not CStr: AttachOkay_Click reads them back with Val, which takes only a period.
+' The boxes get Inches_Text: the fewest digits, never a run of zeros or of float noise, and always
+' a period, because AttachOkay_Click reads them back with Val.
 ' Each assignment of .Value = True raises that control's Click, which is what sets the publics.
 ' A control already True raises nothing - MarginHalfInch and Point18 have just been pressed by
 ' Initialize, so for those the publics are already right.
 '
+' Version: 1.2  Date: 12/12/2026 - the boxes read 8.5, 1, .2 - no trailing zeros (Jerry); Inches_Text
 ' Version: 1.1  Date: 12/12/2026 - a preset only of the book's own kind; orientation from width
 '                                against height (review, before any build was tested)
 ' Version: 1.0  Date: 12/12/2026
@@ -1035,14 +1037,14 @@ Private Sub PreFill_From_Document()
 
     On Error GoTo Done
     Set ps = ActiveDocument.Sections(1).PageSetup
-    w = Round(ps.PageWidth / 72, 2)
-    h = Round(ps.PageHeight / 72, 2)
-    t = Round(ps.TopMargin / 72, 2)
-    b = Round(ps.BottomMargin / 72, 2)
-    l = Round(ps.LeftMargin / 72, 2)
-    r = Round(ps.RightMargin / 72, 2)
+    w = Val(Inches_Text(ps.PageWidth))
+    h = Val(Inches_Text(ps.PageHeight))
+    t = Val(Inches_Text(ps.TopMargin))
+    b = Val(Inches_Text(ps.BottomMargin))
+    l = Val(Inches_Text(ps.LeftMargin))
+    r = Val(Inches_Text(ps.RightMargin))
     mirrored = (ps.MirrorMargins <> 0)
-    gutterIn = Round(ps.Gutter / 72, 2)
+    gutterIn = Val(Inches_Text(ps.Gutter))
     ' From the page's shape, not .Orientation: messages 197 and 198 in AttachOkay_Click test width
     ' against height, and a 2.2 book that begins with a drop cap could be left with the two at odds
     landscape = (w > h)
@@ -1066,15 +1068,15 @@ Private Sub PreFill_From_Document()
         End If
         CustomizeCheckBox.Value = True
         If landscape Then CustomOrientLandscape.Value = True Else CustomOrientPortrait.Value = True
-        CustomWidthValue = Trim$(Str(w))
-        CustomHeightValue = Trim$(Str(h))
-        TMarginSizeValue = Trim$(Str(t))
-        BMarginSizeValue = Trim$(Str(b))
-        LMarginSizeValue = Trim$(Str(l))
-        RMarginSizeValue = Trim$(Str(r))
+        CustomWidthValue = Inches_Text(ps.PageWidth)
+        CustomHeightValue = Inches_Text(ps.PageHeight)
+        TMarginSizeValue = Inches_Text(ps.TopMargin)
+        BMarginSizeValue = Inches_Text(ps.BottomMargin)
+        LMarginSizeValue = Inches_Text(ps.LeftMargin)
+        RMarginSizeValue = Inches_Text(ps.RightMargin)
         If mirrored And MirroredCheckBox.Enabled Then
             MirroredCheckBox.Value = True
-            If gutterIn > 0 Then BindingWidthValue = Trim$(Str(gutterIn))
+            If gutterIn > 0 Then BindingWidthValue = Inches_Text(ps.Gutter)
         End If
     End If
 
@@ -1084,6 +1086,28 @@ Private Sub PreFill_From_Document()
 Done:
     Err.Clear
 End Sub   '*** end of PreFill_From_Document ***
+
+' Points as inches for a box on this form, to two places at most and with no trailing zeros:
+' 612 -> "8.5", 72 -> "1", 14.4 -> ".2", 558.7 -> "7.76". Worked in whole hundredths of an inch,
+' so a Single's float noise (14.4 points is 14.3999996) never shows, and written with a period
+' whatever the Windows decimal setting, because AttachOkay_Click reads the boxes with Val -
+' the same form as the nine buttons' own ".5" and ".75". Jerry, 12/12/2026.
+'
+' Version: 1.0  Date: 12/12/2026
+Private Function Inches_Text(ByVal pts As Single) As String
+    Dim hundredths As Long, whole As Long, frac As Long, txt As String
+
+    hundredths = CLng(Int(CDbl(pts) * 100# / 72# + 0.5))
+    whole = hundredths \ 100
+    frac = hundredths Mod 100
+    If frac = 0 Then
+        txt = CStr(whole)
+    Else
+        If frac Mod 10 = 0 Then txt = "." & CStr(frac \ 10) Else txt = "." & Format$(frac, "00")
+        If whole > 0 Then txt = CStr(whole) & txt
+    End If
+    Inches_Text = txt
+End Function   '*** end of Inches_Text ***
 
 Private Sub UserForm_Initialize()
 
