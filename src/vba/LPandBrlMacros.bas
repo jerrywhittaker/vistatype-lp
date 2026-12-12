@@ -18,6 +18,9 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - DN  - 12/11/2026 - MATHTYPE CLOSED WHEN THE CONVERTER IS DONE (Jerry): Format Equations starts
+'           - DN  - 12/11/2026 - MathType.exe, which outlives MTTermAPI, the book and Word (measured). The one this
+'           - DN  - 12/11/2026 - Word started for it is now ended afterwards; any other is left. Sh_MathType_Close_Ours.
 ' Notes:    - Lp  - 12/11/2026 - TEXT EQUATIONS WITH AN ANSWER BLANK (Jerry): "0.9 / 0.1 = _______" was left
 '           - Lp  - 12/11/2026 - uncompressed by Fix Common File Errors - the blank was not math, so nothing stood
 '           - Lp  - 12/11/2026 - on the right of the sign. A run of underscores now counts. Lp_Clm_Word_Kind. A TEST.
@@ -3791,6 +3794,13 @@ Public MirrorString As String ' yes or no
     Private Declare Function Sh_MT_InitAPI Lib "MathPage.WLL" Alias "MTInitAPI" _
         (ByVal options As Integer, ByVal timeout As Integer) As Long
     Private Declare Function Sh_MT_TermAPI Lib "MathPage.WLL" Alias "MTTermAPI" () As Long
+#End If
+' This Word's own process id, so that Sh_MathType_Close_Ours ends only the MathType that THIS Word
+' started (Jerry, 12/11/2026). No pointers, so the same declaration serves both.
+#If VBA7 Then
+    Private Declare PtrSafe Function Sh_Word_Process_Id Lib "kernel32" Alias "GetCurrentProcessId" () As Long
+#Else
+    Private Declare Function Sh_Word_Process_Id Lib "kernel32" Alias "GetCurrentProcessId" () As Long
 #End If
 
 ' --- Application-event wiring -------------------------------------------------------------
@@ -46173,6 +46183,10 @@ End Function   '*** end of Sh_Count_MathType_Equations function ***
 Private Function Sh_MathType_Format_Equations(ByVal targetDoc As Document, _
                                               ByVal forBraille As Boolean) As Boolean
     '
+    ' Version: 1.7  Date: 12/11/2026 - MathType is closed when Format Equations is done (Jerry): the
+    '                                MathType this Word started for it, and only that one - see
+    '                                Sh_MathType_Close_Ours. MathType keeps running otherwise, past
+    '                                MTTermAPI, the book and Word itself (measured 12/11/2026)
     ' Version: 1.6  Date: 10/26/2026 - the progress bar is handed to the book's window (Sh_Progress_Over)
     '                                before the book is brought forward, so it stays in front of the
     '                                book while MathType formats; it was behind the book, seen only
@@ -46213,8 +46227,11 @@ Private Function Sh_MathType_Format_Equations(ByVal targetDoc As Document, _
     '   If Not Sh_MathType_Format_Equations(finalDoc, (Sh_GP_String_2 = "BRL")) Then mathNote = ...
 
     Dim connected As Boolean, r As Long, eqCount As Long, source As Long
+    Dim mtBefore As String
 
     On Error GoTo Failed
+    ' The MathTypes this Word already has, so that only the one Format Equations starts is closed
+    mtBefore = Sh_MathType_Pids_Of_Word()
     ' Format Equations works only on ActiveDocument, so the book must be brought forward - but
     ' the screen is switched off here, and Word does not repaint a window brought forward with
     ' ScreenUpdating off. The book has never been drawn since Documents.Add, so it showed with
@@ -46230,7 +46247,10 @@ Private Function Sh_MathType_Format_Equations(ByVal targetDoc As Document, _
     targetDoc.Activate
     targetDoc.Range(0, 0).Select
     r = Sh_MT_InitAPI(0, 30)
-    If r <= 0 Then Exit Function
+    If r <= 0 Then
+        Sh_MathType_Close_Ours mtBefore    ' it may have started MathType and then given up on it
+        Exit Function
+    End If
     connected = True
     ' Source 2 is the transcriber's own MathType settings; source 1 is the book's "MTPreferences"
     ' property. Source 1 with no property formats nothing (eqCount 0), with no message - so a
@@ -46262,6 +46282,7 @@ Private Function Sh_MathType_Format_Equations(ByVal targetDoc As Document, _
     Application.ScreenUpdating = False
     connected = False
     r = Sh_MT_TermAPI()
+    Sh_MathType_Close_Ours mtBefore
     ' It catches its own errors and can return having drawn nothing; then the closing message
     ' must still tell the user to run Format Equations by hand.
     Sh_MathType_Format_Equations = (eqCount > 0)
@@ -46272,9 +46293,65 @@ Failed:
     On Error Resume Next
     If connected Then r = Sh_MT_TermAPI()
     If forBraille Then Sh_MathType_Drop_Prefs targetDoc
+    Sh_MathType_Close_Ours mtBefore
     Err.Clear
     Sh_MathType_Format_Equations = False
 End Function   '*** end of Sh_MathType_Format_Equations function ***
+
+' CLOSING MATHTYPE WHEN THE CONVERTER IS DONE WITH IT. Jerry, 12/11/2026: "close mathtype when the
+' converter is done". Measured on VistaBuild the same day: MathType's first API call starts
+' "MathType.exe -mtrpc", with MathTypeLib.exe under it, as a child of Word, and it keeps running
+' past MTTermAPI, past closing the book and past quitting Word - MathType's own ribbon button does
+' exactly the same. Its API has no call that shuts it down, so it is ended here, as a process.
+' And a MathType left over from an earlier Word made the next Format Equations hang, 2 runs of 2.
+'
+' ONLY THE ONE THIS WORD STARTED FOR FORMAT EQUATIONS: a MathType.exe whose parent is this Word's
+' process and which was not there before (mtBefore), with the MathTypeLib.exe under it. One the
+' transcriber was already using, or another Word's, is left alone. Ending it can fail - no WMI,
+' no right to end it - and that is not an error: the conversion has already succeeded.
+'
+' Version: 1.0  Date: 12/11/2026
+
+' The process ids of the MathType.exe that are children of this Word, as "|id|id|", or "" when
+' there are none or Windows cannot be asked.
+Private Function Sh_MathType_Pids_Of_Word() As String
+    Dim wmi As Object, p As Object, ids As String
+    On Error GoTo Done
+    Set wmi = GetObject("winmgmts:\\.\root\cimv2")
+    For Each p In wmi.ExecQuery("SELECT ProcessId FROM Win32_Process WHERE Name = 'MathType.exe'" _
+                                & " AND ParentProcessId = " & Sh_Word_Process_Id())
+        ids = ids & "|" & p.ProcessId
+    Next p
+    If Len(ids) > 0 Then ids = ids & "|"
+Done:
+    Err.Clear
+    Sh_MathType_Pids_Of_Word = ids
+End Function   '*** end of Sh_MathType_Pids_Of_Word ***
+
+' Ends every MathType.exe that is a child of this Word and is not in mtBefore, and the
+' MathTypeLib.exe under each - the library first, then MathType itself.
+'
+' Version: 1.0  Date: 12/11/2026
+Private Sub Sh_MathType_Close_Ours(ByVal mtBefore As String)
+    Dim wmi As Object, p As Object, kid As Object
+    On Error GoTo Done
+    Set wmi = GetObject("winmgmts:\\.\root\cimv2")
+    For Each p In wmi.ExecQuery("SELECT * FROM Win32_Process WHERE Name = 'MathType.exe'" _
+                                & " AND ParentProcessId = " & Sh_Word_Process_Id())
+        If InStr(1, mtBefore, "|" & p.ProcessId & "|", vbBinaryCompare) = 0 Then
+            On Error Resume Next
+            For Each kid In wmi.ExecQuery("SELECT * FROM Win32_Process WHERE ParentProcessId = " _
+                                          & p.ProcessId)
+                kid.Terminate
+            Next kid
+            p.Terminate
+            Err.Clear
+            On Error GoTo Done
+        End If
+    Next p
+Done:
+    Err.Clear
+End Sub   '*** end of Sh_MathType_Close_Ours ***
 
 Private Sub Sh_MathType_Drop_Prefs(ByVal targetDoc As Document)
     '
