@@ -118,6 +118,10 @@ Public Sub VtRunAllTests()
     Set Suite = TestTextEquationBlanks_Suite()
     Reporter.ListenTo Suite
 
+    Reporter.Trace "building Re-attach: form 338's output media worked out from the page"
+    Set Suite = TestAttachPresetMatch_Suite()
+    Reporter.ListenTo Suite
+
     Reporter.Trace "building Equations hidden in comments (DAISY from EPUB)"
     Set Suite = TestMathMLComments_Suite()
     Reporter.ListenTo Suite

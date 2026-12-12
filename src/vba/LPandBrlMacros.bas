@@ -18,6 +18,9 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - Lp  - 12/12/2026 - RE-ATTACH OPENS 338 ON THE BOOK'S OWN SETTINGS (Jerry): output media (worked out
+'           - Lp  - 12/12/2026 - by Lp_Attach_Preset_Name from section 1's page), or Customize with the book's size,
+'           - Lp  - 12/12/2026 - margins and orientation; mirrored and binding width; the point size. A TEST.
 ' Notes:    - DN  - 12/11/2026 - MATHTYPE CLOSED WHEN THE CONVERTER IS DONE (Jerry): Format Equations starts
 '           - DN  - 12/11/2026 - MathType.exe, which outlives MTTermAPI, the book and Word (measured). The one this
 '           - DN  - 12/11/2026 - Word started for it is now ended afterwards; any other is left. Sh_MathType_Close_Ours.
@@ -40153,6 +40156,46 @@ TheVariableDoesNotExist:
     ' select settings.xml and right click and select open
  
 End Function
+
+' WHICH OF FORM 338'S NINE OUTPUT MEDIA BUTTONS A PAGE WAS MADE WITH, so that re-attaching the LP
+' template opens 338 on the book's own settings instead of half-inch paper (Jerry, 12/12/2026).
+' The attach stores the page size and margins on every section but not the button, so it is
+' worked out here: the button whose page width, height and four margins all match, in inches.
+' "" when none does - a custom page, or a paper book turned landscape - and 338 then ticks
+' Customize and shows the book's own numbers.
+'
+' THE NUMBERS ARE THE NINE CLICK HANDLERS' OWN (Lp_Attach_An_Lp_Template_Form, MarginHalfInch_Click
+' and the rest). Change a preset there and it must change here too. Word keeps page sizes in
+' twentieths of a point, so the comparison allows .015 inch either way.
+'
+' Version: 1.0  Date: 12/12/2026
+Public Function Lp_Attach_Preset_Name(ByVal widthIn As Double, ByVal heightIn As Double, _
+        ByVal topIn As Double, ByVal bottomIn As Double, ByVal leftIn As Double, _
+        ByVal rightIn As Double) As String
+    Dim presets As Variant, p As Variant
+    Dim parts() As String
+
+    ' button | width | height | the margin used on all four sides
+    presets = Array("MarginHalfInch|8.5|11|.5", "MarginTheeFourthsInch|8.5|11|.75", _
+                    "MarginOneInch|8.5|11|1", "Nine_Point_Seven_Tablet|7.76|5.82|.2", _
+                    "Ten_Point_One_Tablet|8.52|5.33|.2", "Ten_Point_Two_Tablet|8.18|6.14|.2", _
+                    "Ten_Point_Five_Tablet|8.42|6.32|.2", "Eleven_Point_Zero_Tablet|9.01|6.3|.2", _
+                    "Twelve_Point_Nine_Tablet|7.76|10.35|.2")
+    For Each p In presets
+        parts = Split(p, "|")
+        If Lp_Attach_Near(widthIn, Val(parts(1))) And Lp_Attach_Near(heightIn, Val(parts(2))) _
+           And Lp_Attach_Near(topIn, Val(parts(3))) And Lp_Attach_Near(bottomIn, Val(parts(3))) _
+           And Lp_Attach_Near(leftIn, Val(parts(3))) And Lp_Attach_Near(rightIn, Val(parts(3))) Then
+            Lp_Attach_Preset_Name = parts(0)
+            Exit Function
+        End If
+    Next p
+End Function   '*** end of Lp_Attach_Preset_Name ***
+
+' Version: 1.0  Date: 12/12/2026
+Private Function Lp_Attach_Near(ByVal a As Double, ByVal b As Double) As Boolean
+    Lp_Attach_Near = (Abs(a - b) <= 0.015)
+End Function   '*** end of Lp_Attach_Near ***
 
 Public Function Lp_Doc_Is_Screen(Optional ByVal targetDoc As Document) As Boolean
 '

@@ -16,6 +16,10 @@ Attribute VB_Exposed = False
 
 ' Lp_Attach_An_Lp_Template_Form
 '
+' Version: 7.5  Date: 12/12/2026 - a RE-ATTACH opens on the book's own settings (Jerry): its output
+'                                media button, or Customize ticked with its page size, margins and
+'                                orientation; mirrored and binding width; its point size. A first
+'                                attach opens as before. PreFill_From_Document
 ' Version: 7.4  Date: 12/6/2026 - the FontSans button is taller, 32.25 points (was 28.2), so its
 '                                two-line caption fits; Jerry's own edit in the VBA editor, in the
 '                                .frx only. Its wording, top, width and font are unchanged
@@ -996,6 +1000,91 @@ End Sub
 ' from the LP_FONT_ constants in LPandBrlMacros - see the note there about why a form may name
 ' those two and may not name an Lp_-prefixed one.
 
+' RE-ATTACHING OPENS ON THE BOOK'S OWN SETTINGS. Jerry, 12/12/2026. Before this a book made at
+' 24 point with 1 inch margins opened 338 on half-inch paper and 18 point like a new one, and an
+' Okay without changing them quietly re-set the book that way.
+'
+' Everything comes from section 1, where the cursor already is: Lp_Set_Book_Page_Setup gives
+' every section the chosen margins and section 1 the chosen size and orientation.
+'
+'   * The page matches one of the nine buttons (Lp_Attach_Preset_Name) AND that button is the
+'     book's own kind, paper or screen: that button is pressed, and its Click sets the page
+'     publics exactly as a mouse click would. Orientation is the page's shape, width against height.
+'   * It does not, or the book has mirrored margins (offered only under Customize): a button of
+'     the right kind is pressed first - 1 inch paper, or a tablet of the book's orientation for a
+'     screen book ("Media", Lp_Doc_Is_Screen) - so paper/screen and Mirrored behave as they
+'     should; then Customize is ticked and its boxes are given the book's own width, height,
+'     margins and orientation. Unticking Customize falls back to that button, as it always has.
+'   * Mirrored and the binding width from the page's own MirrorMargins and Gutter - the
+'     "GutterSize" variable is never cleared and can be stale.
+'   * The point size from the Normal style. A size with no button keeps 18.
+'
+' The boxes get Str, not CStr: AttachOkay_Click reads them back with Val, which takes only a period.
+' Each assignment of .Value = True raises that control's Click, which is what sets the publics.
+' A control already True raises nothing - MarginHalfInch and Point18 have just been pressed by
+' Initialize, so for those the publics are already right.
+'
+' Version: 1.1  Date: 12/12/2026 - a preset only of the book's own kind; orientation from width
+'                                against height (review, before any build was tested)
+' Version: 1.0  Date: 12/12/2026
+Private Sub PreFill_From_Document()
+    Dim ps As Object
+    Dim w As Double, h As Double, t As Double, b As Double, l As Double, r As Double
+    Dim gutterIn As Double, mirrored As Boolean, landscape As Boolean
+    Dim preset As String, sizePts As Long, isScreen As Boolean
+
+    On Error GoTo Done
+    Set ps = ActiveDocument.Sections(1).PageSetup
+    w = Round(ps.PageWidth / 72, 2)
+    h = Round(ps.PageHeight / 72, 2)
+    t = Round(ps.TopMargin / 72, 2)
+    b = Round(ps.BottomMargin / 72, 2)
+    l = Round(ps.LeftMargin / 72, 2)
+    r = Round(ps.RightMargin / 72, 2)
+    mirrored = (ps.MirrorMargins <> 0)
+    gutterIn = Round(ps.Gutter / 72, 2)
+    ' From the page's shape, not .Orientation: messages 197 and 198 in AttachOkay_Click test width
+    ' against height, and a 2.2 book that begins with a drop cap could be left with the two at odds
+    landscape = (w > h)
+    isScreen = Lp_Doc_Is_Screen(ActiveDocument)
+
+    ' A preset counts only if it is the book's own kind: each button sets paper or screen (DM), and
+    ' a paper book that happens to be a tablet's size must not open, and attach, as a screen book
+    preset = Lp_Attach_Preset_Name(w, h, t, b, l, r)
+    If preset <> "" Then
+        If (Left$(preset, 6) <> "Margin") <> isScreen Then preset = ""
+    End If
+    If preset <> "" And Not mirrored Then
+        Me.Controls(preset).Value = True
+    Else
+        If preset <> "" Then
+            Me.Controls(preset).Value = True
+        ElseIf isScreen Then
+            If landscape Then Nine_Point_Seven_Tablet.Value = True Else Twelve_Point_Nine_Tablet.Value = True
+        Else
+            MarginOneInch.Value = True
+        End If
+        CustomizeCheckBox.Value = True
+        If landscape Then CustomOrientLandscape.Value = True Else CustomOrientPortrait.Value = True
+        CustomWidthValue = Trim$(Str(w))
+        CustomHeightValue = Trim$(Str(h))
+        TMarginSizeValue = Trim$(Str(t))
+        BMarginSizeValue = Trim$(Str(b))
+        LMarginSizeValue = Trim$(Str(l))
+        RMarginSizeValue = Trim$(Str(r))
+        If mirrored And MirroredCheckBox.Enabled Then
+            MirroredCheckBox.Value = True
+            If gutterIn > 0 Then BindingWidthValue = Trim$(Str(gutterIn))
+        End If
+    End If
+
+    sizePts = CLng(ActiveDocument.Styles(wdStyleNormal).Font.Size)
+    On Error Resume Next
+    Me.Controls("Point" & sizePts).Value = True
+Done:
+    Err.Clear
+End Sub   '*** end of PreFill_From_Document ***
+
 Private Sub UserForm_Initialize()
 
     MarginHalfInch.Value = True
@@ -1091,6 +1180,9 @@ Private Sub UserForm_Initialize()
     ' disabled both buttons and captioned the frame "this book keeps VistaTypeLP Legible". Gone
     ' with the rest of the legacy-face code - no book was ever produced in that face (Jerry).
     ' ***** end Typeface *****
+
+    ' A re-attach opens on what the book already has, not on half-inch paper and 18 point
+    If Lp_Doc_Was_Already_LP Then PreFill_From_Document
 
     ' From: https://www.thespreadsheetguru.com/the-code-vault/launch-vba-userforms-in-correct-window-with-dual-monitors
     ' Start Userform Centered inside Word Screen (for dual monitors)
