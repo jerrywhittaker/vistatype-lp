@@ -16,6 +16,10 @@ Attribute VB_Exposed = False
 
 ' Lp_Attach_An_Lp_Template_Form
 '
+' Version: 7.6  Date: 12/13/2026 - a NEW document opens on the preferred font for new documents (Jerry),
+'                                chosen in 424: VistaTypeLP Sans until another is saved. None
+'                                leaves both font buttons off, and 430 asks, as from 7.0. The
+'                                424 button reads Spacing, Italics, & Font Settings
 ' Version: 7.5  Date: 12/12/2026 - a RE-ATTACH opens on the book's own settings (Jerry): its output
 '                                media button, or Customize ticked with its page size, margins and
 '                                orientation; mirrored and binding width; its point size. A first
@@ -186,10 +190,34 @@ Private Sub CancelButton_Click()
     Unload Me
 End Sub
 
-' Spacing and Italics Settings (424): line spacing, letter spacing and the italics marker for this
-' book. It only records the choices; the attach writes them, after Okay here.
+' Spacing, Italics, & Font Settings (424): line spacing, letter spacing and the italics marker for
+' this book, and the preferred font for new documents. It only records the choices; the attach
+' writes them, after Okay here. On a new document a CHANGED preferred font goes on the font buttons
+' at once; one left as it was does not disturb a button already clicked here.
 Private Sub SpacingItalicsButton_Click()
+    Dim fontBefore As String
+
+    If Lp_Pref_Chosen Then
+        fontBefore = Lp_Pref_Chosen_Font
+    Else
+        fontBefore = Lp_Pref_Preferred_Font()
+    End If
     Lp_Spacing_Italics_Form.Show
+    If Lp_Pref_Chosen Then
+        If Lp_Pref_Chosen_Font <> fontBefore Then Use_Preferred_Font Lp_Pref_Chosen_Font
+    End If
+End Sub
+
+' The preferred font put on the font buttons: None turns both off. Nothing is done for a document
+' that is already large print (Lp_Doc_Font_At_Open holds its font), or when VistaTypeLP Sans is not
+' installed and Tahoma is the only choice.
+'
+' Version: 1.0  Date: 12/13/2026
+Private Sub Use_Preferred_Font(ByVal fontChoice As String)
+    If Lp_Doc_Font_At_Open <> "" Then Exit Sub
+    If FontSans.Enabled = False Then Exit Sub
+    FontSans.Value = (fontChoice = LP_FONT_SANS)
+    FontTahoma.Value = (fontChoice = LP_FONT_TAHOMA)
 End Sub
 
 Private Sub BindingWidthValue_Change()
@@ -274,7 +302,7 @@ End Sub
 Private Sub AttachOkay_Click()
     
     ' ** A font must be chosen - 11/29/2026 (Jerry) **
-    ' A new book opens with neither font button on, so the transcriber decides.
+    ' A new book opens with neither font button on when the preferred font (424) is None.
     If FontSans.Value = False And FontTahoma.Value = False Then
         Sh_Say "Choose a font for this document: VistaTypeLP Sans or Tahoma.", "VistaType LP (430)"
         Exit Sub
@@ -1080,7 +1108,7 @@ Private Sub PreFill_From_Document()
         End If
     End If
 
-    sizePts = CLng(ActiveDocument.Styles(wdStyleNormal).Font.Size)
+    sizePts = CLng(ActiveDocument.Styles(wdStyleNormal).Font.size)
     On Error Resume Next
     Me.Controls("Point" & sizePts).Value = True
 Done:
@@ -1165,8 +1193,9 @@ Private Sub UserForm_Initialize()
     ' choice out and say why on the button itself, which needs no extra room on a form that has
     ' none.
     '
-    ' From 11/29/2026 (Jerry) a NEW book has neither button on: the transcriber must choose, and
-    ' AttachOkay_Click refuses Okay until one is (430). Both are cleared here, not left to the
+    ' A NEW book gets the preferred font for new documents, further down (Jerry, 12/13/2026). When
+    ' that is None neither button is on, as for every new book from 11/29/2026: the transcriber must
+    ' choose, and AttachOkay_Click refuses Okay until one is (430). Both are cleared here, not left to the
     ' designer, so the rule does not depend on what the .frx happens to hold.
     If Sh_Is_Font_Installed(LP_FONT_SANS) Then
         FontSans.Enabled = True
@@ -1200,6 +1229,7 @@ Private Sub UserForm_Initialize()
         FontSans.Value = True
         Lp_Base_Font_Name = LP_FONT_SANS
     End If
+    Use_Preferred_Font Lp_Pref_Preferred_Font()     ' a NEW document only
     ' A branch stood here until 9/4/2026 for a book set in the dropped VistaTypeLP Legible: it
     ' disabled both buttons and captioned the frame "this book keeps VistaTypeLP Legible". Gone
     ' with the rest of the legacy-face code - no book was ever produced in that face (Jerry).

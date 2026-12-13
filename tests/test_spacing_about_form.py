@@ -72,7 +72,7 @@ def test_the_red_x_is_a_plain_close(repo_root):
 
 def test_the_note_is_jerrys_text(repo_root):
     text = about_text(repo_root)
-    assert text.startswith('Using the "Spacing and Italics Settings"\n\n')
+    assert text.startswith('Using the "Spacing, Italics, & Font Settings"\n\n')
     assert len(text) > 1024          # why it is a form and not a message
     for phrase in (
         "The two most important readability factors for large print are font size and white space.",
@@ -87,7 +87,7 @@ def test_the_note_is_jerrys_text(repo_root):
         assert phrase in text, phrase
     # the headings stand on their own lines, a blank line before and after
     for heading in ("Choice Buttons Controlling White Space Size", "Save as My Default",
-                    "This Document Only", "Italics"):
+                    "This Document Only", "Preferred Font for New Documents", "Italics"):
         assert f"\n\n{heading}\n\n" in text, heading
 
 

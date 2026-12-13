@@ -18,6 +18,9 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - Lp  - 12/13/2026 - PREFERRED FONT FOR NEW DOCUMENTS (Jerry): chosen in 424 - VistaTypeLP Sans (built in),
+'           - Lp  - 12/13/2026 - Tahoma or None - and kept in VistaType.ini. 338 opens on it for a new document; None
+'           - Lp  - 12/13/2026 - leaves both font buttons off, as before. Lp_Pref_Preferred_Font. TESTS.
 ' Notes:    - Lp  - 12/13/2026 - FORM 349 REWORDED (Jerry): says 338 opens on the book's own settings, what a
 '           - Lp  - 12/13/2026 - re-attach may correct, and what it may disturb. Form widened to fit.
 ' Notes:    - Lp  - 12/12/2026 - RE-ATTACH OPENS 338 ON THE BOOK'S OWN SETTINGS (Jerry): output media (worked out
@@ -3440,6 +3443,9 @@ Public Lp_Pref_Chosen_Line As Single
 Public Lp_Pref_Chosen_Letter As Single
 Public Lp_Pref_Chosen_Marker As String
 Public Lp_Pref_Chosen_AsDefault As Boolean
+' The preferred font for NEW documents, one of Lp_Pref_Font_Names (Jerry, 12/13/2026). The attach
+' saves it whichever of "This document only" and "Save as my default" was picked.
+Public Lp_Pref_Chosen_Font As String
 
 ' How many marked runs the last italics conversion (Lp_Italics_Convert_Marker) left as they were:
 ' a run in a character style of its own (a footnote reference, a TOC bar, a hyperlink), one of
@@ -3970,6 +3976,7 @@ Private Const LP_PREF_INI_SECTION As String = "LpBookDefaults"
 Private Const LP_PREF_KEY_LINE As String = "LineMultiple"
 Private Const LP_PREF_KEY_LETTER As String = "LetterSpacing"
 Private Const LP_PREF_KEY_MARKER As String = "ItalicsMarker"
+Private Const LP_PREF_KEY_FONT As String = "PreferredFont"
 Private Const LP_PREF_VAR_LINE As String = "LpLineMultiple"
 Private Const LP_PREF_VAR_LETTER As String = "LpLetterSpacing"
 Private Const LP_PREF_VAR_MARKER As String = "LpItalicsMarker"
@@ -23197,6 +23204,7 @@ Sub Lp_Attach_The_Template()
     '                style's language is noted before the template goes on and put back after
     '                (Lp_Note_Style_Languages, Lp_Put_Style_Languages_Back); a German FineReader book
     '                turned English on the .AttachedTemplate line (measured)
+    ' Version: 5.4  Date: 12/13/2026 - saves the preferred font for new documents chosen in 424 (Jerry)
     ' Version: 5.3  Date: 12/3/2026 - duplicate work out (Jerry): Lp_Fix_Normal_Styles runs only on a re-attach
     '                (File Cleanup runs it on a new book), and the second empty-paragraph and Abbyy passes
     '                are gone - File Cleanup ran both on the same book
@@ -23439,6 +23447,8 @@ Sub Lp_Attach_The_Template()
     If Lp_Pref_Chosen And Lp_Pref_Chosen_AsDefault Then
         Lp_Pref_Save_Default prefLine, prefLetter, prefMarker
     End If
+    ' The preferred font is about NEW documents, so it is saved either way (Jerry, 12/13/2026).
+    If Lp_Pref_Chosen Then Lp_Pref_Save_Font Lp_Pref_Chosen_Font
     Lp_Pref_Chosen = False       ' used once
 
     If Not Lp_Doc_Was_Already_LP Then  ' this only needs to be done on docs which are not lp
@@ -33640,6 +33650,58 @@ Public Sub Lp_Pref_Save_Default(ByVal lineMult As Single, ByVal letterSp As Sing
         Lp_Pref_Number_Text(Lp_Pref_Pick_Letter(Lp_Pref_Number_Text(letterSp), ""))
     Sh_Setting_Write LP_PREF_INI_SECTION, LP_PREF_KEY_MARKER, Lp_Pref_Pick_Marker(marker, "")
 End Sub  '*** end of Lp_Pref_Save_Default ***
+
+' THE PREFERRED FONT FOR NEW DOCUMENTS (Jerry, 12/13/2026). Chosen in 424, and kept only in
+' VistaType.ini: it is the font button already on when 338 opens for a document that is not yet
+' large print. "None" leaves both buttons off, so the transcriber must choose each time (430), as
+' every new document did from 11/29/2026. A book that is already large print never uses it.
+'
+' The three choices, in the order the box lists them. The same words are stored and shown.
+'
+' Version: 1.0  Date: 12/13/2026
+Public Function Lp_Pref_Font_Names() As Variant
+    Lp_Pref_Font_Names = Array(LP_FONT_SANS, LP_FONT_TAHOMA, "None")
+End Function  '*** end of Lp_Pref_Font_Names ***
+
+' Where a font choice sits in Lp_Pref_Font_Names, from 0, whatever its case; -1 when it is not one.
+'
+' Version: 1.0  Date: 12/13/2026
+Public Function Lp_Pref_Font_Index(ByVal fontChoice As String) As Long
+    Dim names As Variant
+    Dim i As Long
+
+    Lp_Pref_Font_Index = -1
+    names = Lp_Pref_Font_Names()
+    For i = LBound(names) To UBound(names)
+        If StrComp(Trim$(fontChoice), names(i), vbTextCompare) = 0 Then
+            Lp_Pref_Font_Index = i - LBound(names)
+            Exit Function
+        End If
+    Next i
+End Function  '*** end of Lp_Pref_Font_Index ***
+
+' The saved choice if it is one the box offers, else the built-in, VistaTypeLP Sans.
+'
+' Version: 1.0  Date: 12/13/2026
+Public Function Lp_Pref_Pick_Font(ByVal fromIni As String) As String
+    Dim names As Variant
+    Dim i As Long
+
+    names = Lp_Pref_Font_Names()
+    i = Lp_Pref_Font_Index(fromIni)
+    If i < 0 Then i = 0
+    Lp_Pref_Pick_Font = names(LBound(names) + i)
+End Function  '*** end of Lp_Pref_Pick_Font ***
+
+' Version: 1.0  Date: 12/13/2026
+Public Function Lp_Pref_Preferred_Font() As String
+    Lp_Pref_Preferred_Font = Lp_Pref_Pick_Font(Sh_Setting_Read(LP_PREF_INI_SECTION, LP_PREF_KEY_FONT, ""))
+End Function  '*** end of Lp_Pref_Preferred_Font ***
+
+' Version: 1.0  Date: 12/13/2026
+Public Sub Lp_Pref_Save_Font(ByVal fontChoice As String)
+    Sh_Setting_Write LP_PREF_INI_SECTION, LP_PREF_KEY_FONT, Lp_Pref_Pick_Font(fontChoice)
+End Sub  '*** end of Lp_Pref_Save_Font ***
 
 Private Sub Lp_Ns_Step(ByRef stepNo As Long, ByVal what As String)
 '

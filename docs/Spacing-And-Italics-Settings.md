@@ -1,13 +1,14 @@
-# Spacing and Italics Settings (LP, dialog 424)
+# Spacing, Italics, & Font Settings (LP, dialog 424)
 
-Three choices a transcriber can make for a large print book, from the **Spacing and Italics
-Settings** button (Alt+T) on Attach LP Template & Select Output Media (338). They were set by
+Three choices a transcriber can make for a large print book, and a preferred font for new
+documents, from the **Spacing, Italics, & Font Settings** button (Alt+T) on Attach LP Template & Select Output Media (338). They were set by
 Jerry on 11/24/2026 and first built in 3.0.717.
 
 | Setting | Choices | Built-in default |
 |---|---|---|
 | Line spacing | Multiple 1.00 to 2.00, in steps of 0.05 | 1.00, VTLP V2 (APH) |
 | Letter spacing | 0.00 to 0.25 × the type size, in steps of 0.01 | 0.07, VTLP V2 (APH) |
+| Preferred font for new documents | VistaTypeLP Sans, Tahoma, None | VistaTypeLP Sans |
 | Italics shown as | Dashed underline, Blue, Green, Orange, Red, Violet | Dashed underline |
 
 The two spacing rows each have two buttons, one for each spacing standard (Jerry, 11/25/2026):
@@ -51,6 +52,17 @@ decides where the choice is kept.
   feature counts as Dash until someone chooses otherwise for it in 424.
 - **Importing a file** (`Lp_Import_Exported_Selection_File`) gives the imported text this
   book's three settings, and converts italics the file had marked another way.
+
+## The preferred font for new documents (Jerry, 12/13/2026)
+
+- It is the font already chosen when Attach LP Template & Select Output Media (338) opens on a
+  document that is not yet large print. The other font can still be chosen for that document.
+- **None** leaves neither chosen, and message 430 asks for one, as it did for every new document
+  from 11/29/2026.
+- It is saved in VistaType.ini (`[LpBookDefaults]`, `PreferredFont`) on Okay in 338, whichever of
+  "This document only" and "Save as my default" is picked. Nothing is written into the book.
+- A re-attach shows the document's own font and never uses the preference.
+- When VistaTypeLP Sans is not installed, Tahoma is chosen whatever the preference.
 
 ## Seeing a book's spacing
 

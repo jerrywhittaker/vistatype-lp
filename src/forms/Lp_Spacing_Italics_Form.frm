@@ -1,7 +1,7 @@
 VERSION 5.00
 Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} Lp_Spacing_Italics_Form 
-   Caption         =   "Spacing and Italics Settings (424)"
-   ClientHeight    =   3615
+   Caption         =   "Spacing, Italics, & Font Settings (424)"
+   ClientHeight    =   4215
    ClientLeft      =   120
    ClientTop       =   465
    ClientWidth     =   11835
@@ -14,8 +14,8 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 
-' Lp_Spacing_Italics_Form - Spacing and Italics Settings (424), opened by the Spacing and Italics
-' Settings button (Alt+T) on Attach LP Template & Select Output Media (338)
+' Lp_Spacing_Italics_Form - Spacing, Italics, & Font Settings (424), opened by the Spacing, Italics,
+' & Font Settings button (Alt+T) on Attach LP Template & Select Output Media (338)
 '
 ' Three large print choices for the book being attached (Jerry, 11/24/2026): the line spacing (a
 ' Word Multiple, 1.00 to 2.00), the letter spacing (a share of the type size, 0.00 to 0.25), and
@@ -28,6 +28,10 @@ Attribute VB_Exposed = False
 ' Alt keys (Alt+L, Alt+T, Alt+I) move to their lists. "This document only" (Alt+D) or "Save as my
 ' default" (Alt+M) covers all three. "About line/letter spacing" (Alt+A) opens About Line and
 ' Letter Spacing (429), Jerry's explanation of the settings.
+'
+' Preferred font for new documents (Alt+F; Jerry, 12/13/2026): VistaTypeLP Sans, Tahoma or None. It
+' is the font 338 opens on for a document that is not yet large print; None leaves the choice to
+' be made each time. It is saved whichever of the two choices above is picked.
 '
 ' The wording of the labels and buttons is set in UserForm_Initialize, so it can be read here and
 ' not only in the .frx.
@@ -42,6 +46,8 @@ Attribute VB_Exposed = False
 ' still changes nothing. Cancel and the red X leave the publics alone - a plain close is already
 ' Cancel, so the form has no UserForm_QueryClose.
 '
+' Version: 1.3  Date: 12/13/2026 - Preferred font for new documents, above the italics row; the box is
+'                               now Spacing, Italics, & Font Settings (Jerry)
 ' Version: 1.2  Date: 11/26/2026 - the italics row's Reset says "Reset to dashed underline" and is
 '                               wider to fit; About line/letter spacing opens Jerry's text in About
 '                               Line and Letter Spacing (429) (Jerry)
@@ -116,6 +122,7 @@ Private Sub OkayButton_Click()
     Dim lineVals As Variant
     Dim letterVals As Variant
     Dim markers As Variant
+    Dim fonts As Variant
 
     lineVals = Lp_Pref_Line_Values()
     letterVals = Lp_Pref_Letter_Values()
@@ -136,6 +143,12 @@ Private Sub OkayButton_Click()
     Else
         Lp_Pref_Chosen_Marker = Lp_Pref_Builtin_Italics_Marker()
     End If
+    fonts = Lp_Pref_Font_Names()
+    If FontList.ListIndex >= 0 Then
+        Lp_Pref_Chosen_Font = fonts(LBound(fonts) + FontList.ListIndex)
+    Else
+        Lp_Pref_Chosen_Font = Lp_Pref_Preferred_Font()
+    End If
     Lp_Pref_Chosen_AsDefault = (SaveAsDefault.Value = True)
     Lp_Pref_Chosen = True
     Unload Me
@@ -155,6 +168,8 @@ Private Sub UserForm_Initialize()
     ' The words on the box, here rather than only in the .frx (Jerry, 11/25/2026).
     LineLabel.Caption = "Line spacing"
     LetterLabel.Caption = "Letter spacing"
+    FontLabel.Caption = "Preferred font for new documents"
+    FontLabel.Accelerator = "F"          ' moves to its list, like the other row labels
     LineReset.Caption = "W3C WCAG"
     LineReset.Accelerator = "W"
     LineReset.ControlTipText = "W3C WCAG Line Spacing Button"
@@ -186,6 +201,16 @@ Private Sub UserForm_Initialize()
     For Each v In Lp_Pref_Marker_Names()
         MarkerList.AddItem Lp_Pref_Marker_Caption(v)
     Next v
+    FontList.Clear
+    For Each v In Lp_Pref_Font_Names()
+        FontList.AddItem v
+    Next v
+
+    If Lp_Pref_Chosen Then
+        FontList.ListIndex = Lp_Pref_Font_Index(Lp_Pref_Pick_Font(Lp_Pref_Chosen_Font))
+    Else
+        FontList.ListIndex = Lp_Pref_Font_Index(Lp_Pref_Preferred_Font())
+    End If
 
     If Lp_Pref_Chosen Then
         ' Reopened before 338's Okay: show what was chosen here, not the book's values again.

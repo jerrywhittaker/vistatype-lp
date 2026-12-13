@@ -23,6 +23,9 @@ Attribute VB_Name = "TestLpPrefs"
 '@uses Lp_Pref_Builtin_Italics_Marker
 '@uses Lp_Pref_Wcag_Line_Multiple
 '@uses Lp_Pref_Wcag_Letter_Spacing
+'@uses Lp_Pref_Font_Names
+'@uses Lp_Pref_Font_Index
+'@uses Lp_Pref_Pick_Font
 '
 ' Spacing and Italics Settings (Jerry, 11/24/2026): the pure helpers behind the book's line
 ' spacing, letter spacing and italics marker - the lists the box offers, the checks a stored
@@ -166,6 +169,21 @@ Public Function TestLpPrefs_Suite() As TestSuite
         .IsEqual Lp_Pref_Pick_Marker("Purple", "textgreen"), "TextGreen"
         .IsEqual Lp_Pref_Pick_Marker("", ""), "Dash"
         .IsEqual Lp_Pref_Builtin_Italics_Marker(), "Dash"
+    End With
+
+    ' --- the preferred font for new documents (Jerry, 12/13/2026)
+    With Suite.Test("preferred font: VistaTypeLP Sans, Tahoma, None; anything else is VistaTypeLP Sans")
+        v = Lp_Pref_Font_Names()
+        .IsEqual UBound(v) - LBound(v), 2
+        .IsEqual v(LBound(v)), "VistaTypeLP Sans"
+        .IsEqual v(LBound(v) + 1), "Tahoma"
+        .IsEqual v(LBound(v) + 2), "None"
+        .IsEqual Lp_Pref_Font_Index("None"), 2
+        .IsEqual Lp_Pref_Font_Index("Arial"), -1
+        .IsEqual Lp_Pref_Pick_Font(""), "VistaTypeLP Sans"
+        .IsEqual Lp_Pref_Pick_Font("Arial"), "VistaTypeLP Sans"
+        .IsEqual Lp_Pref_Pick_Font(" tahoma "), "Tahoma"
+        .IsEqual Lp_Pref_Pick_Font("None"), "None"
     End With
 
     ' --- marker to style

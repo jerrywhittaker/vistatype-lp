@@ -326,7 +326,10 @@ def test_the_spacing_buttons_on_424(repo_root):
     # the Alt keys, one letter each, none used twice on the box
     keys = re.findall(r'^\s+(\w+)\.Accelerator = "(\w)"\r?$', frm, re.M)
     assert dict(keys) == {"LineReset": "W", "LetterReset": "G", "LineAph": "V", "LetterAph": "P",
-                          "AboutSpacing": "A", "MarkerReset": "S"}
+                          "AboutSpacing": "A", "MarkerReset": "S", "FontLabel": "F"}
+    # with the ones set in the designer: Line, leTter, Italics, Document, My default, Okay, Cancel
+    letters = list(dict(keys).values()) + list("LTIDMOC")
+    assert len(letters) == len(set(letters))
 
 
 def test_the_italics_reset_button_on_424(repo_root):

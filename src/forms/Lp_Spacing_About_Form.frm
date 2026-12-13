@@ -15,7 +15,7 @@ Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 
 ' Lp_Spacing_About_Form - About Line and Letter Spacing (429), opened by the About line/letter
-' spacing button (Alt+A) on Spacing and Italics Settings (424). A read-only note: Jerry's
+' spacing button (Alt+A) on Spacing, Italics, & Font Settings (424). A read-only note: Jerry's
 ' explanation of the spacing standards, the default and the italics choices.
 '
 ' The note runs to about 3,200 characters, past what a MsgBox shows (about 1,024), so it is a
@@ -24,6 +24,7 @@ Attribute VB_Exposed = False
 ' it - there is nothing to keep, so a plain close is already Cancel and the form has no
 ' UserForm_QueryClose.
 '
+' Version: 1.2  Date: 12/13/2026 - the new name of 424, and Preferred Font for New Documents (Jerry)
 ' Version: 1.1  Date: 11/26/2026 - the scroll bar never showed and the note's end was out of
 '                                reach (Jerry, 3.0.720: "the text has been truncated and needs a
 '                                scrollbar"). The layout was right (read from the .frx: a
@@ -44,7 +45,7 @@ End Sub
 Private Function AboutText() As String
     Dim m As String
 
-    m = "Using the ""Spacing and Italics Settings"""
+    m = "Using the ""Spacing, Italics, & Font Settings"""
     m = m & vbCrLf & vbCrLf _
       & "The two most important readability factors for large print are font size and white " _
       & "space. White space includes margin sizes, line spacing (the size of white space " _
@@ -100,6 +101,14 @@ Private Function AboutText() As String
     m = m & vbCrLf & vbCrLf _
       & "Choose this for one special book. The settings go into this book and nowhere else. " _
       & "Your default stays the same."
+    m = m & vbCrLf & vbCrLf _
+      & "Preferred Font for New Documents"
+    m = m & vbCrLf & vbCrLf _
+      & "This is the font that is already chosen when you attach the large print template to " _
+      & "a new document. You can still choose the other font for any one document. Choose " _
+      & "None if you want to pick the font each time. It is remembered for all new " _
+      & "documents, even when you choose This Document Only, and it does not change the font " _
+      & "of a document that is already in large print."
     m = m & vbCrLf & vbCrLf _
       & "Italics"
     m = m & vbCrLf & vbCrLf _
