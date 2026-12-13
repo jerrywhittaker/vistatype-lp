@@ -1,7 +1,7 @@
 # Spacing, Italics, & Font Settings (LP, dialog 424)
 
 Three choices a transcriber can make for a large print book, and a preferred font for new
-documents, from the **Spacing, Italics, & Font Settings** button (Alt+T) on Attach LP Template & Select Output Media (338). They were set by
+documents, from the **Spacing, Italics, & Font Choice** button (Alt+T) on Attach LP Template & Select Output Media (338). They were set by
 Jerry on 11/24/2026 and first built in 3.0.717.
 
 | Setting | Choices | Built-in default |

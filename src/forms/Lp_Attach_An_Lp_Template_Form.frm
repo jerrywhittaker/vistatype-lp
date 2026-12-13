@@ -19,7 +19,7 @@ Attribute VB_Exposed = False
 ' Version: 7.6  Date: 12/13/2026 - a NEW document opens on the preferred font for new documents (Jerry),
 '                                chosen in 424: VistaTypeLP Sans until another is saved. None
 '                                leaves both font buttons off, and 430 asks, as from 7.0. The
-'                                424 button reads Spacing, Italics, & Font Settings
+'                                424 button reads Spacing, Italics, & Font Choice
 ' Version: 7.5  Date: 12/12/2026 - a RE-ATTACH opens on the book's own settings (Jerry): its output
 '                                media button, or Customize ticked with its page size, margins and
 '                                orientation; mirrored and binding width; its point size. A first
@@ -190,7 +190,7 @@ Private Sub CancelButton_Click()
     Unload Me
 End Sub
 
-' Spacing, Italics, & Font Settings (424): line spacing, letter spacing and the italics marker for
+' The Spacing, Italics, & Font Choice button opens 424: line spacing, letter spacing and the italics marker for
 ' this book, and the preferred font for new documents. It only records the choices; the attach
 ' writes them, after Okay here. On a new document a CHANGED preferred font goes on the font buttons
 ' at once; one left as it was does not disturb a button already clicked here.

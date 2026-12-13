@@ -15,7 +15,7 @@ Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 
 ' Lp_Spacing_Italics_Form - Spacing, Italics, & Font Settings (424), opened by the Spacing, Italics,
-' & Font Settings button (Alt+T) on Attach LP Template & Select Output Media (338)
+' & Font Choice button (Alt+T) on Attach LP Template & Select Output Media (338)
 '
 ' Three large print choices for the book being attached (Jerry, 11/24/2026): the line spacing (a
 ' Word Multiple, 1.00 to 2.00), the letter spacing (a share of the type size, 0.00 to 0.25), and
