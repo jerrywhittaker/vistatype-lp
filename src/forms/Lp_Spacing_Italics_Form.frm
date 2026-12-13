@@ -1,6 +1,6 @@
 VERSION 5.00
 Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} Lp_Spacing_Italics_Form 
-   Caption         =   "Spacing, Italics, & Font Settings (424)"
+   Caption         =   "Spacing, Italics, & Font Choice (424)"
    ClientHeight    =   4215
    ClientLeft      =   120
    ClientTop       =   465
@@ -14,7 +14,7 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 
-' Lp_Spacing_Italics_Form - Spacing, Italics, & Font Settings (424), opened by the Spacing, Italics,
+' Lp_Spacing_Italics_Form - Spacing, Italics, & Font Choice (424), opened by the Spacing, Italics,
 ' & Font Choice button (Alt+T) on Attach LP Template & Select Output Media (338)
 '
 ' Three large print choices for the book being attached (Jerry, 11/24/2026): the line spacing (a
@@ -47,7 +47,7 @@ Attribute VB_Exposed = False
 ' Cancel, so the form has no UserForm_QueryClose.
 '
 ' Version: 1.3  Date: 12/13/2026 - Preferred font for new documents, above the italics row; the box is
-'                               now Spacing, Italics, & Font Settings (Jerry)
+'                               now Spacing, Italics, & Font Choice (Jerry)
 ' Version: 1.2  Date: 11/26/2026 - the italics row's Reset says "Reset to dashed underline" and is
 '                               wider to fit; About line/letter spacing opens Jerry's text in About
 '                               Line and Letter Spacing (429) (Jerry)

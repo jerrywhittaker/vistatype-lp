@@ -49,7 +49,7 @@ def test_an_unchanged_preference_leaves_the_font_buttons_alone(repo_root):
 
 def test_424_lists_it_and_hands_it_over(repo_root):
     frm = form(repo_root, "Lp_Spacing_Italics_Form")
-    assert "Spacing, Italics, & Font Settings (424)" in frm
+    assert "Spacing, Italics, & Font Choice (424)" in frm
     assert 'FontLabel.Caption = "Preferred font for new documents"' in frm
     okay = sub(frm, "OkayButton_Click")
     assert okay.index("Lp_Pref_Chosen_Font = fonts(") < okay.index("Lp_Pref_Chosen = True")

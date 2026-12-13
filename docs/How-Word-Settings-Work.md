@@ -76,7 +76,7 @@ Below it is a second line, *"AutoCorrect list in use:"*, which says which of the
 lists is loaded. See *Your AutoCorrect list is your own again* below.
 
 For a large print book, the box also shows the line spacing and letter spacing in points, just
-after the typeface lines. These are the same figures the Spacing, Italics, & Font Settings box shows.
+after the typeface lines. These are the same figures the Spacing, Italics, & Font Choice box shows.
 
 ## How typing settings get created
 

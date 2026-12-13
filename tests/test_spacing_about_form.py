@@ -72,7 +72,7 @@ def test_the_red_x_is_a_plain_close(repo_root):
 
 def test_the_note_is_jerrys_text(repo_root):
     text = about_text(repo_root)
-    assert text.startswith('Using the "Spacing, Italics, & Font Settings"\n\n')
+    assert text.startswith('Using the "Spacing, Italics, & Font Choice"\n\n')
     assert len(text) > 1024          # why it is a form and not a message
     for phrase in (
         "The two most important readability factors for large print are font size and white space.",
