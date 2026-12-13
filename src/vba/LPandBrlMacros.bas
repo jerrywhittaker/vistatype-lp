@@ -18,6 +18,8 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - Lp  - 12/13/2026 - FORM 349 REWORDED (Jerry): says 338 opens on the book's own settings, what a
+'           - Lp  - 12/13/2026 - re-attach may correct, and what it may disturb. Form widened to fit.
 ' Notes:    - Lp  - 12/12/2026 - RE-ATTACH OPENS 338 ON THE BOOK'S OWN SETTINGS (Jerry): output media (worked out
 '           - Lp  - 12/12/2026 - by Lp_Attach_Preset_Name from section 1's page), or Customize with the book's size,
 '           - Lp  - 12/12/2026 - margins and orientation; mirrored and binding width; the point size. A TEST.
