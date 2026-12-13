@@ -3,6 +3,8 @@
 *.cls   text eol=crlf
 *.frm   text eol=crlf
 *.vba   text eol=crlf
+# cmd.exe misreads labels and goto in a batch file with bare line feeds.
+*.cmd   text eol=crlf
 Word.officeUI text
 
 # Binary artifacts — never munge, never line-diff.

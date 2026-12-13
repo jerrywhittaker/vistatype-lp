@@ -473,6 +473,9 @@ tests/installer/Test-MergeQat-Tabs.ps1
                 PowerShell, so on the build box, by hand; usage in its header): fresh install,
                 the transcriber's own groups and tab surviving an upgrade (#64), a renumbered tab not
                 doubled, the 2.2 tab removed. Run it after any change to Merge-Qat.ps1's tab code.
+tests/installer/Test-ScriptInstall.ps1
+                runs the script installer (Install-VistaTypeLP.ps1) for real in throwaway folders and
+                a throwaway registry key, on the build box, by hand (usage in its header).
 tests/vba/      the VBA unit tests - `make vba-test`. They do NOT reference the built add-in:
                 tools/lib/build_vba_test_bundle.py lifts the procedures each test names out of
                 src/vba as they stand, follows what they call, and the runner imports that into
@@ -534,6 +537,13 @@ Makefile        pull / build / build-dispatch / ribbon / qat / read / fonts / tr
                  Sans faces, LICENSE.txt, the three OFL texts, and READ ME FIRST.txt generated from
                  the "Manual installation" section of docs/Installation-Guide.md. Never a
                  Word.officeUI. A release attaches it beside the .exe. Test: test_manual_zip.py)
+                (And "VistaType LP <ver> Script Install.zip" (tools/lib/build_script_zip.py, Jerry
+                 12/13/2026), for computers that will not run the .exe: in its top folder only
+                 "Run me to install VistaType LP.cmd" (installer/), and in "VistaType LP files"
+                 installer/scripts/Install-VistaTypeLP.ps1 with the same files as that Setup.exe.
+                 Change a step in vistatype.iss and change it in that script too. A release
+                 attaches it beside the .exe. Tests: test_script_zip.py, and
+                 tests/installer/Test-ScriptInstall.ps1 on the build box)
                 (After every installer build, `make installer` leaves only the newest three
                  "VistaType LP and Braille Macros Setup *.exe" files in dist/ ON THE BOX, newest by
                  version number - added 12/4/2026, when 67 old ones had piled up and C: there was

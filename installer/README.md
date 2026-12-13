@@ -44,6 +44,15 @@ ribbon tab and fails the build if they disagree. A stale `idQ` reference renders
 button on the user's machine with nothing to warn you. (`tools/lib/extract_qat.py` and the
 old `qat-controls.xml` are obsolete and no longer part of the pipeline.)
 
+## The script installer (no .exe)
+
+`Run me to install VistaType LP.cmd` and `scripts/Install-VistaTypeLP.ps1` install the same things
+without Setup.exe, for computers that will not run it (Jerry, 12/13/2026). Every installer build
+zips them with that build's files (`tools/lib/build_script_zip.py`). **A step changed in
+`vistatype.iss` has to be changed in the script too.** It differs on purpose in two ways: no
+uninstaller, and an older add-in or template is copied to Documents before it is replaced.
+`tests/installer/Test-ScriptInstall.ps1` runs it on the build box against throwaway folders.
+
 ## The license the installer has to carry
 
 **The GPLv3**, for the add-in itself. Shown on the wizard's license page (`LicenseFile`) and

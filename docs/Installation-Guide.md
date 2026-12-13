@@ -360,6 +360,32 @@ ribbon; otherwise contact us (below) so we don’t remove your customizations. R
 
 ---
 
+## If the installer won’t run: the script install
+
+Some computers don’t allow a downloaded `.exe` to run. Try this before the manual installation
+below. It installs everything the installer does: the macros, the ribbon tabs, the Quick Access
+Toolbar, the large print template, and the VistaTypeLP Sans font.
+
+1. Download the zip named **VistaType LP *version* Script Install**, beside the installer on the
+   download page.
+2. Right-click the zip, choose **Properties**, tick **Unblock** if it is there, and click **OK**.
+3. Right-click the zip again and choose **Extract All…**.
+4. Close Word and Outlook.
+5. Open the folder you extracted and double-click **Run me to install VistaType LP**. Leave it
+   beside the **VistaType LP files** folder; it needs the files in there.
+6. A black window may show for a moment. Then choose how your Quick Access Toolbar should be set
+   up and press **Okay**. The choices are the same ones the installer gives.
+7. A message says VistaType LP was installed. If anything went wrong, a message says what, and a
+   log is saved on your Desktop.
+
+To update, do the same with the newer zip. VistaType LP will not be in Windows’ list of installed
+programs when it is installed this way.
+
+If a message says Windows did not allow the script to run, check step 2 first. If that does not
+help, use the manual installation.
+
+---
+
 ## Manual installation (only if you can’t run the installer)
 
 Some computers, often at schools and agencies, don't allow a downloaded `.exe` to run. On those

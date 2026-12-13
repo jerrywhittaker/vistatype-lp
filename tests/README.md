@@ -68,6 +68,10 @@ throwaway ribbon files. It needs Windows PowerShell, so it runs on the build box
 command is in its header) and not in `make test`. Run it after any change to how that script
 handles ribbon tabs. `test_merge_qat_user_groups.py` here only checks the rule is in the script.
 
+`tests/installer/Test-ScriptInstall.ps1` does the same for the script installer (no .exe): a clean
+install, an upgrade, all four toolbar choices, and the failures, in throwaway folders and a
+throwaway registry key. Run it after any change to `installer/scripts/Install-VistaTypeLP.ps1`.
+
 ## The VBA tests are separate
 
 They need Word, so they run on the build box: `make vba-test`, and `tests/vba/README.md`. This

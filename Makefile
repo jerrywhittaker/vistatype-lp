@@ -72,6 +72,8 @@ APPVER    := 3.0.794
 SETUP_EXE := VistaType LP and Braille Macros Setup $(APPVER).exe
 # The no-installer route, built beside every Setup.exe from the same dist/ files (Jerry, 12/8/2026).
 MANUAL_ZIP := VistaType LP $(APPVER) Manual Install.zip
+# The script installer, for computers that will not run the .exe (Jerry, 12/13/2026).
+SCRIPT_ZIP := VistaType LP $(APPVER) Script Install.zip
 VERDATE   := $(shell date +%-m/%-d/%Y)
 
 # Everything ISCC reads out of dist/. VistaType LP bundled a typeface, VistaTypeLP Legible,
@@ -513,6 +515,12 @@ installer-build: check-config check-branding $(if $(SIGNING),check-sign-config) 
 	scp -q "dist/$(MANUAL_ZIP)" "$(WIN_HOST):$(WIN_DIR)/dist/manual-staged.zip"
 	$(SSH) '$(WIN_PWSH) -NoProfile -Command "$$d = Join-Path ([Environment]::GetFolderPath(\"Desktop\")) \"VT Installer\"; Move-Item \"$(WIN_DIR)/dist/manual-staged.zip\" (Join-Path $$d \"$(MANUAL_ZIP)\") -Force"'
 	@echo "Built dist/$(MANUAL_ZIP)  (also copied to 'VT Installer' on the build box Desktop)"
+	@# The script-install zip: what this Setup.exe installs, put in by PowerShell instead
+	@# (tools/lib/build_script_zip.py). Made here so it can never be older than the .exe.
+	python3 tools/lib/build_script_zip.py "dist/$(SCRIPT_ZIP)" $(APPVER)
+	scp -q "dist/$(SCRIPT_ZIP)" "$(WIN_HOST):$(WIN_DIR)/dist/script-staged.zip"
+	$(SSH) '$(WIN_PWSH) -NoProfile -Command "$$d = Join-Path ([Environment]::GetFolderPath(\"Desktop\")) \"VT Installer\"; Move-Item \"$(WIN_DIR)/dist/script-staged.zip\" (Join-Path $$d \"$(SCRIPT_ZIP)\") -Force"'
+	@echo "Built dist/$(SCRIPT_ZIP)  (also copied to 'VT Installer' on the build box Desktop)"
 	@# Keep only the newest three Setup.exe files in dist/ ON THE BOX (12/4/2026): every build
 	@# left one there, 67 of them by then, and C: on the box was down to 4 GB. Newest by version
 	@# number, not by date. Only dist/ on the box - never the Desktop "VT Installer" folder,
