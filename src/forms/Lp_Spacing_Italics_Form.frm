@@ -169,7 +169,7 @@ Private Sub UserForm_Initialize()
     LineLabel.Caption = "Line spacing"
     LetterLabel.Caption = "Letter spacing"
     FontLabel.Caption = "Preferred font for new documents"
-    FontLabel.Accelerator = "F"          ' moves to its list, like the other row labels
+    FontLabel.Accelerator = "F"
     LineReset.Caption = "W3C WCAG"
     LineReset.Accelerator = "W"
     LineReset.ControlTipText = "W3C WCAG Line Spacing Button"
