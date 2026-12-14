@@ -24,6 +24,8 @@ Attribute VB_Exposed = False
 ' it - there is nothing to keep, so a plain close is already Cancel and the form has no
 ' UserForm_QueryClose.
 '
+' Version: 1.3  Date: 12/13/2026 - headings in capitals, Jerry's own words for the preferred font, and
+'                                This Document Only and Save as My Default moved to the end (Jerry)
 ' Version: 1.2  Date: 12/13/2026 - the new name of 424, and Preferred Font for New Documents (Jerry)
 ' Version: 1.1  Date: 11/26/2026 - the scroll bar never showed and the note's end was out of
 '                                reach (Jerry, 3.0.720: "the text has been truncated and needs a
@@ -41,11 +43,11 @@ Private Sub Close_Me_Click()
     Unload Me
 End Sub
 
-' The note, paragraph by paragraph. A heading is a paragraph of its own (a text box has no bold).
+' The note, paragraph by paragraph. A heading is a paragraph of its own, in capitals (a text box has no bold).
 Private Function AboutText() As String
     Dim m As String
 
-    m = "Using the ""Spacing, Italics, & Font Choice"""
+    m = "USING THE ""SPACING, ITALICS, & FONT CHOICE"""
     m = m & vbCrLf & vbCrLf _
       & "The two most important readability factors for large print are font size and white " _
       & "space. White space includes margin sizes, line spacing (the size of white space " _
@@ -60,7 +62,7 @@ Private Function AboutText() As String
       & "letter spacing. VistaType LP handles this automatically and it shows the point size " _
       & "of that spacing based on the chosen point size."
     m = m & vbCrLf & vbCrLf _
-      & "Choice Buttons Controlling White Space Size"
+      & "CHOICE BUTTONS CONTROLLING WHITE SPACE SIZE"
     m = m & vbCrLf & vbCrLf _
       & """VTLP V2 (APH)"" - the starting settings. The ""VistaType LP Version 2 (APH)"" " _
       & "setting is close to the spacing in earlier versions of VistaType LP, and close to " _
@@ -80,7 +82,31 @@ Private Function AboutText() As String
       & "An older book that has no settings of its own gets your default when you re-attach " _
       & "the template. If you have never saved a default, it gets the VTLP V2 (APH) settings."
     m = m & vbCrLf & vbCrLf _
-      & "Save as My Default"
+      & "PREFERRED FONT FOR NEW DOCUMENTS"
+    m = m & vbCrLf & vbCrLf _
+      & "This will change the font choice for new documents. A font choice of ""None"" will " _
+      & "force you to choose the font for the new document on the ""Attach LP Template & " _
+      & "Select Output Media (338)"" form."
+    m = m & vbCrLf & vbCrLf _
+      & "ITALICS"
+    m = m & vbCrLf & vbCrLf _
+      & "Large print does not use italic type, because slanted letters are harder to read. " _
+      & "VistaType LP takes the slant away and marks those words another way."
+    m = m & vbCrLf & vbCrLf _
+      & "The starting choice is a dashed underline. You can choose a color instead: blue, " _
+      & "green, orange, red or violet. The words then appear in that color, with no " _
+      & "underline."
+    m = m & vbCrLf & vbCrLf _
+      & "Caution: Choose a color the book does not already use for something else. If the " _
+      & "book has words in green for another reason, green italics would look the same as " _
+      & "those words, and the reader could not tell them apart."
+    m = m & vbCrLf & vbCrLf _
+      & "THIS DOCUMENT ONLY"
+    m = m & vbCrLf & vbCrLf _
+      & "Choose this for one special book. The settings go into this book and nowhere else. " _
+      & "Your default stays the same."
+    m = m & vbCrLf & vbCrLf _
+      & "SAVE AS MY DEFAULT"
     m = m & vbCrLf & vbCrLf _
       & "Choose this when you want these settings for most of your books."
     m = m & vbCrLf & vbCrLf _
@@ -96,32 +122,6 @@ Private Function AboutText() As String
     m = m & vbCrLf & vbCrLf _
       & "Note: Nothing is saved until you press Okay on Attach Template Form (338). If you " _
       & "press Cancel there, your default stays as it was."
-    m = m & vbCrLf & vbCrLf _
-      & "This Document Only"
-    m = m & vbCrLf & vbCrLf _
-      & "Choose this for one special book. The settings go into this book and nowhere else. " _
-      & "Your default stays the same."
-    m = m & vbCrLf & vbCrLf _
-      & "Preferred Font for New Documents"
-    m = m & vbCrLf & vbCrLf _
-      & "This is the font that is already chosen when you attach the large print template to " _
-      & "a new document. You can still choose the other font for any one document. Choose " _
-      & "None if you want to pick the font each time. It is remembered for all new " _
-      & "documents, even when you choose This Document Only, and it does not change the font " _
-      & "of a document that is already in large print."
-    m = m & vbCrLf & vbCrLf _
-      & "Italics"
-    m = m & vbCrLf & vbCrLf _
-      & "Large print does not use italic type, because slanted letters are harder to read. " _
-      & "VistaType LP takes the slant away and marks those words another way."
-    m = m & vbCrLf & vbCrLf _
-      & "The starting choice is a dashed underline. You can choose a color instead: blue, " _
-      & "green, orange, red or violet. The words then appear in that color, with no " _
-      & "underline."
-    m = m & vbCrLf & vbCrLf _
-      & "Caution: Choose a color the book does not already use for something else. If the " _
-      & "book has words in green for another reason, green italics would look the same as " _
-      & "those words, and the reader could not tell them apart."
 
     AboutText = m
 End Function

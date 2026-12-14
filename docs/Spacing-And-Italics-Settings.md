@@ -23,9 +23,8 @@ nor the user has a value saved. From 11/24 to 11/25/2026 the built-in values wer
 ones, and the W3C WCAG buttons were called Reset. A book attached in that time keeps 1.25 and
 0.12, because they were written into it.
 
-The buttons only change the list: nothing is kept until Okay. The italics row has a
-**Reset to dashed underline** button (Alt+S) that puts back the dashed underline (until
-11/26/2026 it said only Reset). **About line/letter spacing**
+The buttons only change the list: nothing is kept until Okay. The italics row has only its
+list; its Reset to dashed underline button was removed on 12/13/2026 (Jerry). **About line/letter spacing**
 (Alt+A) opens **About Line and Letter Spacing (429)** (`Lp_Spacing_About_Form`), Jerry's
 explanation of the two standards, the default and the italics choices. It is a read-only form
 rather than a message because the text, about 3,200 characters, is too long for one; it scrolls,

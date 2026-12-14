@@ -72,7 +72,7 @@ def test_the_red_x_is_a_plain_close(repo_root):
 
 def test_the_note_is_jerrys_text(repo_root):
     text = about_text(repo_root)
-    assert text.startswith('Using the "Spacing, Italics, & Font Choice"\n\n')
+    assert text.startswith('USING THE "SPACING, ITALICS, & FONT CHOICE"\n\n')
     assert len(text) > 1024          # why it is a form and not a message
     for phrase in (
         "The two most important readability factors for large print are font size and white space.",
@@ -85,10 +85,21 @@ def test_the_note_is_jerrys_text(repo_root):
         "the reader could not tell them apart.",
     ):
         assert phrase in text, phrase
-    # the headings stand on their own lines, a blank line before and after
-    for heading in ("Choice Buttons Controlling White Space Size", "Save as My Default",
-                    "This Document Only", "Preferred Font for New Documents", "Italics"):
-        assert f"\n\n{heading}\n\n" in text, heading
+    # the headings stand on their own lines in capitals, a blank line before and after, in the
+    # order Jerry asked for on 12/13/2026
+    places = []
+    for heading in ("CHOICE BUTTONS CONTROLLING WHITE SPACE SIZE", "PREFERRED FONT FOR NEW DOCUMENTS",
+                    "ITALICS", "THIS DOCUMENT ONLY", "SAVE AS MY DEFAULT"):
+        assert text.count(f"\n\n{heading}\n\n") == 1, heading
+        places.append(text.index(f"\n\n{heading}\n\n"))
+    assert places == sorted(places)
+
+
+def test_the_note_names_the_attach_form_by_its_own_title(repo_root):
+    """None sends the user to 338 to pick the font; the note must give that form's real title."""
+    frm = (Path(repo_root) / "src/forms/Lp_Attach_An_Lp_Template_Form.frm").read_bytes().decode("latin-1")
+    title = re.search(r'^\s+Caption\s+=\s+"(.*)"\r$', frm, re.M).group(1)
+    assert f'on the "{title}" form.' in about_text(repo_root)
 
 
 def test_the_note_is_plain_ascii(repo_root):

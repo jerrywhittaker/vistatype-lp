@@ -326,21 +326,18 @@ def test_the_spacing_buttons_on_424(repo_root):
     # the Alt keys, one letter each, none used twice on the box
     keys = re.findall(r'^\s+(\w+)\.Accelerator = "(\w)"\r?$', frm, re.M)
     assert dict(keys) == {"LineReset": "W", "LetterReset": "G", "LineAph": "V", "LetterAph": "P",
-                          "AboutSpacing": "A", "MarkerReset": "S", "FontLabel": "F"}
+                          "AboutSpacing": "A", "FontLabel": "F"}
     # with the ones set in the designer: Line, leTter, Italics, Document, My default, Okay, Cancel
     letters = list(dict(keys).values()) + list("LTIDMOC")
     assert len(letters) == len(set(letters))
 
 
-def test_the_italics_reset_button_on_424(repo_root):
-    """Jerry, 11/26/2026: the italics row's Reset says "Reset to dashed underline", keeps Alt+S
-    (an "s" in its own caption), and still puts the built-in marker back."""
+def test_424_has_no_italics_reset_button(repo_root):
+    """Jerry, 12/13/2026: Reset to dashed underline is gone - the button itself (its name is in the
+    .frx) and its code. Code left behind would stop the form opening."""
     import pathlib
-    frm = (pathlib.Path(repo_root) / "src/forms/Lp_Spacing_Italics_Form.frm").read_bytes().decode("latin-1")
-    init = re.search(r"Private Sub UserForm_Initialize\(\)\r\n(.*?)End Sub", frm, re.S).group(1)
-    assert 'MarkerReset.Caption = "Reset to dashed underline"' in init
-    assert 'MarkerReset.Accelerator = "S"' in init
-    assert 'MarkerReset.ControlTipText = "Reset to Dashed Underline Button"' in init
-    subs = dict(re.findall(r"Private Sub (\w+)_Click\(\)\r\n(.*?)End Sub", frm, re.S))
-    assert re.fullmatch(r"\s*MarkerList\.ListIndex = Lp_Pref_Marker_Index\(Lp_Pref_Builtin_Italics_Marker\(\)\)\s*",
-                        subs["MarkerReset"])
+    base = pathlib.Path(repo_root) / "src/forms"
+    assert b"MarkerReset" not in (base / "Lp_Spacing_Italics_Form.frm").read_bytes()
+    frx = (base / "Lp_Spacing_Italics_Form.frx").read_bytes()
+    assert b"MarkerList" in frx          # the names can be read from the .frx
+    assert b"MarkerReset" not in frx

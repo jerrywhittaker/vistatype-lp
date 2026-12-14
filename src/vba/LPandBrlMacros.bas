@@ -18,6 +18,9 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - Lp  - 12/13/2026 - FORMS 424 AND 429 (Jerry): 424 loses its Reset to dashed underline button. 429 has
+'           - Lp  - 12/13/2026 - its headings in capitals, new words for the preferred font, and This Document Only
+'           - Lp  - 12/13/2026 - and Save as My Default at the end. TESTS.
 ' Notes:    - Lp  - 12/13/2026 - PREFERRED FONT FOR NEW DOCUMENTS (Jerry): chosen in 424 - VistaTypeLP Sans (built in),
 '           - Lp  - 12/13/2026 - Tahoma or None - and kept in VistaType.ini. 338 opens on it for a new document; None
 '           - Lp  - 12/13/2026 - leaves both font buttons off, as before. Lp_Pref_Preferred_Font. TESTS.
