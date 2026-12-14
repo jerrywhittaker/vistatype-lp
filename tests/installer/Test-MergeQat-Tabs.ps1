@@ -19,6 +19,10 @@ Cases:
   3. A VistaType LP tab Word renumbered (the user moved or renamed it): refreshed in place, its
      groups not doubled - the 3.0.96 shape the #64 fix must not bring back.
   4. Upgrade from 2.2: "LP and BRL QAT Icons" removed (12/8/2026).
+  5. Issue #65 (12/13/2026): accented letters in the user's own names, and in the path of another
+     add-in's buttons, come through two installs, a Restore and an uninstall unchanged.
+     Remove-Qat.ps1 and the two qat-*.officeUI files must be beside Merge-Qat.ps1
+     (they are, in an unzipped Script Install).
 #>
 param(
     [Parameter(Mandatory=$true)][string]$MergeScript,
@@ -137,6 +141,39 @@ try {
     Check "4 2.2: 'LP and BRL QAT Icons' removed" ($r.Doc.SelectNodes("//mso:tab[@label='LP and BRL QAT Icons']", $r.Ns).Count -eq 0)
     $qat = $r.Doc.SelectSingleNode("//mso:tab[@id='vt_tab_VTLP_QAT_Icons']", $r.Ns)
     Check "4 2.2: VTLP QAT Icons added unticked" ($qat -and $qat.GetAttribute("visible") -eq "false")
+
+    # ---- 5. issue #65: accented letters ------------------------------------------------------
+    # Built from character codes: this file has no byte order mark either. e-acute, n-tilde, and
+    # a Greek letter that no Western code page holds.
+    $name  = "R" + [char]0xE9 + "vision a" + [char]0xF1 + "o " + [char]0x03B1
+    $other = "C:\Users\Ren" + [char]0xE9 + "\STARTUP\Other.dotm"
+    $accented = '<mso:customUI xmlns:mso="' + $MSO + '" xmlns:x7="' + $other + '"><mso:ribbon>' +
+        '<mso:qat><mso:sharedControls><mso:control idQ="x7:TheirButton" visible="true"/></mso:sharedControls></mso:qat>' +
+        '<mso:tabs><mso:tab id="mso_c1.65" label="' + $name + '"><mso:group id="mso_c2.65" label="' + $name + '">' +
+        '<mso:control idQ="mso:Bold" visible="true"/></mso:group></mso:tab></mso:tabs></mso:ribbon></mso:customUI>'
+    function Check-Accents($what, $path) {
+        $r = Read-Ribbon $path
+        $t = $r.Doc.SelectSingleNode("//mso:tab[@id='mso_c1.65']", $r.Ns)
+        Check "5 #65: ${what}: tab and group names unchanged" ($t -and $t.GetAttribute("label") -ceq $name -and
+            $t.SelectSingleNode("mso:group", $r.Ns).GetAttribute("label") -ceq $name)
+        $b = @($r.Doc.SelectNodes("//mso:sharedControls/mso:control", $r.Ns) | Where-Object { $_.GetAttribute("idQ") -like "*:TheirButton" })
+        Check "5 #65: ${what}: the other add-in's button still points at it" ($b.Count -eq 1 -and
+            $r.Doc.DocumentElement.GetNamespaceOfPrefix($b[0].GetAttribute("idQ").Split(":")[0]) -ceq $other)
+    }
+    $c5 = New-Case "accents" $accented
+    $dir = Split-Path $MergeScript
+    Invoke-Merge $c5; Check-Accents "first install" $c5
+    Invoke-Merge $c5; Check-Accents "second install" $c5
+    $full = Join-Path $dir "qat-template.officeUI"; $icons = Join-Path $dir "qat-icons-only.officeUI"
+    foreach ($mode in "Vista", "Restore") {
+        & powershell -NoProfile -ExecutionPolicy Bypass -File $MergeScript -Mode $mode -Tabs Install -FullTemplate $full `
+            -IconsTemplate $icons -TabsTemplate $TabsTemplate -TargetPaths $c5 | Out-Null
+    }
+    Check-Accents "Replace, then Restore" $c5
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $MergeScript -Mode Vista -Tabs Install -FullTemplate $full `
+        -IconsTemplate $icons -TabsTemplate $TabsTemplate -TargetPaths $c5 | Out-Null
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir "Remove-Qat.ps1") -TargetPaths $c5 | Out-Null
+    Check-Accents "uninstall" $c5
 }
 finally {
     Remove-Item -Recurse -Force $root -ErrorAction SilentlyContinue

@@ -127,7 +127,7 @@ function Import-NamespaceFor($destDoc, $srcDoc, $el) {
 function Load-Template([string]$path, [string]$node = "sharedControls") {
     if (-not $path)                        { throw "no template path supplied" }
     if (-not (Test-Path -LiteralPath $path)) { throw "template not found: $path" }
-    $text = (Get-Content -LiteralPath $path -Raw).Replace("__VT_DOTM_PATH__", $DotmPath)
+    $text = [System.IO.File]::ReadAllText($path).Replace("__VT_DOTM_PATH__", $DotmPath)
     [xml]$doc = $text
     $holder = $doc.SelectSingleNode("//*[local-name()='$node']")
     if (-not $holder) { throw "no $node in $path" }
@@ -166,6 +166,17 @@ function Copy-Tree($doc, $srcDoc, $item, $prefixMap) {
         [void]$el.AppendChild((Copy-Tree $doc $srcDoc $child $prefixMap))
     }
     return $el
+}
+
+# Word.officeUI is UTF-8, usually with no byte order mark. Get-Content in Windows PowerShell 5.1
+# reads such a file in the local code page, so every accented letter in the user's own names was
+# garbled, and again on each later install (issue #65). The XML reader goes by the file itself.
+# A stream, not the path: Load(path) would treat the path as a web-style address.
+function Read-Xml([string]$path) {
+    $d = New-Object System.Xml.XmlDocument
+    $s = [System.IO.File]::OpenRead($path)
+    try { $d.Load($s) } finally { $s.Close() }
+    return $d
 }
 
 function Save-Xml($doc, $path) {
@@ -382,7 +393,7 @@ function Apply-One([string]$Target) {
     }
 
     if ($exists) {
-        [xml]$doc = Get-Content -LiteralPath $Target -Raw
+        $doc = Read-Xml $Target
     } else {
         [xml]$doc = "<mso:customUI xmlns:mso=`"$MSO`"><mso:ribbon><mso:qat>" +
                     "<mso:sharedControls></mso:sharedControls></mso:qat></mso:ribbon></mso:customUI>"
@@ -403,7 +414,7 @@ function Apply-One([string]$Target) {
     # Restore: swap the live toolbar entries for the saved ones, in place. Everything else in
     # the document -- the user's ribbon tabs and groups, and VistaType's -- is left alone.
     if ($restoreFromBackup) {
-        [xml]$bakDoc = Get-Content -LiteralPath $bak -Raw
+        $bakDoc = Read-Xml $bak
         $bakShared = $bakDoc.SelectSingleNode("//*[local-name()='sharedControls']")
         if ($bakShared) {
             foreach ($c in (Get-Elements $shared)) { [void]$shared.RemoveChild($c) }

@@ -69,6 +69,17 @@ function Key($doc, $el) {
     $p, $l = Split-IdQ $idQ
     return "$($el.LocalName)|$(Resolve-Uri $doc $p)|$l"
 }
+# Word.officeUI is UTF-8, usually with no byte order mark. Get-Content in Windows PowerShell 5.1
+# reads such a file in the local code page, so every accented letter in the user's own names was
+# garbled, and again on each later install (issue #65). The XML reader goes by the file itself.
+# A stream, not the path: Load(path) would treat the path as a web-style address.
+function Read-Xml([string]$path) {
+    $d = New-Object System.Xml.XmlDocument
+    $s = [System.IO.File]::OpenRead($path)
+    try { $d.Load($s) } finally { $s.Close() }
+    return $d
+}
+
 function Save-Xml($doc, $path) {
     $settings = New-Object System.Xml.XmlWriterSettings
     $settings.Encoding = New-Object System.Text.UTF8Encoding($false)   # UTF-8, no BOM
@@ -152,7 +163,7 @@ function Clean-One([string]$Target) {
         Write-Log "  $Target : no manifest; identifying our entries by add-in path"
     }
 
-    [xml]$doc = Get-Content -LiteralPath $Target -Raw
+    $doc = Read-Xml $Target
 
     # Ribbon tabs first, and INDEPENDENTLY of the toolbar. Someone who chose "leave my
     # toolbar alone" still has our tabs, and returning early because there is no toolbar
@@ -209,7 +220,7 @@ function Clean-One([string]$Target) {
         # groups, and from 3.0.34 VistaType's tabs too. Saving it over the top throws all of
         # that away silently, which is the opposite of what this script promises. (It did
         # exactly that in 3.0.33.)
-        [xml]$bakDoc = Get-Content -LiteralPath $bak -Raw
+        $bakDoc = Read-Xml $bak
         $bakShared = Shared-Of $bakDoc
         if ($bakShared) {
             $keptKeys = @{}

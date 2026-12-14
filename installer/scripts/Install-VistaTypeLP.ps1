@@ -474,7 +474,9 @@ function Install-Template([string]$ver) {
 
 # How many VistaType LP buttons a Word.officeUI holds, on the toolbar ('qat') or ribbon ('tabs').
 function Get-ButtonCount([string]$path, [string]$part) {
-    [xml]$d = Get-Content -LiteralPath $path -Raw
+    $d = New-Object System.Xml.XmlDocument       # not Get-Content: see Read-Xml in Merge-Qat.ps1
+    $s = [System.IO.File]::OpenRead($path)
+    try { $d.Load($s) } finally { $s.Close() }
     $n = 0
     foreach ($c in $d.SelectNodes("//*[local-name()='$part']//*[@idQ]")) {
         $p = $c.GetAttribute('idQ').Split(':')[0]
