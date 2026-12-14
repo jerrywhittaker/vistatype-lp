@@ -84,6 +84,7 @@ def test_the_note_is_jerrys_text(repo_root):
         "double-A (AA) level",
         "If you have never saved a default, it gets the VTLP V2 (APH) settings.",
         "Nothing is saved until you press Okay on Attach Template Form (338).",
+        "It is remembered even when you choose This Document Only.",
         "blue, green, orange, red or violet",
         "the reader could not tell them apart.",
     ):

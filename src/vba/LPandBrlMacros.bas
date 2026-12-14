@@ -22,7 +22,8 @@ Attribute VB_Name = "LPandBrlMacros"
 '           - Lp  - 12/13/2026 - its headings in capitals, new words for the preferred font, and This Document Only
 '           - Lp  - 12/13/2026 - and Save as My Default at the end.
 '           - Lp  - 12/13/2026 - 424's About line/letter spacing button now says About these settings.
-'           - Lp  - 12/13/2026 - 429's title is now About These Settings. TESTS.
+'           - Lp  - 12/13/2026 - 429's title is now About These Settings.
+'           - Lp  - 12/13/2026 - 429 says the preferred font is remembered even with This Document Only. TESTS.
 ' Notes:    - Lp  - 12/13/2026 - PREFERRED FONT FOR NEW DOCUMENTS (Jerry): chosen in 424 - VistaTypeLP Sans (built in),
 '           - Lp  - 12/13/2026 - Tahoma or None - and kept in VistaType.ini. 338 opens on it for a new document; None
 '           - Lp  - 12/13/2026 - leaves both font buttons off, as before. Lp_Pref_Preferred_Font. TESTS.

@@ -24,6 +24,7 @@ Attribute VB_Exposed = False
 ' it - there is nothing to keep, so a plain close is already Cancel and the form has no
 ' UserForm_QueryClose.
 '
+' Version: 1.5  Date: 12/13/2026 - the preferred font is remembered even with This Document Only (Jerry)
 ' Version: 1.4  Date: 12/13/2026 - title was About Line and Letter Spacing (Jerry)
 ' Version: 1.3  Date: 12/13/2026 - headings in capitals, Jerry's own words for the preferred font, and
 '                                This Document Only and Save as My Default moved to the end (Jerry)
@@ -87,7 +88,8 @@ Private Function AboutText() As String
     m = m & vbCrLf & vbCrLf _
       & "This will change the font choice for new documents. A font choice of ""None"" will " _
       & "force you to choose the font for the new document on the ""Attach LP Template & " _
-      & "Select Output Media (338)"" form."
+      & "Select Output Media (338)"" form. It is remembered even when you choose This Document " _
+      & "Only."
     m = m & vbCrLf & vbCrLf _
       & "ITALICS"
     m = m & vbCrLf & vbCrLf _
