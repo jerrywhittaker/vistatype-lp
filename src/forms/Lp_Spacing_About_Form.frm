@@ -14,8 +14,8 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 
-' Lp_Spacing_About_Form - About Line and Letter Spacing (429), opened by the About line/letter
-' spacing button (Alt+A) on Spacing, Italics, & Font Choice (424). A read-only note: Jerry's
+' Lp_Spacing_About_Form - About Line and Letter Spacing (429), opened by the About these
+' settings button (Alt+A) on Spacing, Italics, & Font Choice (424). A read-only note: Jerry's
 ' explanation of the spacing standards, the default and the italics choices.
 '
 ' The note runs to about 3,200 characters, past what a MsgBox shows (about 1,024), so it is a

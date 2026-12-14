@@ -50,6 +50,9 @@ def test_424s_about_button_opens_it(repo_root):
     frm = (Path(repo_root) / "src/forms/Lp_Spacing_Italics_Form.frm").read_bytes().decode("latin-1")
     body = re.search(r"Private Sub AboutSpacing_Click\(\)\r\n(.*?)End Sub", frm, re.S).group(1)
     assert re.fullmatch(rf"\s*{FORM}\.Show\s*", body)
+    # Jerry, 12/13/2026: it said About line/letter spacing until then
+    assert 'AboutSpacing.Caption = "About these settings"' in frm
+    assert 'AboutSpacing.ControlTipText = "About These Settings Button"' in frm
 
 
 def test_okay_only_closes_it(repo_root):

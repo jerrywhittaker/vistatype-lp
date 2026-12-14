@@ -26,7 +26,7 @@ Attribute VB_Exposed = False
 ' 0.07 (Alt+V line, Alt+P letter) - the APH values are the built-in ones the box starts with. The
 ' italics row has only its list; Dashed underline is the first choice in it. The row labels'
 ' Alt keys (Alt+L, Alt+T, Alt+I) move to their lists. "This document only" (Alt+D) or "Save as my
-' default" (Alt+M) covers all three. "About line/letter spacing" (Alt+A) opens About Line and
+' default" (Alt+M) covers all three. "About these settings" (Alt+A) opens About Line and
 ' Letter Spacing (429), Jerry's explanation of the settings.
 '
 ' Preferred font for new documents (Alt+F; Jerry, 12/13/2026): VistaTypeLP Sans, Tahoma or None. It
@@ -46,6 +46,7 @@ Attribute VB_Exposed = False
 ' still changes nothing. Cancel and the red X leave the publics alone - a plain close is already
 ' Cancel, so the form has no UserForm_QueryClose.
 '
+' Version: 1.5  Date: 12/13/2026 - About line/letter spacing now says About these settings (Jerry)
 ' Version: 1.4  Date: 12/13/2026 - the italics row's Reset to dashed underline button is gone (Jerry)
 ' Version: 1.3  Date: 12/13/2026 - Preferred font for new documents, above the italics row; the box is
 '                               now Spacing, Italics, & Font Choice (Jerry)
@@ -179,9 +180,9 @@ Private Sub UserForm_Initialize()
     LetterAph.Caption = "VTLP V2 (APH)"
     LetterAph.Accelerator = "P"
     LetterAph.ControlTipText = "VTLP V2 (APH) Letter Spacing Button"
-    AboutSpacing.Caption = "About line/letter spacing"
+    AboutSpacing.Caption = "About these settings"
     AboutSpacing.Accelerator = "A"
-    AboutSpacing.ControlTipText = "About Line/Letter Spacing Button"
+    AboutSpacing.ControlTipText = "About These Settings Button"
 
     LineList.Clear
     For Each v In Lp_Pref_Line_Values()
