@@ -18,6 +18,10 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - DN  - 12/14/2026 - BLANK EQUATIONS IN DAISY BOOKS (issue #66, Jerry): an equation's picture that is not
+'           - DN  - 12/14/2026 - where the .xml says is looked for in the book's images folder, also with "_" for
+'           - DN  - 12/14/2026 - "-" (Sh_MathML_Picture_Files). Message 313 counts MathType equations left with no
+'           - DN  - 12/14/2026 - picture as blank (Sh_MathML_Still_Shows). TESTS.
 ' Notes:    - Lp  - 12/13/2026 - FORMS 424 AND 429 (Jerry): 424 loses its Reset to dashed underline button. 429 has
 '           - Lp  - 12/13/2026 - its headings in capitals, new words for the preferred font, and This Document Only
 '           - Lp  - 12/13/2026 - and Save as My Default at the end.
@@ -3480,6 +3484,10 @@ Public Lp_Pic_Percent As String
 Public Sh_GP_String_1 As String
 Public Sh_GP_String_2 As String   ' the conversion's large print or braille choice (325), "LP" or "BRL"
 Public Sh_GP_String_3 As String   ' the conversion's equation choice (398), "OMML", "MATHTYPE" or "PICTURE"
+' The conversion's MathType equations (issue #66): how many went in, and how many of those with no
+' picture from the book, so blank on the page until MathType draws them. Set by Sh_MathML_Put_In.
+Private Sh_Math_MT_Count As Long
+Private Sh_Math_MT_Blank As Long
 ' Sh_GP_Boolean_1 and Sh_GP_Counter_1 stood here until 9/4/2026. Only
 ' Sh_Is_End_Paragraph_Mark_Included ever wrote them and nothing ever read them back, so they went
 ' with that macro when Change Picture Color stopped round-tripping. Sh_GP_String_1 and
@@ -41579,6 +41587,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
 '
 ' Automatically converts an .xml (NIMAS or DAISY) file into a Word Document with reference pages tagged with $pg
 '
+' Version: 4.5  Date: 12/14/2026 - message 313 says how many MathType equations are blank, with no picture found in the book's folder, instead of saying each one shows its picture (issue #66, Jerry)
 ' Version: 4.4  Date: 12/3/2026 - ISSUE #59, SECOND TRY (Jerry): 4.3's mark was cleared by the next edit and Word still guessed during the equations and while box 401 waited (measured). Detect language automatically now stays off from the import to the very end; at each way out Sh_Language_Check_Back marks the book as checked and puts the setting back (zero guesses, measured, one run)
 ' Version: 4.3  Date: 12/3/2026 - NO LANGUAGE GUESSES AFTER THE IMPORT (issue #59, Jerry): the book is marked as already language-checked (Content.LanguageDetected = True) before Detect language automatically is put back on, because with it back on and the book unmarked, Word re-guessed short lines as soon as the picture loop touched the book - Italian, French and German on English text, and correct Spanish overwritten (measured). Marked first, nothing was guessed (measured, one run). The mark is not kept in the saved .docx
 ' Version: 4.2  Date: 12/3/2026 - THE BOOK'S OWN LANGUAGES (Jerry): each xml:lang gets a lang beside it (Sh_Copy_XmlLang_To_Lang) and the book's language goes on <body> (Sh_Book_Language), because Word's importer reads only lang=; Detect language automatically is off for the InsertFile line only and put back straight after, since with it on the importer drops lang= and guesses (Spanish came in English, "6,000 lb = _______ T" in French - measured). 4.1's conversion-long switch is taken out
@@ -42074,8 +42083,8 @@ Sub Sh_Convert_XML_File_To_Word_Document()
             ' Chosen anyway, on 400: there is nothing here to draw them, so they keep their
             ' pictures until the book reaches a machine that has MathType.
             If mathNote <> "" Then mathNote = mathNote & vbCr & vbCr
-            mathNote = mathNote & "MathType is not installed on this computer, so the MathType equations " & _
-                       "show their pictures from the book (a blank space where the book has none) and " & _
+            mathNote = mathNote & "MathType is not installed on this computer to format the equations, " & _
+                       Sh_MathML_Still_Shows(Sh_Math_MT_Count, Sh_Math_MT_Blank) & " They " & _
                        "cannot be edited here. On a computer with MathType, open the MathType tab and " & _
                        "click Format Equations once."
         ElseIf Sh_GP_String_2 = "BRL" Then
@@ -42087,8 +42096,8 @@ Sub Sh_Convert_XML_File_To_Word_Document()
             ' so 295 is shown, not 401, and 313 says so. Sh_MathType_Format_Equations keeps its
             ' forBraille branch for now, though the converter no longer reaches it.
             If mathNote <> "" Then mathNote = mathNote & vbCr & vbCr
-            mathNote = mathNote & "Braille: MathType did not format the equations, so they show their " & _
-                       "pictures from the book (a blank space where the book has none). They are " & _
+            mathNote = mathNote & "Braille: MathType did not format the equations, " & _
+                       Sh_MathML_Still_Shows(Sh_Math_MT_Count, Sh_Math_MT_Blank) & " They are " & _
                        "complete MathType equations. To format them, open the MathType tab and click " & _
                        "Format Equations once."
         Else
@@ -42433,7 +42442,7 @@ FormatTheEquations:
             ' forward, since its home is the book now.
             If mathNote <> "" Then mathNote = mathNote & vbCr & vbCr
             mathNote = mathNote & "The equations were not formatted, because VistaType LP (402) was canceled, " & _
-                       "so each one still shows its picture from the book. When MathType is set up, " & _
+                       Sh_MathML_Still_Shows(Sh_Math_MT_Count, Sh_Math_MT_Blank) & " When MathType is set up, " & _
                        "click Format Equations on the MathType tab, then save the book."
         Else
             Sh_Progress_Show
@@ -42447,8 +42456,8 @@ FormatTheEquations:
             ' MathType settings, which may be set for large print (Jerry, 10/22/2026).
             If Not Sh_MathType_Format_Equations(finalDoc, (Sh_GP_String_2 = "BRL")) Then
                 If mathNote <> "" Then mathNote = mathNote & vbCr & vbCr
-                mathNote = mathNote & "MathType could not be reached to format the equations, so each one still " & _
-                           "shows its picture from the book. To finish them, open the MathType tab and " & _
+                mathNote = mathNote & "MathType could not be reached to format the equations, " & _
+                           Sh_MathML_Still_Shows(Sh_Math_MT_Count, Sh_Math_MT_Blank) & " To finish them, open the MathType tab and " & _
                            "click Format Equations once."
             End If
             Sh_Progress_Show
@@ -43527,6 +43536,116 @@ Private Function Sh_MathML_Picture_Path(ByVal folderPath As String, ByVal altimg
     If folderPath <> "" And Right$(folderPath, 1) <> "\" Then folderPath = folderPath & "\"
     Sh_MathML_Picture_Path = folderPath & p
 End Function   '*** end of Sh_MathML_Picture_Path function ***
+
+Private Function Sh_File_Is_There(ByVal path As String) As Boolean
+    '
+    ' Version: 1.0  Date: 12/14/2026
+    '
+    ' True when path names one file that exists. Never raises: a path Windows will not read is
+    ' False, and so is one with * or ? in it, which Dir would match to some other file.
+
+    On Error Resume Next
+    If path = "" Or InStr(path, "*") > 0 Or InStr(path, "?") > 0 Then Exit Function
+    Sh_File_Is_There = (Dir(path, vbNormal) <> "")
+    If Err.Number <> 0 Then Sh_File_Is_There = False
+    Err.Clear
+End Function   '*** end of Sh_File_Is_There function ***
+
+Private Function Sh_MathML_Picture_Elsewhere(ByVal folderPath As String, ByVal namedPath As String) As String
+    '
+    ' Version: 1.0  Date: 12/14/2026 (issue #66)
+    '
+    ' Where an equation's picture is when it is not where the .xml says: in the book's images
+    ' folder itself, under its own name or with "_" for each "-". "" when it is not there either.
+    ' Bookshare's DAISY books are like this: the .xml says ./images/U00C00/EQp002-001.jpg and the
+    ' file is images\eqp002_001.jpg. (Windows does not mind capitals.)
+
+    Dim fileName As String, tryPath As String
+
+    If folderPath = "" Or namedPath = "" Then Exit Function
+    If Right$(folderPath, 1) <> "\" Then folderPath = folderPath & "\"
+    fileName = Mid$(namedPath, InStrRev(namedPath, "\") + 1)
+    If fileName = "" Then Exit Function
+
+    tryPath = folderPath & "images\" & fileName
+    If Not Sh_File_Is_There(tryPath) Then
+        tryPath = folderPath & "images\" & Replace(fileName, "-", "_")
+        If Not Sh_File_Is_There(tryPath) Then Exit Function
+    End If
+    Sh_MathML_Picture_Elsewhere = tryPath
+End Function   '*** end of Sh_MathML_Picture_Elsewhere function ***
+
+Private Function Sh_MathML_Picture_Files(ByVal folderPath As String, ByVal fragments As Variant) As Variant
+    '
+    ' Version: 1.0  Date: 12/14/2026 (issue #66)
+    '
+    ' The picture file of every equation in the book, an array 1 To n in the book's order. The file
+    ' the .xml names wins when it is there; otherwise Sh_MathML_Picture_Elsewhere looks for it.
+    '
+    ' A picture found elsewhere is used only when ONE named picture leads to it. Two that differ
+    ' only in their folder (U01\EQ1.jpg and U02\EQ1.jpg) would both find images\EQ1.jpg, and a
+    ' wrong equation on the page is worse than a blank one - so neither gets it. An equation whose
+    ' picture is not found keeps the path the .xml gives.
+
+    Dim named() As String, found() As String
+    Dim claims As Object, i As Long, n As Long, key As String
+
+    n = UBound(fragments) - LBound(fragments) + 1
+    If n <= 0 Then
+        Sh_MathML_Picture_Files = Array()
+        Exit Function
+    End If
+    ReDim named(1 To n)
+    ReDim found(1 To n)
+    Set claims = CreateObject("Scripting.Dictionary")
+
+    For i = 1 To n
+        named(i) = Sh_MathML_Picture_Path(folderPath, Sh_MathML_Altimg(fragments(LBound(fragments) + i - 1)))
+        found(i) = named(i)
+        If named(i) <> "" Then
+            If Not Sh_File_Is_There(named(i)) Then found(i) = Sh_MathML_Picture_Elsewhere(folderPath, named(i))
+        End If
+        If found(i) <> "" Then
+            key = LCase$(found(i))
+            If Not claims.Exists(key) Then
+                claims.Add key, LCase$(named(i))
+            ElseIf claims(key) <> LCase$(named(i)) Then
+                claims(key) = "*"          ' wanted by two different names
+            End If
+        End If
+    Next i
+
+    For i = 1 To n
+        If found(i) = "" Then
+            found(i) = named(i)
+        ElseIf LCase$(found(i)) <> LCase$(named(i)) Then
+            If claims(LCase$(found(i))) = "*" Then found(i) = named(i)
+        End If
+    Next i
+    Sh_MathML_Picture_Files = found
+End Function   '*** end of Sh_MathML_Picture_Files function ***
+
+Private Function Sh_MathML_Still_Shows(ByVal total As Long, ByVal blank As Long) As String
+    '
+    ' Version: 1.0  Date: 12/14/2026 (issue #66)
+    '
+    ' The part of message 313 that says what unformatted MathType equations look like on the page:
+    ' total of them went in, blank of those with no picture from the book.
+    '   Sh_MathML_Still_Shows(65, 0)  ->  "so each one still shows its picture from the book."
+
+    Dim s As String
+
+    If blank <= 0 Then
+        Sh_MathML_Still_Shows = "so each one still shows its picture from the book."
+        Exit Function
+    End If
+    If blank < total Then s = "so each one still shows its picture from the book, except that "
+    If blank >= total Then s = "and "
+    s = s & Format(blank, "#,##0") & IIf(blank = 1, " equation is", " equations are") & _
+        " blank on the page, because no usable picture was found in the book's folder. " & _
+        "Nothing is lost: a blank equation appears when MathType formats it."
+    Sh_MathML_Still_Shows = s
+End Function   '*** end of Sh_MathML_Still_Shows function ***
 
 Private Function Sh_MathML_With_Namespace(ByVal fragment As String, ByVal prefix As String) As String
     '
@@ -45902,6 +46021,8 @@ End Function   '*** end of Sh_MathML_Put_Equation function ***
 Private Function Sh_MathML_Put_MathType(ByVal r As Range, ByVal mathml As String, _
                                         ByVal picPath As String) As Boolean
     '
+    ' Version: 1.2  Date: 12/14/2026 - counts the equations that go in, and those that go in with the
+    '                                blank picture, for message 313 (issue #66)
     ' Version: 1.1  Date: 10/20/2026 - True as soon as the object is in its paragraph; a placeholder
     '                                still showing no longer sends the equation in twice (review)
     ' Version: 1.0  Date: 10/20/2026
@@ -45952,6 +46073,8 @@ Private Function Sh_MathML_Put_MathType(ByVal r As Range, ByVal mathml As String
     ' Only "nothing went in" is a failure.
     Set para = r.Paragraphs(1).Range
     If para.InlineShapes.count <= shapesBefore Then Exit Function
+    Sh_Math_MT_Count = Sh_Math_MT_Count + 1
+    If IsEmpty(size) Then Sh_Math_MT_Blank = Sh_Math_MT_Blank + 1
     Sh_MathML_Put_MathType = True
     Exit Function
 
@@ -46060,6 +46183,9 @@ Private Function Sh_MathML_Put_In(ByVal targetDoc As Document, ByVal fragments A
         ByVal prefix As String, ByVal mode As String, ByVal folderPath As String, _
         ByVal pctFrom As Single, ByVal pctTo As Single) As String
     '
+    ' Version: 1.5  Date: 12/14/2026 - the pictures are found for the whole book before the walk
+    '                                (Sh_MathML_Picture_Files), in the images folder when they are
+    '                                not where the .xml says (issue #66)
     ' Version: 1.4  Date: 10/20/2026 - "MATHTYPE": each equation goes in as a MathType equation
     '                                (Sh_MathML_Put_MathType); one that cannot falls back to a
     '                                Word equation, then to its picture, and both are counted
@@ -46105,8 +46231,11 @@ Private Function Sh_MathML_Put_In(ByVal targetDoc As Document, ByVal fragments A
     Dim picPath As String, msg As String
     Dim errNum As Long, errText As String
     Dim placeAt As Variant, shift As Long, grown As Long
+    Dim picFiles As Variant
     Dim ph As String
 
+    Sh_Math_MT_Count = 0
+    Sh_Math_MT_Blank = 0
     n = UBound(fragments) - LBound(fragments) + 1
     If n <= 0 Then Exit Function
 
@@ -46141,6 +46270,8 @@ Private Function Sh_MathML_Put_In(ByVal targetDoc As Document, ByVal fragments A
 
     On Error GoTo PutInFailed
 
+    picFiles = Sh_MathML_Picture_Files(folderPath, fragments)
+
     ' The book is brand new, so its undo list holds nothing the user wants - and every insertion
     ' costs three times as much with it there.
     targetDoc.UndoClear
@@ -46173,7 +46304,7 @@ Private Function Sh_MathML_Put_In(ByVal targetDoc As Document, ByVal fragments A
         Else
             lenBefore = targetDoc.Content.End
             phEnd = r.End
-            picPath = Sh_MathML_Picture_Path(folderPath, Sh_MathML_Altimg(fragments(LBound(fragments) + i - 1)))
+            picPath = picFiles(i)
 
             Select Case mode
                 Case "OMML"

@@ -5,6 +5,10 @@ Attribute VB_Name = "TestMathML"
 '@uses Sh_MathML_To_Placeholders
 '@uses Sh_MathML_Altimg
 '@uses Sh_MathML_Picture_Path
+'@uses Sh_File_Is_There
+'@uses Sh_MathML_Picture_Elsewhere
+'@uses Sh_MathML_Picture_Files
+'@uses Sh_MathML_Still_Shows
 '@uses Sh_MathML_With_Namespace
 '@uses Sh_Strip_Xml_Declaration
 '@uses Sh_OMML_Package
@@ -27,6 +31,7 @@ Attribute VB_Name = "TestMathML"
 ' From the review of 10/18/2026: start tags read with their quoted values (a ">" in alttext), and
 ' the altimg unescaped as XML and as a URL.
 '
+' Version: 1.6  Date: 12/14/2026 - an equation picture that is not where the .xml says (issue #66)
 ' Version: 1.5  Date: 11/5/2026  - long division as a Word equation keeps its dividend (issue #50):
 '                                reshaped for Word's own stylesheet, which is run on it
 ' Version: 1.4  Date: 10/20/2026 - brackets MML2OMML.XSL used to split, (-5) into "(|5)" (issue #38):
@@ -49,6 +54,44 @@ Private Function NIMAS_Sample() As String
         "<p>Then <m:math id=""m2"" display=""inline"" altimg=""./images/U07C01/EQp010-002.jpg"" alttext="""">" & vbCrLf & _
         "  <m:msup><m:mi>y</m:mi><m:mn>2</m:mn></m:msup>" & vbCrLf & "</m:math>.</p></dtbook>"
 End Function
+
+Private Function Pic_Eq(ByVal altimg As String) As String
+    Pic_Eq = "<m:math altimg=""" & altimg & """><m:mi>x</m:mi></m:math>"
+End Function
+
+Private Sub Pic_Book_File(ByVal path As String)
+    Dim f As Integer
+    f = FreeFile
+    Open path For Output As #f
+    Print #f, "x"
+    Close #f
+End Sub
+
+Private Function Pic_Book() As String
+    ' A book folder in TEMP whose pictures are named as issue #66's are.
+    Dim b As String
+    b = Environ$("TEMP") & "\VistaType-eqpics-test\"
+    On Error Resume Next
+    MkDir b
+    MkDir b & "images"
+    MkDir b & "images\U01"
+    On Error GoTo 0
+    Pic_Book_File b & "images\eqp002_001.jpg"
+    Pic_Book_File b & "images\eqp003_001.jpg"
+    Pic_Book_File b & "images\U01\EQp003-001.jpg"
+    Pic_Book_File b & "images\eqp004_001.jpg"
+    Pic_Book_File b & "images\EQp005-001.jpg"
+    Pic_Book = b
+End Function
+
+Private Sub Pic_Book_Gone(ByVal b As String)
+    On Error Resume Next
+    Kill b & "images\U01\*.jpg"
+    Kill b & "images\*.jpg"
+    RmDir b & "images\U01"
+    RmDir b & "images"
+    RmDir Left$(b, Len(b) - 1)
+End Sub
 
 Private Function Eq(ByVal body As String) As String
     ' One equation as Sh_MathML_Put_Equation receives it: the namespace back on its own tag.
@@ -269,6 +312,49 @@ Public Function TestMathML_Suite() As TestSuite
     With Suite.Test("the picture path reads entities and escapes")
         .IsEqual Sh_MathML_Picture_Path("C:\Books\Imagine IM  A1 7&8\", "./images/7&amp;8/EQ%201.jpg"), _
             "C:\Books\Imagine IM  A1 7&8\images\7&8\EQ 1.jpg"
+    End With
+
+    ' --- Issue #66: the pictures are in the book, under other names than the .xml gives.
+    Dim bk As String
+    bk = Pic_Book()
+
+    With Suite.Test("equation pictures not where the .xml says are found in the images folder")
+        f = Sh_MathML_Picture_Files(bk, Array(Pic_Eq("./images/U00C00/EQp002-001.jpg"), _
+                Pic_Eq("./images/U01/EQp003-001.jpg"), Pic_Eq("./images/U09/EQp005-001.jpg"), _
+                Pic_Eq("./images/U09/EQp999-001.jpg"), Pic_Eq("")))
+        .IsEqual LBound(f), 1
+        .IsEqual UBound(f), 5
+        .IsEqual LCase$(f(1)), LCase$(bk & "images\eqp002_001.jpg"), "renamed and moved up a folder"
+        .IsEqual f(2), bk & "images\U01\EQp003-001.jpg", "the file the .xml names wins"
+        .IsEqual f(3), bk & "images\EQp005-001.jpg", "same name, moved up a folder"
+        .IsEqual f(4), bk & "images\U09\EQp999-001.jpg", "not found keeps the named path"
+        .IsEqual f(5), "", "no altimg, no picture"
+    End With
+
+    With Suite.Test("one picture two different names lead to is given to neither")
+        f = Sh_MathML_Picture_Files(bk, Array(Pic_Eq("images/U01/EQp004-001.jpg"), _
+                Pic_Eq("images/U02/EQp004-001.jpg")))
+        .IsEqual f(1), bk & "images\U01\EQp004-001.jpg"
+        .IsEqual f(2), bk & "images\U02\EQp004-001.jpg"
+        ' The same name twice is one picture used twice.
+        f = Sh_MathML_Picture_Files(bk, Array(Pic_Eq("images/U01/EQp004-001.jpg"), _
+                Pic_Eq("images/U01/EQp004-001.jpg")))
+        .IsEqual LCase$(f(2)), LCase$(bk & "images\eqp004_001.jpg")
+    End With
+
+    With Suite.Test("a path with a wildcard in it, or one Windows cannot read, is not a file")
+        .IsEqual Sh_File_Is_There(bk & "images\*.jpg"), False
+        .IsEqual Sh_File_Is_There("Q:\no such drive\a.jpg"), False
+        .IsEqual Sh_File_Is_There(""), False
+        .IsEqual Sh_File_Is_There(bk & "images\eqp002_001.jpg"), True
+    End With
+    Pic_Book_Gone bk
+
+    With Suite.Test("message 313 says when equations are blank")
+        .IsEqual Sh_MathML_Still_Shows(65, 0), "so each one still shows its picture from the book."
+        .IsEqual Left$(Sh_MathML_Still_Shows(65, 65), 43), "and 65 equations are blank on the page, bec"
+        .IsOk InStr(Sh_MathML_Still_Shows(65, 1), "except that 1 equation is blank") > 0, "one of 65"
+        .IsEqual InStr(Sh_MathML_Still_Shows(65, 65), "shows its picture"), 0
     End With
 
     ' --- Where the placeholders are, read once from the book's text (the speed fix).

@@ -354,6 +354,9 @@ somewhere else on purpose:
         - [ ] The same with MathType's tab not loaded in Word: the conversion still finishes, the
               equations show their pictures, and LP message **Operation Complete (313)** says to
               click Format Equations once on the MathType tab.
+        - [ ] A DAISY book whose equation pictures are named differently from the .xml (the Core
+              Curriculum DAISY book), MathType equations, then Cancel on LP message
+              **VistaType LP (402)**: the equations show their pictures, not empty boxes.
         - [ ] LP user form **Equations (398)**, Cancel, and again with the red X: LP message
               **VistaType LP (399)** says the book has not been converted, and nothing is.
         - [ ] A book with no MathML: LP user form **Equations (398)** never appears.
