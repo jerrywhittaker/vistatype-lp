@@ -21,7 +21,8 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Notes:    - Lp  - 12/13/2026 - FORMS 424 AND 429 (Jerry): 424 loses its Reset to dashed underline button. 429 has
 '           - Lp  - 12/13/2026 - its headings in capitals, new words for the preferred font, and This Document Only
 '           - Lp  - 12/13/2026 - and Save as My Default at the end.
-'           - Lp  - 12/13/2026 - 424's About line/letter spacing button now says About these settings. TESTS.
+'           - Lp  - 12/13/2026 - 424's About line/letter spacing button now says About these settings.
+'           - Lp  - 12/13/2026 - 429's title is now About These Settings. TESTS.
 ' Notes:    - Lp  - 12/13/2026 - PREFERRED FONT FOR NEW DOCUMENTS (Jerry): chosen in 424 - VistaTypeLP Sans (built in),
 '           - Lp  - 12/13/2026 - Tahoma or None - and kept in VistaType.ini. 338 opens on it for a new document; None
 '           - Lp  - 12/13/2026 - leaves both font buttons off, as before. Lp_Pref_Preferred_Font. TESTS.

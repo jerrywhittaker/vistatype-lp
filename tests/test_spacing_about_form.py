@@ -1,4 +1,4 @@
-"""About Line and Letter Spacing (429): Jerry's explanation behind 424's About button.
+"""About These Settings (429): Jerry's explanation behind 424's About button.
 
 Jerry, 11/26/2026: the About line/letter spacing button (Alt+A) on Spacing and Italics Settings
 (424) showed a message saying the explanation was still to come. His text runs to about 3,200
@@ -43,7 +43,7 @@ def about_text(repo_root):
 def test_the_form_exists_with_its_title_and_number(repo_root):
     frm = form_text(repo_root)
     assert (Path(repo_root) / "src" / "forms" / f"{FORM}.frx").exists()
-    assert re.search(r'^\s+Caption\s+=\s+"About Line and Letter Spacing \(429\)"\r$', frm, re.M)
+    assert re.search(r'^\s+Caption\s+=\s+"About These Settings \(429\)"\r$', frm, re.M)
 
 
 def test_424s_about_button_opens_it(repo_root):

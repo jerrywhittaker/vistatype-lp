@@ -1,4 +1,4 @@
-"""About Line and Letter Spacing (429): the whole note can be reached, with a scroll bar.
+"""About These Settings (429): the whole note can be reached, with a scroll bar.
 
 Jerry, 11/26/2026, on 3.0.720: "The text has been truncated and needs a scrollbar." Read from the
 .frx (this file does it the same way): the layout was right - Info_Text is a TextBox, MultiLine,

@@ -25,7 +25,7 @@ ones, and the W3C WCAG buttons were called Reset. A book attached in that time k
 
 The buttons only change the list: nothing is kept until Okay. The italics row has only its
 list; its Reset to dashed underline button was removed on 12/13/2026 (Jerry). **About these settings**
-(Alt+A) opens **About Line and Letter Spacing (429)** (`Lp_Spacing_About_Form`), Jerry's
+(Alt+A) opens **About These Settings (429)** (`Lp_Spacing_About_Form`), Jerry's
 explanation of the two standards, the default and the italics choices. It is a read-only form
 rather than a message because the text, about 3,200 characters, is too long for one; it scrolls,
 and Okay (Alt+O) or the red X closes it. From 11/25 to 11/26/2026 the button showed a message

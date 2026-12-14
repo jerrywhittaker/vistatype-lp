@@ -1,6 +1,6 @@
 VERSION 5.00
 Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} Lp_Spacing_About_Form 
-   Caption         =   "About Line and Letter Spacing (429)"
+   Caption         =   "About These Settings (429)"
    ClientHeight    =   9015.001
    ClientLeft      =   120
    ClientTop       =   465
@@ -14,7 +14,7 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 
-' Lp_Spacing_About_Form - About Line and Letter Spacing (429), opened by the About these
+' Lp_Spacing_About_Form - About These Settings (429), opened by the About these
 ' settings button (Alt+A) on Spacing, Italics, & Font Choice (424). A read-only note: Jerry's
 ' explanation of the spacing standards, the default and the italics choices.
 '
@@ -24,6 +24,7 @@ Attribute VB_Exposed = False
 ' it - there is nothing to keep, so a plain close is already Cancel and the form has no
 ' UserForm_QueryClose.
 '
+' Version: 1.4  Date: 12/13/2026 - title was About Line and Letter Spacing (Jerry)
 ' Version: 1.3  Date: 12/13/2026 - headings in capitals, Jerry's own words for the preferred font, and
 '                                This Document Only and Save as My Default moved to the end (Jerry)
 ' Version: 1.2  Date: 12/13/2026 - the new name of 424, and Preferred Font for New Documents (Jerry)

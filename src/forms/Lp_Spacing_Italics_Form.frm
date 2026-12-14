@@ -26,8 +26,8 @@ Attribute VB_Exposed = False
 ' 0.07 (Alt+V line, Alt+P letter) - the APH values are the built-in ones the box starts with. The
 ' italics row has only its list; Dashed underline is the first choice in it. The row labels'
 ' Alt keys (Alt+L, Alt+T, Alt+I) move to their lists. "This document only" (Alt+D) or "Save as my
-' default" (Alt+M) covers all three. "About these settings" (Alt+A) opens About Line and
-' Letter Spacing (429), Jerry's explanation of the settings.
+' default" (Alt+M) covers all three. "About these settings" (Alt+A) opens About These
+' Settings (429), Jerry's explanation of the settings.
 '
 ' Preferred font for new documents (Alt+F; Jerry, 12/13/2026): VistaTypeLP Sans, Tahoma or None. It
 ' is the font 338 opens on for a document that is not yet large print; None leaves the choice to
@@ -110,7 +110,7 @@ Private Sub LetterAph_Click()
     LetterList.ListIndex = Lp_Pref_Letter_Index(Lp_Pref_Builtin_Letter_Spacing())
 End Sub
 
-' Jerry's explanation of the spacing and italics settings, About Line and Letter Spacing (429)
+' Jerry's explanation of the spacing and italics settings, About These Settings (429)
 ' (11/26/2026). It is a form because the text is too long for a message.
 Private Sub AboutSpacing_Click()
     Lp_Spacing_About_Form.Show

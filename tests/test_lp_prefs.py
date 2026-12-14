@@ -304,7 +304,7 @@ def test_the_spacing_buttons_on_424(repo_root):
     """Jerry, 11/25/2026: each spacing row has a W3C WCAG button (LineReset / LetterReset, Reset
     until then) giving 1.25 and 0.12, and a VTLP V2 (APH) button (LineAph / LetterAph) giving the
     built-in 1.00 and 0.07. They only change the list; nothing is kept until Okay. About line/letter
-    spacing opens Jerry's text, About Line and Letter Spacing (429), since 11/26/2026 (it said the
+    spacing opens Jerry's text, About These Settings (429), since 11/26/2026 (it said the
     text was to come, through Sh_Say, until then)."""
     import pathlib
     frm = (pathlib.Path(repo_root) / "src/forms/Lp_Spacing_Italics_Form.frm").read_bytes().decode("latin-1")
