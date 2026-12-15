@@ -18,9 +18,11 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - DN  - 12/14/2026 - LARGE PRINT TOO (Jerry, after 3.0.803): the equation picture size fix below now
+'           - DN  - 12/14/2026 - applies whichever output is chosen on 325.
 ' Notes:    - DN  - 12/14/2026 - BRAILLE EQUATION PICTURES THREE TIMES TOO BIG (Jerry): a DAISY book's equation
 '           - DN  - 12/14/2026 - pictures marked 96 dots per inch that are really 300 go in at their printed size
-'           - DN  - 12/14/2026 - for braille (Sh_MathML_Picture_Scale). Large print is not changed. TESTS.
+'           - DN  - 12/14/2026 - for braille (Sh_MathML_Picture_Scale). TESTS.
 ' Notes:    - DN  - 12/14/2026 - BLANK EQUATIONS IN DAISY BOOKS (issue #66, Jerry): an equation's picture that is not
 '           - DN  - 12/14/2026 - where the .xml says is looked for in the book's images folder, also with "_" for
 '           - DN  - 12/14/2026 - "-" (Sh_MathML_Picture_Files). Message 313 counts MathType equations left with no
@@ -3492,7 +3494,7 @@ Public Sh_GP_String_3 As String   ' the conversion's equation choice (398), "OMM
 Private Sh_Math_MT_Count As Long
 Private Sh_Math_MT_Blank As Long
 ' How much the book's 96 dpi equation pictures are shrunk as they go in: 1 is not at all. Set by
-' Sh_MathML_Put_In from Sh_MathML_Picture_Scale, for braille only.
+' Sh_MathML_Put_In from Sh_MathML_Picture_Scale, for large print and braille alike.
 Private Sh_Math_Pic_Scale As Double
 ' Sh_GP_Boolean_1 and Sh_GP_Counter_1 stood here until 9/4/2026. Only
 ' Sh_Is_End_Paragraph_Mark_Included ever wrote them and nothing ever read them back, so they went
@@ -46080,8 +46082,8 @@ End Function   '*** end of Sh_MathML_Put_Equation function ***
 Private Function Sh_MathML_Put_MathType(ByVal r As Range, ByVal mathml As String, _
                                         ByVal picPath As String) As Boolean
     '
-    ' Version: 1.3  Date: 12/14/2026 - a picture wrongly marked 96 dpi goes in at its printed size for
-    '                                braille (Sh_Math_Pic_Scale)
+    ' Version: 1.3  Date: 12/14/2026 - a picture wrongly marked 96 dpi goes in at its printed
+    '                                size (Sh_Math_Pic_Scale)
     ' Version: 1.2  Date: 12/14/2026 - counts the equations that go in, and those that go in with the
     '                                blank picture, for message 313 (issue #66)
     ' Version: 1.1  Date: 10/20/2026 - True as soon as the object is in its paragraph; a placeholder
@@ -46150,8 +46152,8 @@ End Function   '*** end of Sh_MathML_Put_MathType function ***
 
 Private Function Sh_MathML_Put_Picture(ByVal r As Range, ByVal picPath As String) As Boolean
     '
-    ' Version: 1.4  Date: 12/14/2026 - a picture wrongly marked 96 dpi goes in at its printed size for
-    '                                braille (Sh_Math_Pic_Scale)
+    ' Version: 1.4  Date: 12/14/2026 - a picture wrongly marked 96 dpi goes in at its printed
+    '                                size (Sh_Math_Pic_Scale)
     ' Version: 1.3  Date: 10/28/2026 - Failed leaves the handler state (On Error GoTo -1) before
     '                                On Error Resume Next, so a pic.Delete that fails there is
     '                                caught instead of escaping to the converter (issue #47)
@@ -46260,6 +46262,7 @@ Private Function Sh_MathML_Put_In(ByVal targetDoc As Document, ByVal fragments A
         ByVal prefix As String, ByVal mode As String, ByVal folderPath As String, _
         ByVal pctFrom As Single, ByVal pctTo As Single) As String
     '
+    ' Version: 1.7  Date: 12/14/2026 - 1.6 for large print as well (Jerry)
     ' Version: 1.6  Date: 12/14/2026 - for braille, pictures wrongly marked 96 dpi go in at their
     '                                printed size (Sh_MathML_Picture_Scale)
     ' Version: 1.5  Date: 12/14/2026 - the pictures are found for the whole book before the walk
@@ -46351,7 +46354,7 @@ Private Function Sh_MathML_Put_In(ByVal targetDoc As Document, ByVal fragments A
     On Error GoTo PutInFailed
 
     picFiles = Sh_MathML_Picture_Files(folderPath, fragments)
-    If Sh_GP_String_2 = "BRL" Then Sh_Math_Pic_Scale = Sh_MathML_Picture_Scale(picFiles)
+    Sh_Math_Pic_Scale = Sh_MathML_Picture_Scale(picFiles)
 
     ' The book is brand new, so its undo list holds nothing the user wants - and every insertion
     ' costs three times as much with it there.

@@ -35,13 +35,15 @@ def test_313_never_claims_a_picture_without_counting(repo_root):
     assert "show their pictures from the book" not in code
 
 
-def test_only_braille_shrinks_pictures_wrongly_marked_96_dpi(repo_root):
-    """Braille equations "came out in large print" (Jerry, 12/14/2026): 300 dpi pictures marked 96."""
+def test_pictures_wrongly_marked_96_dpi_are_shrunk_for_both_outputs(repo_root):
+    """Braille equations "came out in large print" (Jerry, 12/14/2026): 300 dpi pictures marked 96.
+    Large print the same, at his asking, later that day."""
     walk = _body(repo_root, "Sh_MathML_Put_In")
     reset = walk.index("Sh_Math_Pic_Scale = 1")
-    braille = walk.index('If Sh_GP_String_2 = "BRL" Then Sh_Math_Pic_Scale = Sh_MathML_Picture_Scale(picFiles)')
+    scale = walk.index('\n    Sh_Math_Pic_Scale = Sh_MathML_Picture_Scale(picFiles)')
     assert reset < walk.index("If n <= 0 Then Exit Function"), "the last book's answer is kept"
-    assert reset < braille < walk.index("For i = 1 To n")
+    assert "Sh_GP_String_2" not in walk, "only one of large print and braille is sized"
+    assert reset < scale < walk.index("For i = 1 To n")
     for sub in ("Sh_MathML_Put_MathType", "Sh_MathML_Put_Picture"):
         body = _body(repo_root, sub)
         assert "Sh_Picture_Says_96(size)" in body and "* Sh_Math_Pic_Scale" in body, sub

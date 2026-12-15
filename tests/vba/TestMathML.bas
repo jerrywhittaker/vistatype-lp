@@ -36,7 +36,7 @@ Attribute VB_Name = "TestMathML"
 ' From the review of 10/18/2026: start tags read with their quoted values (a ">" in alttext), and
 ' the altimg unescaped as XML and as a URL.
 '
-' Version: 1.7  Date: 12/14/2026 - braille shrinks 300 dpi equation pictures that say 96 (Jerry)
+' Version: 1.7  Date: 12/14/2026 - 300 dpi equation pictures that say 96 are shrunk (Jerry)
 ' Version: 1.6  Date: 12/14/2026 - an equation picture that is not where the .xml says (issue #66)
 ' Version: 1.5  Date: 11/5/2026  - long division as a Word equation keeps its dividend (issue #50):
 '                                reshaped for Word's own stylesheet, which is run on it
