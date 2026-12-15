@@ -357,6 +357,11 @@ somewhere else on purpose:
         - [ ] A DAISY book whose equation pictures are named differently from the .xml (the Core
               Curriculum DAISY book), MathType equations, then Cancel on LP message
               **VistaType LP (402)**: the equations show their pictures, not empty boxes.
+        - [ ] The same Core Curriculum book, Word or MathType equations: a red note at the top of
+              the converted book says 6 equations have a square root sign typed as a symbol, on
+              reference pages 2, 3 (2 equations), 17 (2 equations), 20, and LP message **Operation
+              Complete (313)** says to read it. With pictures of the equations, or the Imagine IM
+              book, there is no note.
         - [ ] LP user form **Equations (398)**, Cancel, and again with the red X: LP message
               **VistaType LP (399)** says the book has not been converted, and nothing is.
         - [ ] A book with no MathML: LP user form **Equations (398)** never appears.

@@ -18,6 +18,9 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - DN  - 12/14/2026 - SQUARE ROOTS TYPED AS A SYMBOL (Jerry): a converted book with a root sign typed in
+'           - DN  - 12/14/2026 - front of a number, not a real root, gets a note at its top with the count and
+'           - DN  - 12/14/2026 - the reference pages (Sh_MathML_Typed_Roots, Sh_Put_Root_Note); 313 says so. TESTS.
 ' Notes:    - DN  - 12/14/2026 - LARGE PRINT TOO (Jerry, after 3.0.803): the equation picture size fix below now
 '           - DN  - 12/14/2026 - applies whichever output is chosen on 325.
 ' Notes:    - DN  - 12/14/2026 - BRAILLE EQUATION PICTURES THREE TIMES TOO BIG (Jerry): a DAISY book's equation
@@ -41595,6 +41598,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
 '
 ' Automatically converts an .xml (NIMAS or DAISY) file into a Word Document with reference pages tagged with $pg
 '
+' Version: 4.6  Date: 12/14/2026 - a note at the top of the book when equations have a square root sign typed as a symbol in front of a number (Jerry)
 ' Version: 4.5  Date: 12/14/2026 - message 313 says how many MathType equations are blank, with no picture found in the book's folder, instead of saying each one shows its picture (issue #66, Jerry)
 ' Version: 4.4  Date: 12/3/2026 - ISSUE #59, SECOND TRY (Jerry): 4.3's mark was cleared by the next edit and Word still guessed during the equations and while box 401 waited (measured). Detect language automatically now stays off from the import to the very end; at each way out Sh_Language_Check_Back marks the book as checked and puts the setting back (zero guesses, measured, one run)
 ' Version: 4.3  Date: 12/3/2026 - NO LANGUAGE GUESSES AFTER THE IMPORT (issue #59, Jerry): the book is marked as already language-checked (Content.LanguageDetected = True) before Detect language automatically is put back on, because with it back on and the book unmarked, Word re-guessed short lines as soon as the picture loop touched the book - Italian, French and German on English text, and correct Spanish overwritten (measured). Marked first, nothing was guessed (measured, one run). The mark is not kept in the saved .docx
@@ -41753,6 +41757,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
     ' "#" means the book has none, and then nothing below changes and nothing more is asked.
     Dim mathPrefix As String, mathMode As String, mathNote As String
     Dim mathFragments As Variant
+    Dim rootCount As Long, rootPages As String   ' square roots typed as a symbol (12/14/2026)
     mathPrefix = Sh_MathML_Prefix(fileContent)
 
     If mathPrefix <> "#" Then
@@ -41908,6 +41913,8 @@ Sub Sh_Convert_XML_File_To_Word_Document()
         importText = Sh_MathML_Uncomment(fileContent, mathPrefix)
         importText = Sh_MathML_Untable(importText, mathPrefix)
         mathFragments = Sh_MathML_Fragments(importText, mathPrefix)
+        ' Pictures of the equations show what the book printed, so there is nothing to correct.
+        If mathMode <> "PICTURE" Then rootCount = Sh_MathML_Typed_Roots(importText, mathPrefix, rootPages)
         importPath = folderPath & "~VistaType-import.html"
         outStream.Open
         outStream.WriteText Sh_MathML_To_Placeholders(importText, mathPrefix)
@@ -42121,6 +42128,15 @@ Sub Sh_Convert_XML_File_To_Word_Document()
         Sh_Progress_Say 45, "Putting in " & Format(UBound(mathFragments) + 1, "#,##0") & " equations."
         Sh_Spin_DoEvents
         mathNote = Sh_MathML_Put_In(finalDoc, mathFragments, mathPrefix, mathMode, folderPath, 45, 75)
+    End If
+
+    ' SQUARE ROOTS TYPED AS A SYMBOL (Jerry, 12/14/2026): the note goes in at the very top, after
+    ' everything that finds its place in the book by position, and before the font, the repaginate
+    ' and the save, so it is in the saved book.
+    If rootCount > 0 Then
+        Sh_Put_Root_Note finalDoc, Sh_Root_Note_Text(rootCount, rootPages, (Sh_GP_String_2 = "BRL"))
+        If mathNote <> "" Then mathNote = mathNote & vbCr & vbCr
+        mathNote = mathNote & "Read the red note at the top of the book about its square roots, then delete it."
     End If
 
     ' --- STABILIZE FIRST, THEN TELL THE USER, THEN SAVE (Jerry, 9/17/2026) ---
@@ -42777,6 +42793,141 @@ Private Function Sh_MathML_Fragments(ByVal xml As String, ByVal prefix As String
     Next i
     Sh_MathML_Fragments = out
 End Function   '*** end of Sh_MathML_Fragments function ***
+
+Private Function Sh_MathML_Typed_Roots(ByVal xml As String, ByVal prefix As String, _
+                                       ByRef pages As String) As Long
+    '
+    ' Version: 1.0  Date: 12/14/2026 (Jerry)
+    '
+    ' How many equations have a square root sign TYPED AS A SYMBOL in front of a number - <m:mo>,
+    ' the sign, </m:mo><m:mn>2</m:mn> - instead of a real root, <m:msqrt>, with the number inside.
+    ' Nothing then says where the root ends. pages comes back as the reference pages they are on:
+    '   "2, 3 (two equations), 17 (two equations), 20"
+    '
+    ' xml is the book after its page numbers are tagged: an equation's page is the last $pg before
+    ' it. An equation counts once however many such signs it has. The sign is looked for in the
+    ' text of a token only, never in alttext. Measured 12/14/2026: Core Curriculum 6 of 67; none in
+    ' the five other books with equations on VistaBuild.
+
+    Dim re As Object, reRoot As Object, ms As Object
+    Dim i As Long, at As Long, n As Long, onPage As Long
+    Dim sign As String, page As String, lastPage As String
+
+    pages = ""
+    sign = "(?:\u221A|&#[xX]0*221[aA];|&#0*8730;|&radic;)"
+    Set reRoot = CreateObject("VBScript.RegExp")
+    reRoot.Pattern = "<" & prefix & "(?:mo|mi|mtext|mn)(?=[\s>])[^>]*>[^<]*" & sign & "\s*(?:\d|</" & prefix & _
+                     "(?:mo|mi|mtext)\s*>\s*(?:<" & prefix & "(?:mrow|mstyle)(?=[\s>])[^>]*>\s*)*<" & _
+                     prefix & "mn(?=[\s>]))"
+
+    Set re = CreateObject("VBScript.RegExp")
+    re.Global = True
+    re.IgnoreCase = False
+    re.Pattern = Sh_MathML_Pattern(prefix)
+    Set ms = re.Execute(xml)
+
+    For i = 0 To ms.count - 1
+        If reRoot.Test(ms(i).Value) Then
+            n = n + 1
+            page = "not numbered"
+            at = 0
+            If ms(i).FirstIndex > 0 Then at = InStrRev(xml, "$pg", ms(i).FirstIndex)
+            If at > 0 Then page = Sh_Page_After_Tag(Mid$(xml, at + 3, 40))
+            If n > 1 And page = lastPage Then
+                onPage = onPage + 1
+            Else
+                If n > 1 Then pages = pages & Sh_Root_Page_Text(lastPage, onPage) & ", "
+                lastPage = page
+                onPage = 1
+            End If
+        End If
+    Next i
+    If n > 0 Then pages = pages & Sh_Root_Page_Text(lastPage, onPage)
+    Sh_MathML_Typed_Roots = n
+End Function   '*** end of Sh_MathML_Typed_Roots function ***
+
+Private Function Sh_Page_After_Tag(ByVal s As String) As String
+    '
+    ' Version: 1.0  Date: 12/14/2026
+    '
+    ' The page number at the front of s, the text straight after a $pg: up to the next "<" or white
+    ' space. "not numbered" when there is none, or it is the "?" of an unknown one.
+    '   Sh_Page_After_Tag("17</pagenum><p></p>")  ->  "17"
+
+    Dim i As Long
+    For i = 1 To Len(s)
+        If Mid$(s, i, 1) = "<" Or Sh_Xml_Is_Space(Mid$(s, i, 1)) Then Exit For
+    Next i
+    Sh_Page_After_Tag = Left$(s, i - 1)
+    If Sh_Page_After_Tag = "" Or Sh_Page_After_Tag = "?" Then Sh_Page_After_Tag = "not numbered"
+End Function   '*** end of Sh_Page_After_Tag function ***
+
+Private Function Sh_Root_Page_Text(ByVal page As String, ByVal count As Long) As String
+    '
+    ' Version: 1.0  Date: 12/14/2026
+    '
+    ' One page in the note's list:  Sh_Root_Page_Text("3", 2)  ->  "3 (2 equations)", and 1 -> "3"
+
+    Sh_Root_Page_Text = page
+    If count > 1 Then Sh_Root_Page_Text = page & " (" & Format(count, "#,##0") & " equations)"
+End Function   '*** end of Sh_Root_Page_Text function ***
+
+Private Function Sh_Root_Note_Text(ByVal count As Long, ByVal pages As String, _
+                                   ByVal forBraille As Boolean) As String
+    '
+    ' Version: 1.0  Date: 12/14/2026 (Jerry)
+    '
+    ' The note Sh_Put_Root_Note puts at the top of a converted book: three paragraphs. count and
+    ' pages are Sh_MathML_Typed_Roots's answers.
+
+    Dim s As String
+
+    s = "NOTE TO THE TRANSCRIBER: CHECK THESE SQUARE ROOTS, THEN DELETE THIS NOTE" & vbCr
+    If count = 1 Then
+        s = s & "One equation in this book has a square root sign typed as a symbol in front of a number, " & _
+                "instead of a real square root with the number inside it. "
+    Else
+        s = s & Format(count, "#,##0") & " equations in this book have a square root sign typed as a symbol in " & _
+                "front of a number, instead of a real square root with the number inside it. "
+    End If
+    s = s & "It came this way in the .xml file. "
+    If forBraille Then
+        s = s & "The braille may not show where the root ends."
+    Else
+        s = s & "The line over the number may be missing."
+    End If
+    s = s & vbCr & "Reference pages: " & pages & ". To correct an equation, open it, delete what is there, " & _
+            "and put in a square root with the number inside." & vbCr
+    Sh_Root_Note_Text = s
+End Function   '*** end of Sh_Root_Note_Text function ***
+
+Private Sub Sh_Put_Root_Note(ByVal targetDoc As Document, ByVal noteText As String)
+    '
+    ' Version: 1.0  Date: 12/14/2026 (Jerry)
+    '
+    ' Puts noteText, whole paragraphs, in front of everything in the book, in the Normal style, red
+    ' and bold like nothing else there, so it is seen and deleted. In front of a table when the book
+    ' opens with one. The book's own first paragraph keeps its style.
+
+    Dim r As Range
+
+    If noteText = "" Then Exit Sub
+    If targetDoc.Range(0, 0).Information(wdWithInTable) Then
+        ' A column break at the very front of a table leaves one empty paragraph before it, and no
+        ' break. Tables(1).Split 1 raises 4120 (both measured 12/15/2026).
+        targetDoc.Range(0, 0).InsertBreak wdColumnBreak
+        If Right$(noteText, 1) = vbCr Then noteText = Left$(noteText, Len(noteText) - 1)
+    End If
+    Set r = targetDoc.Range(0, 0)
+    r.InsertBefore noteText
+    Set r = targetDoc.Range(0, Len(noteText))
+    r.ListFormat.RemoveNumbers
+    r.Style = targetDoc.Styles(wdStyleNormal)
+    r.ParagraphFormat.Reset
+    r.Font.Reset
+    r.Font.Bold = True
+    r.Font.Color = wdColorRed
+End Sub   '*** end of Sh_Put_Root_Note sub ***
 
 Private Function Sh_MathML_To_Placeholders(ByVal xml As String, ByVal prefix As String) As String
     '

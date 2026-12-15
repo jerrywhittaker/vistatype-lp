@@ -10,6 +10,11 @@ Attribute VB_Name = "TestMathML"
 '@uses Sh_MathML_Picture_Files
 '@uses Sh_MathML_Still_Shows
 '@uses Sh_MathML_Picture_Scale
+'@uses Sh_MathML_Typed_Roots
+'@uses Sh_Page_After_Tag
+'@uses Sh_Root_Page_Text
+'@uses Sh_Root_Note_Text
+'@uses Sh_Put_Root_Note
 '@uses Sh_Picture_Says_96
 '@uses Sh_Picture_Size_Pt
 '@uses Sh_Picture_U32BE
@@ -36,6 +41,7 @@ Attribute VB_Name = "TestMathML"
 ' From the review of 10/18/2026: start tags read with their quoted values (a ">" in alttext), and
 ' the altimg unescaped as XML and as a URL.
 '
+' Version: 1.8  Date: 12/14/2026 - square roots typed as a symbol, and the note about them (Jerry)
 ' Version: 1.7  Date: 12/14/2026 - 300 dpi equation pictures that say 96 are shrunk (Jerry)
 ' Version: 1.6  Date: 12/14/2026 - an equation picture that is not where the .xml says (issue #66)
 ' Version: 1.5  Date: 11/5/2026  - long division as a Word equation keeps its dividend (issue #50):
@@ -72,6 +78,10 @@ Private Sub Pic_Book_File(ByVal path As String)
     Print #f, "x"
     Close #f
 End Sub
+
+Private Function Root_Eq(ByVal inside As String) As String
+    Root_Eq = "<m:math alttext=""x"">" & inside & "</m:math>"
+End Function
 
 Private Function Pic_Jpg(ByVal path As String, ByVal w As Long, ByVal h As Long, ByVal dpi As Long) As String
     ' The start of a JPEG, enough to say its size and its dots per inch. Answers path.
@@ -339,6 +349,54 @@ Public Function TestMathML_Suite() As TestSuite
     With Suite.Test("the picture path reads entities and escapes")
         .IsEqual Sh_MathML_Picture_Path("C:\Books\Imagine IM  A1 7&8\", "./images/7&amp;8/EQ%201.jpg"), _
             "C:\Books\Imagine IM  A1 7&8\images\7&8\EQ 1.jpg"
+    End With
+
+    ' --- Square roots typed as a symbol in front of a number (Jerry, 12/14/2026).
+    Dim rt As String, pgs As String, nt As String, rd As Document
+    rt = "<m:mo id=""a"">" & ChrW(&H221A) & "</m:mo> <m:mn id=""b"">2</m:mn>"
+
+    With Suite.Test("root signs typed as a symbol are counted, with their reference pages")
+        .IsEqual Sh_MathML_Typed_Roots("<p>$pg2<p></p></pagenum>" & Root_Eq("<m:mrow>" & rt & "</m:mrow>") & _
+            "<p>$pg3</pagenum><p></p>" & Root_Eq(rt) & Root_Eq(rt & rt) & _
+            "<p>$pg20</pagenum>" & Root_Eq("<m:mtext>&#x221A;5</m:mtext>"), "m:", pgs), 4
+        .IsEqual pgs, "2, 3 (2 equations), 20"
+        .IsEqual Sh_MathML_Typed_Roots(Root_Eq("<m:mo>&#8730;</m:mo><m:mn>7</m:mn>"), "m:", pgs), 1
+        .IsEqual pgs, "not numbered"
+    End With
+
+    With Suite.Test("a real root, a sign with no number, and a sign in alttext are not counted")
+        .IsEqual Sh_MathML_Typed_Roots(Root_Eq("<m:msqrt><m:mn>2</m:mn></m:msqrt>") & _
+            Root_Eq("<m:mo>" & ChrW(&H221A) & "</m:mo><m:mi>x</m:mi>") & _
+            "<m:math alttext=""" & ChrW(&H221A) & "2""><m:msqrt><m:mn>2</m:mn></m:msqrt></m:math>", "m:", pgs), 0
+        .IsEqual pgs, ""
+    End With
+
+    With Suite.Test("the note goes in front of the book, red, and the book's first paragraph keeps its style")
+        nt = Sh_Root_Note_Text(6, "2, 3 (2 equations)", True)
+        .IsOk InStr(nt, "6 equations in this book have") > 0
+        .IsOk InStr(nt, "Reference pages: 2, 3 (2 equations).") > 0
+        .IsOk InStr(nt, "braille") > 0 And InStr(Sh_Root_Note_Text(1, "2", False), "braille") = 0
+        .IsOk InStr(Sh_Root_Note_Text(1, "2", False), "One equation in this book has") > 0
+        Set rd = Documents.Add(Visible:=False)
+        rd.Content.Text = "Title" & vbCr & "Text"
+        rd.Paragraphs(1).Style = rd.Styles(wdStyleHeading1)
+        Sh_Put_Root_Note rd, nt
+        .IsEqual rd.Content.Text, nt & "Title" & vbCr & "Text" & vbCr
+        .IsEqual rd.Paragraphs(1).Range.Font.Color, wdColorRed
+        .IsEqual rd.Paragraphs(3).Style.NameLocal, rd.Styles(wdStyleNormal).NameLocal
+        .IsEqual rd.Paragraphs(4).Style.NameLocal, rd.Styles(wdStyleHeading1).NameLocal
+        .IsOk rd.Paragraphs(4).Range.Font.Color <> wdColorRed
+        rd.Close SaveChanges:=False
+        ' A book that opens with a table: in front of it, not in its first cell.
+        Set rd = Documents.Add(Visible:=False)
+        rd.Tables.Add rd.Range(0, 0), 2, 2
+        rd.Tables(1).Cell(1, 1).Range.Text = "a"
+        Sh_Put_Root_Note rd, nt
+        .IsEqual rd.Range(0, 0).Information(wdWithInTable), False
+        .IsEqual rd.Tables.Count, 1
+        .IsEqual rd.Tables(1).Rows.Count, 2
+        .IsEqual rd.Tables(1).Range.Start, Len(nt)
+        rd.Close SaveChanges:=False
     End With
 
     ' --- Issue #66: the pictures are in the book, under other names than the .xml gives.
