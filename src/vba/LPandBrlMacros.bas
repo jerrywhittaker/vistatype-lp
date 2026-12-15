@@ -18,6 +18,9 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - DN  - 12/14/2026 - BRAILLE EQUATION PICTURES THREE TIMES TOO BIG (Jerry): a DAISY book's equation
+'           - DN  - 12/14/2026 - pictures marked 96 dots per inch that are really 300 go in at their printed size
+'           - DN  - 12/14/2026 - for braille (Sh_MathML_Picture_Scale). Large print is not changed. TESTS.
 ' Notes:    - DN  - 12/14/2026 - BLANK EQUATIONS IN DAISY BOOKS (issue #66, Jerry): an equation's picture that is not
 '           - DN  - 12/14/2026 - where the .xml says is looked for in the book's images folder, also with "_" for
 '           - DN  - 12/14/2026 - "-" (Sh_MathML_Picture_Files). Message 313 counts MathType equations left with no
@@ -3488,6 +3491,9 @@ Public Sh_GP_String_3 As String   ' the conversion's equation choice (398), "OMM
 ' picture from the book, so blank on the page until MathType draws them. Set by Sh_MathML_Put_In.
 Private Sh_Math_MT_Count As Long
 Private Sh_Math_MT_Blank As Long
+' How much the book's 96 dpi equation pictures are shrunk as they go in: 1 is not at all. Set by
+' Sh_MathML_Put_In from Sh_MathML_Picture_Scale, for braille only.
+Private Sh_Math_Pic_Scale As Double
 ' Sh_GP_Boolean_1 and Sh_GP_Counter_1 stood here until 9/4/2026. Only
 ' Sh_Is_End_Paragraph_Mark_Included ever wrote them and nothing ever read them back, so they went
 ' with that macro when Change Picture Color stopped round-tripping. Sh_GP_String_1 and
@@ -43625,6 +43631,58 @@ Private Function Sh_MathML_Picture_Files(ByVal folderPath As String, ByVal fragm
     Sh_MathML_Picture_Files = found
 End Function   '*** end of Sh_MathML_Picture_Files function ***
 
+Private Function Sh_MathML_Picture_Scale(ByVal picFiles As Variant) As Double
+    '
+    ' Version: 1.0  Date: 12/14/2026 (Jerry: braille equations "came out in large print")
+    '
+    ' How much to shrink the book's equation pictures that say 96 dots per inch: 0.32 (96 / 300)
+    ' when they are really 300, otherwise 1. Publishers make these pictures at 300, and a line of
+    ' 12 point math is then 32 pixels tall or more. Bookshare's DAISY books keep the pixels but mark
+    ' them 96, so Word draws them three times too big (measured 12/14/2026: Core Curriculum, 67
+    ' pictures, the shortest tenth 39 pixels; STEMscopes, 6 pictures, 37).
+    '
+    ' Told by the shortest tenth of the book's 96 dpi pictures, which are its one-line equations: a
+    ' line really made at 96 is only about 20 pixels tall, and shrinking that would make it
+    ' unreadable. picFiles is the array Sh_MathML_Picture_Files answers.
+
+    Dim heights() As Double, size As Variant
+    Dim i As Long, j As Long, n As Long, v As Double
+
+    Sh_MathML_Picture_Scale = 1
+    If UBound(picFiles) < LBound(picFiles) Then Exit Function
+    ReDim heights(1 To UBound(picFiles) - LBound(picFiles) + 1)
+
+    For i = LBound(picFiles) To UBound(picFiles)
+        size = Sh_Picture_Size_Pt(Sh_Read_File_Bytes(picFiles(i)))
+        If Sh_Picture_Says_96(size) Then
+            ' Into its place, shortest first.
+            v = size(1) * 96 / 72
+            n = n + 1
+            j = n
+            Do While j > 1
+                If heights(j - 1) <= v Then Exit Do
+                heights(j) = heights(j - 1)
+                j = j - 1
+            Loop
+            heights(j) = v
+        End If
+    Next i
+
+    If n = 0 Then Exit Function
+    If heights(1 + n \ 10) >= 30 Then Sh_MathML_Picture_Scale = 96 / 300
+End Function   '*** end of Sh_MathML_Picture_Scale function ***
+
+Private Function Sh_Picture_Says_96(ByVal size As Variant) As Boolean
+    '
+    ' Version: 1.0  Date: 12/14/2026
+    '
+    ' True when size, an answer from Sh_Picture_Size_Pt, is of a picture marked 96 dots per inch, or
+    ' not marked at all. False for Empty.
+
+    If IsEmpty(size) Then Exit Function
+    Sh_Picture_Says_96 = (Abs(size(3) - 96) < 1)
+End Function   '*** end of Sh_Picture_Says_96 function ***
+
 Private Function Sh_MathML_Still_Shows(ByVal total As Long, ByVal blank As Long) As String
     '
     ' Version: 1.0  Date: 12/14/2026 (issue #66)
@@ -45717,16 +45775,17 @@ End Function   '*** end of Sh_Base64 function ***
 
 Private Function Sh_Picture_Size_Pt(ByVal bytes As Variant) As Variant
     '
+    ' Version: 1.1  Date: 12/14/2026 - the dots per inch, down the picture, is the fourth answer
     ' Version: 1.0  Date: 10/20/2026
     '
-    ' How big Word draws a picture, from the picture file's own bytes: Array(width, height, ext)
+    ' How big Word draws a picture, from the picture file's own bytes: Array(width, height, ext, dpi)
     ' with the width and height in points and ext "jpg", "png" or "gif"; Empty when the bytes are
     ' none of those or the size cannot be read. Points = pixels * 72 / dots per inch, the dots per
     ' inch read where the file keeps them - a JPEG's JFIF header, a PNG's pHYs chunk - and 96 when
     ' it does not say (a GIF never does). The book's EQ pictures are 300 dpi JPEGs: a 371 x 55
     ' pixel one is 89.04 x 13.2 points, the size the target gives equation 1 before MathType
     ' redraws it.
-    '   Sh_Picture_Size_Pt(bytes of EQp346-001.jpg)  ->  Array(89.04, 13.2, "jpg")
+    '   Sh_Picture_Size_Pt(bytes of EQp346-001.jpg)  ->  Array(89.04, 13.2, "jpg", 300)
 
     Dim n As Long, i As Long, segLen As Long, marker As Long
     Dim w As Double, h As Double, dpiX As Double, dpiY As Double
@@ -45767,7 +45826,7 @@ Private Function Sh_Picture_Size_Pt(ByVal bytes As Variant) As Variant
             i = i + 2 + segLen
         Loop
         If w <= 0 Or h <= 0 Or dpiX <= 0 Or dpiY <= 0 Then Exit Function
-        Sh_Picture_Size_Pt = Array(Round(w * 72 / dpiX, 2), Round(h * 72 / dpiY, 2), "jpg")
+        Sh_Picture_Size_Pt = Array(Round(w * 72 / dpiX, 2), Round(h * 72 / dpiY, 2), "jpg", dpiY)
 
     ElseIf bytes(i) = &H89 And bytes(i + 1) = &H50 And bytes(i + 2) = &H4E And bytes(i + 3) = &H47 Then
         ' PNG: IHDR is always first; pHYs, if there is one, comes before the image data.
@@ -45791,14 +45850,14 @@ Private Function Sh_Picture_Size_Pt(ByVal bytes As Variant) As Variant
             i = i + 12 + segLen
         Loop
         If w <= 0 Or h <= 0 Or dpiX <= 0 Or dpiY <= 0 Then Exit Function
-        Sh_Picture_Size_Pt = Array(Round(w * 72 / dpiX, 2), Round(h * 72 / dpiY, 2), "png")
+        Sh_Picture_Size_Pt = Array(Round(w * 72 / dpiX, 2), Round(h * 72 / dpiY, 2), "png", dpiY)
 
     ElseIf bytes(i) = &H47 And bytes(i + 1) = &H49 And bytes(i + 2) = &H46 Then
         ' GIF: the logical screen size, low byte first; no density, so 96 dpi.
         w = CLng(bytes(i + 7)) * 256 + bytes(i + 6)
         h = CLng(bytes(i + 9)) * 256 + bytes(i + 8)
         If w <= 0 Or h <= 0 Then Exit Function
-        Sh_Picture_Size_Pt = Array(Round(w * 72 / 96, 2), Round(h * 72 / 96, 2), "gif")
+        Sh_Picture_Size_Pt = Array(Round(w * 72 / 96, 2), Round(h * 72 / 96, 2), "gif", 96)
     End If
 End Function   '*** end of Sh_Picture_Size_Pt function ***
 
@@ -46021,6 +46080,8 @@ End Function   '*** end of Sh_MathML_Put_Equation function ***
 Private Function Sh_MathML_Put_MathType(ByVal r As Range, ByVal mathml As String, _
                                         ByVal picPath As String) As Boolean
     '
+    ' Version: 1.3  Date: 12/14/2026 - a picture wrongly marked 96 dpi goes in at its printed size for
+    '                                braille (Sh_Math_Pic_Scale)
     ' Version: 1.2  Date: 12/14/2026 - counts the equations that go in, and those that go in with the
     '                                blank picture, for message 313 (issue #66)
     ' Version: 1.1  Date: 10/20/2026 - True as soon as the object is in its paragraph; a placeholder
@@ -46059,6 +46120,10 @@ Private Function Sh_MathML_Put_MathType(ByVal r As Range, ByVal mathml As String
         picExt = size(2)
         w = size(0)
         h = size(1)
+        If Sh_Math_Pic_Scale < 1 And Sh_Picture_Says_96(size) Then
+            w = w * Sh_Math_Pic_Scale
+            h = h * Sh_Math_Pic_Scale
+        End If
     End If
 
     ' The placeholder (VTEQ and six digits) becomes the object: one more picture in its paragraph.
@@ -46085,6 +46150,8 @@ End Function   '*** end of Sh_MathML_Put_MathType function ***
 
 Private Function Sh_MathML_Put_Picture(ByVal r As Range, ByVal picPath As String) As Boolean
     '
+    ' Version: 1.4  Date: 12/14/2026 - a picture wrongly marked 96 dpi goes in at its printed size for
+    '                                braille (Sh_Math_Pic_Scale)
     ' Version: 1.3  Date: 10/28/2026 - Failed leaves the handler state (On Error GoTo -1) before
     '                                On Error Resume Next, so a pic.Delete that fails there is
     '                                caught instead of escaping to the converter (issue #47)
@@ -46107,6 +46174,7 @@ Private Function Sh_MathML_Put_Picture(ByVal r As Range, ByVal picPath As String
     Dim at As Range, ph As Range
     Dim pic As InlineShape
     Dim phText As String
+    Dim size As Variant
 
     On Error GoTo Failed
     If picPath = "" Then Exit Function
@@ -46117,6 +46185,15 @@ Private Function Sh_MathML_Put_Picture(ByVal r As Range, ByVal picPath As String
     at.Collapse Direction:=wdCollapseStart
     Set pic = at.InlineShapes.AddPicture(fileName:=picPath, LinkToFile:=False, SaveWithDocument:=True, Range:=at)
     pic.LockAspectRatio = msoTrue              ' an equation picture keeps its shape (Jerry, 10/18/2026)
+    If Sh_Math_Pic_Scale < 1 Then
+        size = Sh_Picture_Size_Pt(Sh_Read_File_Bytes(picPath))
+        If Sh_Picture_Says_96(size) Then
+            pic.LockAspectRatio = msoFalse
+            pic.Width = size(0) * Sh_Math_Pic_Scale
+            pic.Height = size(1) * Sh_Math_Pic_Scale
+            pic.LockAspectRatio = msoTrue
+        End If
+    End If
 
     ' The placeholder now sits straight after the picture. Only that exact text is taken out.
     Set ph = r.Document.Range(pic.Range.End, pic.Range.End + Len(phText))
@@ -46183,6 +46260,8 @@ Private Function Sh_MathML_Put_In(ByVal targetDoc As Document, ByVal fragments A
         ByVal prefix As String, ByVal mode As String, ByVal folderPath As String, _
         ByVal pctFrom As Single, ByVal pctTo As Single) As String
     '
+    ' Version: 1.6  Date: 12/14/2026 - for braille, pictures wrongly marked 96 dpi go in at their
+    '                                printed size (Sh_MathML_Picture_Scale)
     ' Version: 1.5  Date: 12/14/2026 - the pictures are found for the whole book before the walk
     '                                (Sh_MathML_Picture_Files), in the images folder when they are
     '                                not where the .xml says (issue #66)
@@ -46236,6 +46315,7 @@ Private Function Sh_MathML_Put_In(ByVal targetDoc As Document, ByVal fragments A
 
     Sh_Math_MT_Count = 0
     Sh_Math_MT_Blank = 0
+    Sh_Math_Pic_Scale = 1
     n = UBound(fragments) - LBound(fragments) + 1
     If n <= 0 Then Exit Function
 
@@ -46271,6 +46351,7 @@ Private Function Sh_MathML_Put_In(ByVal targetDoc As Document, ByVal fragments A
     On Error GoTo PutInFailed
 
     picFiles = Sh_MathML_Picture_Files(folderPath, fragments)
+    If Sh_GP_String_2 = "BRL" Then Sh_Math_Pic_Scale = Sh_MathML_Picture_Scale(picFiles)
 
     ' The book is brand new, so its undo list holds nothing the user wants - and every insertion
     ' costs three times as much with it there.

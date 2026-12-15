@@ -33,3 +33,15 @@ def test_313_never_claims_a_picture_without_counting(repo_root):
     assert code.count("Sh_MathML_Still_Shows(Sh_Math_MT_Count, Sh_Math_MT_Blank)") == 4
     assert "shows its picture from the book" not in code
     assert "show their pictures from the book" not in code
+
+
+def test_only_braille_shrinks_pictures_wrongly_marked_96_dpi(repo_root):
+    """Braille equations "came out in large print" (Jerry, 12/14/2026): 300 dpi pictures marked 96."""
+    walk = _body(repo_root, "Sh_MathML_Put_In")
+    reset = walk.index("Sh_Math_Pic_Scale = 1")
+    braille = walk.index('If Sh_GP_String_2 = "BRL" Then Sh_Math_Pic_Scale = Sh_MathML_Picture_Scale(picFiles)')
+    assert reset < walk.index("If n <= 0 Then Exit Function"), "the last book's answer is kept"
+    assert reset < braille < walk.index("For i = 1 To n")
+    for sub in ("Sh_MathML_Put_MathType", "Sh_MathML_Put_Picture"):
+        body = _body(repo_root, sub)
+        assert "Sh_Picture_Says_96(size)" in body and "* Sh_Math_Pic_Scale" in body, sub

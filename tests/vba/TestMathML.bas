@@ -9,6 +9,11 @@ Attribute VB_Name = "TestMathML"
 '@uses Sh_MathML_Picture_Elsewhere
 '@uses Sh_MathML_Picture_Files
 '@uses Sh_MathML_Still_Shows
+'@uses Sh_MathML_Picture_Scale
+'@uses Sh_Picture_Says_96
+'@uses Sh_Picture_Size_Pt
+'@uses Sh_Picture_U32BE
+'@uses Sh_Read_File_Bytes
 '@uses Sh_MathML_With_Namespace
 '@uses Sh_Strip_Xml_Declaration
 '@uses Sh_OMML_Package
@@ -31,6 +36,7 @@ Attribute VB_Name = "TestMathML"
 ' From the review of 10/18/2026: start tags read with their quoted values (a ">" in alttext), and
 ' the altimg unescaped as XML and as a URL.
 '
+' Version: 1.7  Date: 12/14/2026 - braille shrinks 300 dpi equation pictures that say 96 (Jerry)
 ' Version: 1.6  Date: 12/14/2026 - an equation picture that is not where the .xml says (issue #66)
 ' Version: 1.5  Date: 11/5/2026  - long division as a Word equation keeps its dividend (issue #50):
 '                                reshaped for Word's own stylesheet, which is run on it
@@ -66,6 +72,27 @@ Private Sub Pic_Book_File(ByVal path As String)
     Print #f, "x"
     Close #f
 End Sub
+
+Private Function Pic_Jpg(ByVal path As String, ByVal w As Long, ByVal h As Long, ByVal dpi As Long) As String
+    ' The start of a JPEG, enough to say its size and its dots per inch. Answers path.
+    Dim b As Variant, out() As Byte, i As Long, f As Integer
+    b = Array(&HFF, &HD8, &HFF, &HE0, 0, 16, &H4A, &H46, &H49, &H46, 0, 1, 1, _
+              1, dpi \ 256, dpi Mod 256, dpi \ 256, dpi Mod 256, 0, 0, _
+              &HFF, &HC0, 0, 17, 8, h \ 256, h Mod 256, w \ 256, w Mod 256, 3, _
+              1, &H22, 0, 2, &H11, 1, 3, &H11, 1, &HFF, &HD9)
+    ReDim out(0 To UBound(b))
+    For i = 0 To UBound(b)
+        out(i) = b(i)
+    Next i
+    On Error Resume Next
+    Kill path
+    On Error GoTo 0
+    f = FreeFile
+    Open path For Binary Access Write As #f
+    Put #f, 1, out
+    Close #f
+    Pic_Jpg = path
+End Function
 
 Private Function Pic_Book() As String
     ' A book folder in TEMP whose pictures are named as issue #66's are.
@@ -347,6 +374,23 @@ Public Function TestMathML_Suite() As TestSuite
         .IsEqual Sh_File_Is_There("Q:\no such drive\a.jpg"), False
         .IsEqual Sh_File_Is_There(""), False
         .IsEqual Sh_File_Is_There(bk & "images\eqp002_001.jpg"), True
+    End With
+
+    With Suite.Test("equation pictures that say 96 dpi but are really 300 are shrunk to 0.32")
+        Dim p39 As String, p82 As String, p20 As String, p300 As String
+        p39 = Pic_Jpg(bk & "images\p39.jpg", 44, 39, 96)
+        p82 = Pic_Jpg(bk & "images\p82.jpg", 77, 82, 96)
+        p20 = Pic_Jpg(bk & "images\p20.jpg", 24, 20, 96)
+        p300 = Pic_Jpg(bk & "images\p300.jpg", 371, 100, 300)
+        .IsEqual Sh_Picture_Size_Pt(Sh_Read_File_Bytes(p39))(1), 29.25
+        .IsEqual Sh_Picture_Size_Pt(Sh_Read_File_Bytes(p300))(3), 300
+        .IsEqual Sh_MathML_Picture_Scale(Array(p82, p39, p82)), 0.32, "the Core Curriculum book"
+        .IsEqual Sh_MathML_Picture_Scale(Array(p82, p20, p82)), 1, "a real 96 dpi line is 20 pixels"
+        .IsEqual Sh_MathML_Picture_Scale(Array(p300, p300)), 1, "marked 300, already right"
+        .IsEqual Sh_MathML_Picture_Scale(Array(p300, p39)), 0.32, "only the 96 ones are looked at"
+        .IsEqual Sh_MathML_Picture_Scale(Array("", bk & "images\none.jpg")), 1, "no pictures"
+        .IsEqual Sh_MathML_Picture_Scale(Array()), 1
+        .IsEqual Sh_Picture_Says_96(Empty), False
     End With
     Pic_Book_Gone bk
 
