@@ -11,6 +11,7 @@ Attribute VB_Name = "TestMTEF"
 '@uses Sh_Picture_Size_Pt
 '@uses Sh_Points_Text
 '@uses Sh_MathType_Is_Installed
+'@uses Sh_MathType_Is_Ours
 '
 ' MathType equations made from MathML (Steps 1 and 2 of the MathType plan, 10/20/2026): the
 ' MTEF that Sh_MTEF_From_MathML writes, the OLE compound file Sh_MTEF_Ole_File wraps it in, and
@@ -902,6 +903,22 @@ Public Function TestMTEF_Suite() As TestSuite
         .IsEqual InStr(1, h, vbLf), 0
         .IsEqual InStr(1, h, vbCr), 0
         .IsEqual HexOf(FromBase64(h)), HexOf(ole)
+    End With
+
+    ' --- Which MathType the converter closes when Format Equations is done. Word is 1708.
+    With Suite.Test("the MathType started for Format Equations is closed, whoever started it")
+        .IsEqual Sh_MathType_Is_Ours(2240, 512, "C:\MathType\MathType.exe -Embedding", "", 1708, 1), True
+        .IsEqual Sh_MathType_Is_Ours(2240, 1708, "MathType.exe -mtrpc", "", 1708, 1), True
+        .IsEqual Sh_MathType_Is_Ours(2240, 1708, "MathType.exe -mtrpc", "", 1708, 2), True
+        .IsEqual Sh_MathType_Is_Ours(2240, 512, "MathType.exe -Embedding", "|99|224|", 1708, 1), True
+    End With
+
+    With Suite.Test("any other MathType is left alone")
+        .IsEqual Sh_MathType_Is_Ours(2240, 512, "MathType.exe -Embedding", "|99|2240|", 1708, 1), False
+        .IsEqual Sh_MathType_Is_Ours(2240, 1708, "MathType.exe -mtrpc", "|2240|", 1708, 1), False
+        .IsEqual Sh_MathType_Is_Ours(2240, 6284, "MathType.exe", "", 1708, 1), False
+        .IsEqual Sh_MathType_Is_Ours(2240, 512, "MathType.exe -Embedding", "", 1708, 2), False
+        .IsEqual Sh_MathType_Is_Ours(2240, 1708, "MathType.exe -mtrpc", "?", 1708, 1), False
     End With
 
     Set TestMTEF_Suite = Suite

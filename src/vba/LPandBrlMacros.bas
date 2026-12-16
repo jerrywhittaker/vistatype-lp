@@ -18,6 +18,8 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - DN  - 12/16/2026 - MATHTYPE LEFT RUNNING AFTER A CONVERSION (Jerry): the one Windows starts for Word
+'           - DN  - 12/16/2026 - during Format Equations is now ended too (Sh_MathType_Is_Ours). TESTS.
 ' Notes:    - DN  - 12/16/2026 - TIMING LOG: marks between the repaginate and the Save As window (Sh_Timing_Mark),
 '           - DN  - 12/16/2026 - to find why that window is slow to appear (Jerry). Nothing else changes.
 ' Notes:    - BRL - 12/16/2026 - FULL FILE CLEANUP NEVER FINISHED (Jerry): "Converting typed fractions" went round
@@ -46916,8 +46918,8 @@ Private Function Sh_MathType_Format_Equations(ByVal targetDoc As Document, _
     Dim mtBefore As String
 
     On Error GoTo Failed
-    ' The MathTypes this Word already has, so that only the one Format Equations starts is closed
-    mtBefore = Sh_MathType_Pids_Of_Word()
+    ' The MathTypes already running, so that only the one Format Equations starts is closed
+    mtBefore = Sh_MathType_Pids_Running()
     ' Format Equations works only on ActiveDocument, so the book must be brought forward - but
     ' the screen is switched off here, and Word does not repaint a window brought forward with
     ' ScreenUpdating off. The book has never been drawn since Documents.Add, so it showed with
@@ -46991,40 +46993,71 @@ End Function   '*** end of Sh_MathType_Format_Equations function ***
 ' exactly the same. Its API has no call that shuts it down, so it is ended here, as a process.
 ' And a MathType left over from an earlier Word made the next Format Equations hang, 2 runs of 2.
 '
-' ONLY THE ONE THIS WORD STARTED FOR FORMAT EQUATIONS: a MathType.exe whose parent is this Word's
-' process and which was not there before (mtBefore), with the MathTypeLib.exe under it. One the
-' transcriber was already using, or another Word's, is left alone. Ending it can fail - no WMI,
-' no right to end it - and that is not an error: the conversion has already succeeded.
+' ONLY THE ONE STARTED FOR FORMAT EQUATIONS, with the MathTypeLib.exe under it: a MathType.exe that
+' was not there before (mtBefore) and is either a child of this Word, or one Windows started on
+' Word's behalf (Sh_MathType_Is_Ours). One the transcriber was already using, or opened from the
+' Start menu, or another Word's, is left alone. Ending it can fail - no WMI, no right to end it -
+' and that is not an error: the conversion has already succeeded.
 '
+' Version: 1.1  Date: 12/16/2026 - the one Windows starts for Word is ended too. Measured on VistaBuild
+'                                that day, twice: "MathType.exe -Embedding", started a second after
+'                                Format Equations began, its parent a Windows service process and not
+'                                Word, so 1.0 left it running after the conversion
 ' Version: 1.0  Date: 12/11/2026
 
-' The process ids of the MathType.exe that are children of this Word, as "|id|id|", or "" when
-' there are none or Windows cannot be asked.
-Private Function Sh_MathType_Pids_Of_Word() As String
+' The process ids of every MathType.exe already running, as "|id|id|", "" when there are none, or
+' "?" when Windows cannot be asked - and then nothing is ended afterwards, since there is no telling
+' which were there before.
+Private Function Sh_MathType_Pids_Running() As String
     Dim wmi As Object, p As Object, ids As String
-    On Error GoTo Done
+    On Error GoTo Failed
     Set wmi = GetObject("winmgmts:\\.\root\cimv2")
-    For Each p In wmi.ExecQuery("SELECT ProcessId FROM Win32_Process WHERE Name = 'MathType.exe'" _
-                                & " AND ParentProcessId = " & Sh_Word_Process_Id())
+    For Each p In wmi.ExecQuery("SELECT ProcessId FROM Win32_Process WHERE Name = 'MathType.exe'")
         ids = ids & "|" & p.ProcessId
     Next p
     If Len(ids) > 0 Then ids = ids & "|"
-Done:
+    Sh_MathType_Pids_Running = ids
+    Exit Function
+Failed:
     Err.Clear
-    Sh_MathType_Pids_Of_Word = ids
-End Function   '*** end of Sh_MathType_Pids_Of_Word ***
+    Sh_MathType_Pids_Running = "?"
+End Function   '*** end of Sh_MathType_Pids_Running ***
 
-' Ends every MathType.exe that is a child of this Word and is not in mtBefore, and the
+' Was this MathType.exe started for this Word's Format Equations? pid, parentPid and cmdLine are the
+' MathType's; mtBefore is what Sh_MathType_Pids_Running answered beforehand; wordPid is this Word and
+' wordCount how many Words are running. With two Words there is no telling which of them Windows
+' started it for, so it is left alone. Opened from the Start menu it has no "-Embedding".
+'   Sh_MathType_Is_Ours(2240, 512, "...MathType.exe"" -Embedding", "", 1708, 1)  ->  True
+'
+' Version: 1.0  Date: 12/16/2026
+Private Function Sh_MathType_Is_Ours(ByVal pid As Long, ByVal parentPid As Long, ByVal cmdLine As String, _
+                                     ByVal mtBefore As String, ByVal wordPid As Long, _
+                                     ByVal wordCount As Long) As Boolean
+    If mtBefore = "?" Then Exit Function
+    If InStr(1, mtBefore, "|" & pid & "|", vbBinaryCompare) > 0 Then Exit Function
+    If parentPid = wordPid Then
+        Sh_MathType_Is_Ours = True
+    ElseIf wordCount = 1 Then
+        Sh_MathType_Is_Ours = (InStr(1, cmdLine, "-Embedding", vbTextCompare) > 0)
+    End If
+End Function   '*** end of Sh_MathType_Is_Ours ***
+
+' Ends every MathType.exe that Sh_MathType_Is_Ours says was started for this Word, and the
 ' MathTypeLib.exe under each - the library first, then MathType itself.
 '
+' Version: 1.1  Date: 12/16/2026 - also one Windows started on Word's behalf (Sh_MathType_Is_Ours)
 ' Version: 1.0  Date: 12/11/2026
 Private Sub Sh_MathType_Close_Ours(ByVal mtBefore As String)
     Dim wmi As Object, p As Object, kid As Object
+    Dim wordCount As Long
     On Error GoTo Done
     Set wmi = GetObject("winmgmts:\\.\root\cimv2")
-    For Each p In wmi.ExecQuery("SELECT * FROM Win32_Process WHERE Name = 'MathType.exe'" _
-                                & " AND ParentProcessId = " & Sh_Word_Process_Id())
-        If InStr(1, mtBefore, "|" & p.ProcessId & "|", vbBinaryCompare) = 0 Then
+    For Each p In wmi.ExecQuery("SELECT ProcessId FROM Win32_Process WHERE Name = 'WINWORD.EXE'")
+        wordCount = wordCount + 1
+    Next p
+    For Each p In wmi.ExecQuery("SELECT * FROM Win32_Process WHERE Name = 'MathType.exe'")
+        If Sh_MathType_Is_Ours(p.ProcessId, p.ParentProcessId, p.CommandLine & "", mtBefore, _
+                               Sh_Word_Process_Id(), wordCount) Then
             On Error Resume Next
             For Each kid In wmi.ExecQuery("SELECT * FROM Win32_Process WHERE ParentProcessId = " _
                                           & p.ProcessId)
