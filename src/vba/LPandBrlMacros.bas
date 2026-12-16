@@ -18,6 +18,8 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - DN  - 12/16/2026 - TIMING LOG: marks between the repaginate and the Save As window (Sh_Timing_Mark),
+'           - DN  - 12/16/2026 - to find why that window is slow to appear (Jerry). Nothing else changes.
 ' Notes:    - BRL - 12/16/2026 - FULL FILE CLEANUP NEVER FINISHED (Jerry): "Converting typed fractions" went round
 '           - BRL - 12/16/2026 - for ever on a book with a typed fraction, such as 1/2, in a table
 '           - BRL - 12/16/2026 - (Dx_Compact_One_Fraction found the same one again and again). TESTS.
@@ -42232,6 +42234,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
 
     doc.Repaginate
     doc.UndoClear
+    Sh_Timing_Mark "(mark) repaginated"
 
     ' --- Speed: heavy work is done. Restore the background-processing options we silenced.
     ' (Fields.Unlink already made every field static text, so the old Fields.Update pass here
@@ -42271,6 +42274,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
     Application.Activate        ' Force the Word Application itself to the front of Windows
     currentdoc.Activate         ' Ensure the specific document is active
     Sh_Spin_DoEvents
+    Sh_Timing_Mark "(mark) the book is painted"
 
     If mtFormat Then
         ' The equation count and the "into large print" wording (Jerry, 12/2/2026). Counted in the
@@ -42293,6 +42297,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
         End If
     End If
 
+    Sh_Timing_Mark "(mark) showing message 295, 401 or 437"
     If mtFormat And Sh_GP_String_2 = "BRL" Then
         ' In place of 401 and 295: a braille book gets here only when it has empty equations.
         Sh_Say Sh_MathML_Blank_Message(bookType, Sh_Math_MT_Count, Sh_Math_MT_Blank), "VistaType LP (437)"
@@ -42318,10 +42323,13 @@ Sub Sh_Convert_XML_File_To_Word_Document()
     End If
 
     ' Force the Word Application and your specific document to the front
+    Sh_Timing_Mark "(mark) Okay pressed on the message"
     Application.Activate
     currentdoc.Activate
+    Sh_Timing_Mark "(mark) the book brought forward"
     Sh_Spin_DoEvents
     Sh_PauseSeconds 0.5   'brief settle so the Save As dialog receives focus cleanly
+    Sh_Timing_Mark "(mark) Word caught up with its own work"
 
     Dim dlgSaveAs As Dialog
     If mtFormat Then
@@ -42338,6 +42346,7 @@ SaveTheFile:
         ' is saved under the name the user types. (A separate Dialogs(wdDialogFileSaveAs)
         ' reference for .Execute ignores the typed name and uses the document's default name.)
         Set dlgSaveAs = Dialogs(wdDialogFileSaveAs)
+        Sh_Timing_Mark "(mark) asking Word for the Save As window"
         ' .Display ONLY opens the window to get the file name; it does NOT save yet
         If dlgSaveAs.Display <> -1 Then
             ' User canceled the dialog

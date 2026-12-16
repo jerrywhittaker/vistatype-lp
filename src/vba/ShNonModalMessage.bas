@@ -1956,6 +1956,16 @@ Private Sub Sh_Timing_Write(ByVal pct As Single, ByVal what As String)
     Err.Clear
 End Sub  '*** end of Sh_Timing_Write ***
 
+Public Sub Sh_Timing_Mark(ByVal what As String)
+' A line in the timing log for something that has no stage on the bar, such as a message closing.
+' Does nothing when timing is off. The "step" figure on the line is what came BEFORE it.
+'
+' Version: 1.0  Date: 12/16/2026 - new: where the time goes between the converter's message and
+'                                the Save As window (Jerry).
+
+    Sh_Timing_Write -1, what
+End Sub  '*** end of Sh_Timing_Mark ***
+
 Private Sub Sh_Timing_Append(ByVal lineText As String)
 ' Appends one line and closes the file again at once, so a run that dies part way through still
 ' leaves every stage it reached on disk - the same reason the VBA test runner writes its results
