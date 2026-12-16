@@ -99,7 +99,7 @@ def test_box_401_says_the_formatting_comes_after_the_save_before_the_save_as(rep
     display = _first(code, lambda l: "dlgsaveas.display" in l, what="dlgSaveAs.Display")
     assert say < display
     # Straight inside the MathType branch - box 402 no longer comes before it (10/28/2026).
-    assert code[say - 1] == "if mtformat then", "box 401 is for the MathType path only"
+    assert code[say - 1] == "elseif mtformat then", "box 401 is for the MathType path only"
     text = code[say]
     for words in ("after the save, not before it", "several minutes on a large book",
                   "saved again", "open the saved book", "format equations on the mathtype tab"):
@@ -112,15 +112,35 @@ def test_box_401_says_the_formatting_comes_after_the_save_before_the_save_as(rep
     assert len(re.findall(r"\(401\)", whole)) == 1
 
 
-def test_braille_skips_format_equations(repo_root):
+def test_braille_with_empty_equations_is_told_and_formatted(repo_root):
+    """Jerry, 12/16/2026: equation pictures Word cannot use (.svg) leave a braille book's MathType
+    equations empty. Message 437 says so, in place of 401 and before the Save As, and MathType
+    draws them with its factory settings (the format call's second argument, test above)."""
+    code = _code(repo_root)
+    say = _first(code, lambda l: l.startswith("sh_say ") and '"vistatype lp (437)"' in l,
+                 what="Sh_Say ... (437)")
+    assert code[say - 1] == 'if mtformat and sh_gp_string_2 = "brl" then'
+    assert code[say + 1] == "elseif mtformat then"
+    assert "sh_mathml_blank_message(booktype, sh_math_mt_count, sh_math_mt_blank)" in code[say]
+    assert say < _first(code, lambda l: "dlgsaveas.display" in l, what="dlgSaveAs.Display")
+    # 402 sets up large print sizes: it must stay out of a braille book's way.
+    ask = _first(code, lambda l: '"vistatype lp (402)"' in l, what="box 402")
+    gates = [l for l in code[:ask] if l.startswith("if sh_gp_string_2 =")]
+    assert gates[-1] == 'if sh_gp_string_2 = "lp" then'
+    prefs = " ".join(procedures(module_text(repo_root))["Sh_MathType_Braille_Prefs"])
+    for size in ("Full=12 pt", "Script=58 %", "ScriptScript=42 %", "Symbol=150 %"):
+        assert size in prefs
+
+
+def test_braille_skips_format_equations_when_every_equation_shows(repo_root):
     """Jerry, 12/2/2026: a braille book is not formatted by MathType - formatting only redraws the
-    picture and sets the Times 12 the equations already carry, and DBT reads the data. mtFormat
-    is never set for braille, and 313 says why."""
+    picture and sets the Times 12 the equations already carry, and DBT reads the data. From
+    12/16/2026 that holds only when no equation is empty on the page."""
     code = _code(repo_root)
     inst = _first(code, lambda l: l == "if not sh_mathtype_is_installed() then",
                   what="the MathType-installed check")
-    brl = _first(code, lambda l: l == 'elseif sh_gp_string_2 = "brl" then', start=inst,
-                 what='ElseIf Sh_GP_String_2 = "BRL"')
+    brl = _first(code, lambda l: l == 'elseif sh_gp_string_2 = "brl" and sh_math_mt_blank = 0 then',
+                 start=inst, what='ElseIf Sh_GP_String_2 = "BRL" And Sh_Math_MT_Blank = 0')
     sets = _first(code, lambda l: l == "mtformat = true", start=inst, what="mtFormat = True")
     assert inst < brl < sets
     assert any("braille: mathtype did not format the equations" in l for l in code[brl:sets])

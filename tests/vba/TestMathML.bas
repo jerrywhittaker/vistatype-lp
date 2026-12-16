@@ -9,6 +9,7 @@ Attribute VB_Name = "TestMathML"
 '@uses Sh_MathML_Picture_Elsewhere
 '@uses Sh_MathML_Picture_Files
 '@uses Sh_MathML_Still_Shows
+'@uses Sh_MathML_Blank_Message
 '@uses Sh_MathML_Picture_Scale
 '@uses Sh_MathML_Typed_Roots
 '@uses Sh_Page_After_Tag
@@ -400,7 +401,7 @@ Public Function TestMathML_Suite() As TestSuite
     End With
 
     ' --- Issue #66: the pictures are in the book, under other names than the .xml gives.
-    Dim bk As String
+    Dim bk As String, s437 As String
     bk = Pic_Book()
 
     With Suite.Test("equation pictures not where the .xml says are found in the images folder")
@@ -457,6 +458,16 @@ Public Function TestMathML_Suite() As TestSuite
         .IsEqual Left$(Sh_MathML_Still_Shows(65, 65), 43), "and 65 equations are blank on the page, bec"
         .IsOk InStr(Sh_MathML_Still_Shows(65, 1), "except that 1 equation is blank") > 0, "one of 65"
         .IsEqual InStr(Sh_MathML_Still_Shows(65, 65), "shows its picture"), 0
+    End With
+
+    With Suite.Test("message 437 says the equations are empty and MathType will draw them")
+        s437 = Sh_MathML_Blank_Message("DAISY", 1819, 1819)
+        .IsOk InStr(s437, "1,819 of the 1,819 MathType equations in this book are empty") > 0, "all of them"
+        .IsOk InStr(s437, "such as .svg") > 0, "why"
+        .IsOk InStr(s437, "will use MathType to fix this after the book is saved") > 0, "the cure"
+        .IsOk InStr(s437, "factory settings (Times New Roman, 12 point)") > 0, "the settings"
+        s437 = Sh_MathML_Blank_Message("NIMAS", 65, 1)
+        .IsOk InStr(s437, "1 of the 65 MathType equations in this book is empty right now and does not") > 0, "one"
     End With
 
     ' --- Where the placeholders are, read once from the book's text (the speed fix).

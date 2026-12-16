@@ -357,6 +357,12 @@ somewhere else on purpose:
         - [ ] A DAISY book whose equation pictures are named differently from the .xml (the Core
               Curriculum DAISY book), MathType equations, then Cancel on LP message
               **VistaType LP (402)**: the equations show their pictures, not empty boxes.
+        - [ ] Braille, a book whose equation pictures are .svg (the Physics DAISY book), MathType
+              equations: LP message **VistaType LP (437)** says the equations are empty and that
+              MathType will draw them with its factory settings; after the save they are drawn at
+              Times New Roman 12 point, and the book is saved again. LP message **VistaType LP
+              (402)** does not appear. A braille book whose pictures Word can use still gets LP
+              message **VistaType LP (295)**, not 437.
         - [ ] The same Core Curriculum book, Word or MathType equations: a red note at the top of
               the converted book says 6 equations have a square root sign typed as a symbol, on
               reference pages 2, 3 (2 equations), 17 (2 equations), 20, and LP message **Operation

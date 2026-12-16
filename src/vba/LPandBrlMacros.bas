@@ -18,6 +18,10 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - DN  - 12/16/2026 - BRAILLE: EMPTY MATHTYPE EQUATIONS ARE DRAWN (Jerry): when the book's equation
+'           - DN  - 12/16/2026 - pictures are missing or in a format Word cannot use (.svg), new message 437 says
+'           - DN  - 12/16/2026 - the equations are empty and MathType will draw them after the save, with its
+'           - DN  - 12/16/2026 - factory settings. Other braille books still skip Format Equations. TESTS.
 ' Notes:    - DN  - 12/15/2026 - FUNCTION NAMES UPRIGHT (Jerry, the Physics DAISY book): sin, cos, tan, log, max
 '           - DN  - 12/15/2026 - and the like, given in an mo, go into a MathType equation in its function style,
 '           - DN  - 12/15/2026 - not as italic variables - 227 equations there (Sh_MTEF_Is_Function_Name). TESTS.
@@ -41606,6 +41610,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
 '
 ' Automatically converts an .xml (NIMAS or DAISY) file into a Word Document with reference pages tagged with $pg
 '
+' Version: 4.7  Date: 12/16/2026 - a braille book with MathType equations that are empty on the page (no picture, or one Word cannot use, such as .svg) is now formatted by MathType after the save, with MathType's factory settings; message 437 says so in place of 295 (Jerry)
 ' Version: 4.6  Date: 12/14/2026 - a note at the top of the book when equations have a square root sign typed as a symbol in front of a number (Jerry)
 ' Version: 4.5  Date: 12/14/2026 - message 313 says how many MathType equations are blank, with no picture found in the book's folder, instead of saying each one shows its picture (issue #66, Jerry)
 ' Version: 4.4  Date: 12/3/2026 - ISSUE #59, SECOND TRY (Jerry): 4.3's mark was cleared by the next edit and Word still guessed during the equations and while box 401 waited (measured). Detect language automatically now stays off from the import to the very end; at each way out Sh_Language_Check_Back marks the book as checked and puts the setting back (zero guesses, measured, one run)
@@ -42110,14 +42115,14 @@ Sub Sh_Convert_XML_File_To_Word_Document()
                        Sh_MathML_Still_Shows(Sh_Math_MT_Count, Sh_Math_MT_Blank) & " They " & _
                        "cannot be edited here. On a computer with MathType, open the MathType tab and " & _
                        "click Format Equations once."
-        ElseIf Sh_GP_String_2 = "BRL" Then
-            ' BRAILLE SKIPS FORMAT EQUATIONS (Jerry, 12/2/2026). For braille, formatting would only
+        ElseIf Sh_GP_String_2 = "BRL" And Sh_Math_MT_Blank = 0 Then
+            ' BRAILLE SKIPS FORMAT EQUATIONS (Jerry, 12/2/2026) WHEN EVERY EQUATION SHOWS ITS
+            ' PICTURE. One with empty equations does not (Jerry, 12/16/2026): see the Else. For braille, formatting would only
             ' redraw each equation's picture and rewrite its settings to Times New Roman 12 - which
             ' Sh_MathML_Put_In already writes into every equation - and DBT reads the equation's
             ' data, not its picture (expected; not yet tried in DBT). So braille is spared the longest step and the MT6.DLL crash
             ' (issue #42). The equations are whole MathType equations; only the drawing is missing,
-            ' so 295 is shown, not 401, and 313 says so. Sh_MathType_Format_Equations keeps its
-            ' forBraille branch for now, though the converter no longer reaches it.
+            ' so 295 is shown, not 401, and 313 says so.
             If mathNote <> "" Then mathNote = mathNote & vbCr & vbCr
             mathNote = mathNote & "Braille: MathType did not format the equations, " & _
                        Sh_MathML_Still_Shows(Sh_Math_MT_Count, Sh_Math_MT_Blank) & " They are " & _
@@ -42128,6 +42133,11 @@ Sub Sh_Convert_XML_File_To_Word_Document()
             ' in MathType's MT6.DLL on about half the whole-book runs of a 1,358-equation book,
             ' or a hang (issue #42) - and here the book is still an unsaved Document2, so the
             ' whole conversion went with it. It runs after the save, at FormatTheEquations.
+            '
+            ' Large print, and a BRAILLE book with EMPTY equations (Jerry, 12/16/2026): the book's
+            ' pictures are missing or are ones Word cannot use (.svg), so the equations are blank
+            ' squares until MathType draws them. Message 437 tells the user, and MathType is given
+            ' its factory settings, not the user's own (Sh_MathType_Braille_Prefs).
             mtFormat = True
         End If
         Sh_Progress_Show
@@ -42275,7 +42285,10 @@ Sub Sh_Convert_XML_File_To_Word_Document()
         End If
     End If
 
-    If mtFormat Then
+    If mtFormat And Sh_GP_String_2 = "BRL" Then
+        ' In place of 401 and 295: a braille book gets here only when it has empty equations.
+        Sh_Say Sh_MathML_Blank_Message(bookType, Sh_Math_MT_Count, Sh_Math_MT_Blank), "VistaType LP (437)"
+    ElseIf mtFormat Then
         ' Box 295's words, plus the order of what follows (Jerry, 10/27/2026, issue #42): the user
         ' must know the book is saved BEFORE MathType formats the equations, how long that can
         ' take, and what to do if Word stops during it. In place of 295, not after it, so there
@@ -42397,8 +42410,9 @@ FormatTheEquations:
         ' the red X leaves the equations unformatted, and 313 says how to format them later.
         '
         ' Only when MathType is here to set up (mtFormat is True only when MathType equations were
-        ' chosen AND MathType is installed AND the book is large print). Never for braille: a
-        ' braille book is not formatted at all (12/2/2026), so there is nothing to set up.
+        ' chosen AND MathType is installed). Never for braille: a braille book is formatted only
+        ' when it has empty equations, and then with MathType's factory settings, which VistaType
+        ' LP hands over itself (12/16/2026), so there is nothing to set up.
         '
         ' Jerry's own text, kept as written, with one closing line added (10/28/2026) so the
         ' transcriber knows the conversion is waiting on the Okay. The converter does know the face
@@ -42491,6 +42505,8 @@ FormatTheEquations:
                 mathNote = mathNote & "MathType could not be reached to format the equations, " & _
                            Sh_MathML_Still_Shows(Sh_Math_MT_Count, Sh_Math_MT_Blank) & " To finish them, open the MathType tab and " & _
                            "click Format Equations once."
+                If Sh_GP_String_2 = "BRL" Then mathNote = mathNote & " For braille, first set MathType's " & _
+                           "sizes to Factory Settings (in MathType: Size, then Define)."
             End If
             Sh_Progress_Show
             Sh_Progress_Say 94, "The equations are formatted. Repaginating the document."
@@ -43865,6 +43881,37 @@ Private Function Sh_MathML_Still_Shows(ByVal total As Long, ByVal blank As Long)
         "Nothing is lost: a blank equation appears when MathType formats it."
     Sh_MathML_Still_Shows = s
 End Function   '*** end of Sh_MathML_Still_Shows function ***
+
+Private Function Sh_MathML_Blank_Message(ByVal bookType As String, ByVal total As Long, _
+                                         ByVal blank As Long) As String
+    '
+    ' Version: 1.0  Date: 12/16/2026 (Jerry)
+    '
+    ' Message 437, shown before the Save As when a braille book has MathType equations that are
+    ' empty on the page: total went in, blank of them with no picture Word can use. It says that
+    ' MathType will draw them, and with which settings.
+    '   Sh_MathML_Blank_Message("DAISY", 1819, 1819)
+
+    Dim s As String
+
+    s = "Here is the " & bookType & " file in Word format." & vbCr & vbCr
+    s = s & "EMPTY EQUATIONS: " & Format(blank, "#,##0") & " of the " & Format(total, "#,##0") & _
+        " MathType equations in this book " & IIf(blank = 1, "is", "are") & " empty right now and " & _
+        IIf(blank = 1, "does", "do") & " not show on the page. The book's pictures of the equations " & _
+        "are missing, or are in a format Word cannot use, such as .svg." & vbCr & vbCr
+    s = s & "Nothing is lost. VistaType LP will use MathType to fix this after the book is saved. " & _
+        "MathType will draw every equation with its factory settings (Times New Roman, 12 point). " & _
+        "Your own MathType settings are not used and are not changed." & vbCr & vbCr
+    s = s & "All reference page numbers have been tagged with $pg tags ready for validation." & vbCr & vbCr
+    s = s & "The document has been stabilized and will now be saved as a Word document with a .docx " & _
+        "file type." & vbCr & vbCr
+    s = s & "Drawing the equations can take several minutes on a large book. When it is finished, the " & _
+        "book is automatically saved again." & vbCr & vbCr
+    s = s & "If Word stops or closes while MathType is working, the converted book is not lost: open the " & _
+        "saved book, set MathType's sizes to Factory Settings (in MathType: Size, then Define), then " & _
+        "click Format Equations on the MathType tab."
+    Sh_MathML_Blank_Message = s
+End Function   '*** end of Sh_MathML_Blank_Message function ***
 
 Private Function Sh_MathML_With_Namespace(ByVal fragment As String, ByVal prefix As String) As String
     '
