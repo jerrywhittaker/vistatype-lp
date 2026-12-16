@@ -18,6 +18,9 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - BRL - 12/16/2026 - FULL FILE CLEANUP NEVER FINISHED (Jerry): "Converting typed fractions" went round
+'           - BRL - 12/16/2026 - for ever on a book with a typed fraction, such as 1/2, in a table
+'           - BRL - 12/16/2026 - (Dx_Compact_One_Fraction found the same one again and again). TESTS.
 ' Notes:    - DN  - 12/16/2026 - BRAILLE: EMPTY MATHTYPE EQUATIONS ARE DRAWN (Jerry): when the book's equation
 '           - DN  - 12/16/2026 - pictures are missing or in a format Word cannot use (.svg), new message 437 says
 '           - DN  - 12/16/2026 - the equations are empty and MathType will draw them after the save, with its
@@ -11375,6 +11378,8 @@ End Sub   '*** end of Dx_Replace_Fraction_Text_With_Compact_Fractions macro ***
 
 Private Sub Dx_Compact_One_Fraction(ByVal fractionTyped As String, ByVal fractionChar As String)
 '
+' Version: 1.1  Date: 12/16/2026 - a fraction in a table cell no longer loops for ever: the search
+'                                range is not stretched back to the end of the book after a hit
 ' Version: 1.0  Date: 8/29/2026
 '
 ' Author: Jerry Whittaker - jerry@vistatypelp.org
@@ -11461,8 +11466,11 @@ Private Sub Dx_Compact_One_Fraction(ByVal fractionTyped As String, ByVal fractio
         End If
 
         ' Past this hit either way, so a refused one cannot be found again for ever.
+        ' COLLAPSE ONLY: from a collapsed range Find goes on to the end of the book by itself. The
+        ' end was also put back to Content.End here, and a range that starts inside a table cell
+        ' and ends outside the table makes Find go back and find the same fraction for ever -
+        ' measured 12/16/2026; Full File Cleanup ran over an hour on Jerry's Physics book.
         scanRange.Collapse wdCollapseEnd
-        scanRange.End = ActiveDocument.Content.End
 
     Loop
 

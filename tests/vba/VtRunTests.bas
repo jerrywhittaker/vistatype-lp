@@ -114,6 +114,10 @@ Public Sub VtRunAllTests()
     Set Suite = TestTrailingPagenums_Suite()
     Reporter.ListenTo Suite
 
+    Reporter.Trace "building Typed fractions to compact ones, in and out of tables"
+    Set Suite = TestCompactFractions_Suite()
+    Reporter.ListenTo Suite
+
     Reporter.Trace "building Text equations with an answer blank compressed"
     Set Suite = TestTextEquationBlanks_Suite()
     Reporter.ListenTo Suite
