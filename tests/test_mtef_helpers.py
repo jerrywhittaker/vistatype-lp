@@ -31,7 +31,8 @@ HELPERS = ("Sh_MTEF_From_MathML", "Sh_MTEF_Not_Handled", "Sh_MTEF_Walk", "Sh_MTE
            "Sh_MTEF_Put_Fraction", "Sh_MTEF_Put_Root", "Sh_MTEF_Put_Enclose", "Sh_MTEF_Put_Fenced",
            "Sh_MTEF_Put_Accent", "Sh_MTEF_Put_Table", "Sh_MTEF_Symbol_Place",
            "Sh_MTEF_Extra_Place", "Sh_MTEF_Greek_Place", "Sh_MTEF_Put_Token",
-           "Sh_MTEF_Style_Index", "Sh_MTEF_Space_Codes", "Sh_MTEF_Put_Space",
+           "Sh_MTEF_Style_Index", "Sh_MTEF_Space_Width", "Sh_MTEF_Space_Codes",
+           "Sh_MTEF_Put_Limits", "Sh_MTEF_Put_Space",
            "Sh_MTEF_Put_Prescripts", "Sh_MTEF_Euclid_Place",
            "Sh_MTEF_Preamble_Hex", "Sh_MTEF_Hex_Text", "Sh_MTEF_Text_Bytes", "Sh_MTEF_U16",
            "Sh_MTEF_U32", "Sh_MTEF_Dir_Entry", "Sh_MTEF_Ole_File", "Sh_Base64")
@@ -270,11 +271,11 @@ def _vba_value(expr):
     return "".join(out)
 
 
-def _big_ideas_cases(repo_root):
-    """(MathML, expected) pairs from BigIdeasTests in tests/vba/TestMTEF.bas, in order: expected
+def _fixture_cases(repo_root, sub):
+    """(MathML, expected) pairs from one sub (BigIdeasTests, PhysicsTests) in tests/vba/TestMTEF.bas, in order: expected
     is the Body hex, or the reason Sh_MTEF_Not_Handled gives."""
     text = (repo_root / "tests" / "vba" / "TestMTEF.bas").read_bytes().decode("latin-1")
-    text = text[text.index("Private Sub BigIdeasTests("):]
+    text = text[text.index("Private Sub %s(" % sub):]
     text = text[:text.index("End Sub")]
     text = re.sub(r" _\r?\n\s*", " ", text)
     cases, x = [], None
@@ -292,7 +293,7 @@ def _big_ideas_cases(repo_root):
 def test_big_ideas_fixtures_agree_with_the_tool(repo_root):
     """The VBA tests' expected bytes and reasons, run through the Python copy of the walker."""
     tool = _tool(repo_root)
-    cases = _big_ideas_cases(repo_root)
+    cases = _fixture_cases(repo_root, "BigIdeasTests")
     assert len(cases) >= 20
     for mathml, (kind, want) in cases:
         st = tool.walk(mathml)
@@ -334,3 +335,36 @@ def test_a_character_over_another_is_the_limit_template(repo_root):
     block = code[code.index("ElseIf over And Not isAccent And emb = 0 And sel < 0 Then"):]
     assert "Sh_MTEF_Put_Template st, 23, 32, size" in block
     assert "Sh_MTEF_Put_Line st, Nothing, 1, 1, Sh_MTEF_Script_Size(size)" in block
+
+
+# --- 12/15/2026: what the Physics DAISY book sent to Word equations ------------------------------
+
+def test_physics_fixtures_agree_with_the_tool(repo_root):
+    """1,010 of 1,820 equations fell back, 994 of them on "0.166667em" and its like."""
+    tool = _tool(repo_root)
+    cases = _fixture_cases(repo_root, "PhysicsTests")
+    assert len(cases) >= 30
+    for mathml, (kind, want) in cases:
+        st = tool.walk(mathml)
+        if kind == "why":
+            assert st.why == want, mathml
+        else:
+            assert (bytes(st.out) + b"\0\0").hex().upper() == want, mathml
+
+
+def test_every_em_width_is_one_the_number_reader_knows(repo_root):
+    """Sh_MTEF_Space_Width matches a width against its own list; Sh_MTEF_Space_Codes holds the
+    codes. A width added to one and not the other would be refused, or never reached."""
+    known = re.search(r'KNOWN As String = "([^"]+)"', _code(repo_root, "Sh_MTEF_Space_Width")).group(1)
+    ems = {w[:-2] for w in _vba_space_codes(repo_root) if re.match(r"[0-9.]+em$", w)}
+    assert set(known.split()) == ems
+    assert "Sh_MTEF_Space_Codes(Sh_MTEF_Space_Width(w))" in _code(repo_root, "Sh_MTEF_Put_Space")
+
+
+def test_the_tool_reads_a_book_with_plain_math_elements(repo_root, tmp_path):
+    """Physics writes <math xmlns=...>, not <m:math>; the tool found no equations in it."""
+    book = tmp_path / "book.xml"
+    book.write_text('<dtbook xmlns:m="http://www.w3.org/1998/Math/MathML"><p><math xmlns='
+                    '"http://www.w3.org/1998/Math/MathML"><mn>1</mn></math></p></dtbook>', encoding="utf-8")
+    frags = _tool(repo_root).book_fragments(str(book))
+    assert len(frags) == 1 and _tool(repo_root).walk(frags[0]).why == ""

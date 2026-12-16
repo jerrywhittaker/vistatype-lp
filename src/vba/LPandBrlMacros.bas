@@ -18,6 +18,11 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - DN  - 12/15/2026 - MORE MATHTYPE EQUATIONS (Jerry, the Physics DAISY book): 1,010 of its 1,820 went in
+'           - DN  - 12/15/2026 - as Word equations, 994 of them only because a thin space is written 0.166667em
+'           - DN  - 12/15/2026 - there, not 0.1667em. An mspace in ems is now read by its number; also taken: sums
+'           - DN  - 12/15/2026 - with limits, an underlined group, a lone ( or ) from mfenced, "_" in an mi, and
+'           - DN  - 12/15/2026 - U+037E and U+2219 in an mo. 1 is left. TESTS.
 ' Notes:    - DN  - 12/14/2026 - SQUARE ROOTS TYPED AS A SYMBOL (Jerry): a converted book with a root sign typed in
 '           - DN  - 12/14/2026 - front of a number, not a real root, gets a note at its top with the count and
 '           - DN  - 12/14/2026 - the reference pages (Sh_MathML_Typed_Roots, Sh_Put_Root_Note); 313 says so. TESTS.
@@ -44199,9 +44204,10 @@ End Function   '*** end of Sh_OMML_Package function ***
 ' msup, msub, msubsup, mfrac (bevelled and no-line too), msqrt, mroot, mfenced with one
 ' argument, menclose (box, top, bottom, left, right, the three strikes, radical, longdiv), mover
 ' and munder as accents (bar, hat, tilde, dot, arrows, primes as superscripts), mtable/mtr/mtd,
-' brackets ( ) [ ] { } | | written as mo pairs, mspace (the widths in Sh_MTEF_Space_Codes), and
-' mmultiscripts with scripts before the base only (mprescripts). Refused: mpadded, mphantom,
-' maction, merror, ms, any other mmultiscripts, munderover, mlabeledtr, cells that span, mfenced
+' brackets ( ) [ ] { } | | written as mo pairs, mspace (the widths in Sh_MTEF_Space_Codes),
+' mmultiscripts with scripts before the base only (mprescripts), and munder and munderover on a
+' sum. Refused: mpadded, mphantom, maction, merror, ms, any other mmultiscripts, munderover on
+' anything but a sum, mlabeledtr, cells that span, mfenced
 ' with more than one argument, menclose circle and roundedbox, and every character not listed -
 ' each of these came out wrong, or not at all, through MathType's own conversion, or was never
 ' tried.
@@ -44675,6 +44681,7 @@ End Sub   '*** end of Sh_MTEF_Put_Row sub ***
 
 Private Sub Sh_MTEF_Put_Node(ByVal st As Object, ByVal node As Object, ByVal size As Long)
     '
+    ' Version: 1.3  Date: 12/15/2026 - munderover, on a sum (Sh_MTEF_Put_Limits) (Jerry, Physics)
     ' Version: 1.2  Date: 11/5/2026 - mspace (Sh_MTEF_Put_Space) and mmultiscripts with
     '                                mprescripts (Sh_MTEF_Put_Prescripts) (Jerry, Basic Math)
     ' Version: 1.1  Date: 10/20/2026 - the one-column-table rule is gone (Jerry, 10/20/2026)
@@ -44701,7 +44708,7 @@ Private Sub Sh_MTEF_Put_Node(ByVal st As Object, ByVal node As Object, ByVal siz
             Sh_MTEF_Put_Token st, node, size, 0
             Exit Sub
         Case "mrow", "mstyle", "semantics", "msup", "msub", "msubsup", "mfrac", "msqrt", "mroot", _
-             "menclose", "mfenced", "mover", "munder", "mtable", "mspace", "mmultiscripts"
+             "menclose", "mfenced", "mover", "munder", "munderover", "mtable", "mspace", "mmultiscripts"
         Case Else
             Sh_MTEF_Fail st, tag & " is not handled"
             Exit Sub
@@ -44757,6 +44764,8 @@ Private Sub Sh_MTEF_Put_Node(ByVal st As Object, ByVal node As Object, ByVal siz
             Sh_MTEF_Put_Fenced st, node, kids, size
         Case "mover", "munder"
             Sh_MTEF_Put_Accent st, node, kids, size
+        Case "munderover"
+            Sh_MTEF_Put_Limits st, node, kids, size
         Case "mtable"
             Sh_MTEF_Put_Table st, node, kids, size
         Case "mspace"
@@ -44765,6 +44774,35 @@ Private Sub Sh_MTEF_Put_Node(ByVal st As Object, ByVal node As Object, ByVal siz
             Sh_MTEF_Put_Prescripts st, node, kids, size
     End Select
 End Sub   '*** end of Sh_MTEF_Put_Node sub ***
+
+Private Function Sh_MTEF_Space_Width(ByVal spaceWidth As String) As String
+    '
+    ' Version: 1.0  Date: 12/15/2026 - 994 equations of the Physics DAISY book (Jerry)
+    '
+    ' A width in ems as Sh_MTEF_Space_Codes lists it, whatever number of decimals the book gives
+    ' it: the sixths and eighteenths of an em are written 0.1667em in one book and 0.166667em in
+    ' the next. Within 0.0006 em is the same width (the two nearest listed, 0.2222 and 0.25, are
+    ' 0.028 apart). Anything else - a name, points, a width not listed, a minus - comes back as
+    ' it is. Val reads a period as the decimal point whatever Windows is set to.
+    '   Sh_MTEF_Space_Width("0.166667em")  ->  "0.1667em"
+    '   Sh_MTEF_Space_Width("3pt")         ->  "3pt"
+
+    Const KNOWN As String = "0.1667 0.2222 0.25 0.2778 0.3333 0.5 1 2"
+    Dim re As Object, widths() As String, i As Long, ems As Double
+
+    Sh_MTEF_Space_Width = spaceWidth
+    Set re = CreateObject("VBScript.RegExp")
+    re.Pattern = "^[0-9]*\.?[0-9]+em$"
+    If Not re.Test(spaceWidth) Then Exit Function
+    ems = Val(Left$(spaceWidth, Len(spaceWidth) - 2))
+    widths = Split(KNOWN, " ")
+    For i = 0 To UBound(widths)
+        If Abs(ems - Val(widths(i))) < 0.0006 Then
+            Sh_MTEF_Space_Width = widths(i) & "em"
+            Exit Function
+        End If
+    Next i
+End Function   '*** end of Sh_MTEF_Space_Width function ***
 
 Private Function Sh_MTEF_Space_Codes(ByVal spaceWidth As String) As String
     '
@@ -44796,6 +44834,7 @@ End Function   '*** end of Sh_MTEF_Space_Codes function ***
 Private Sub Sh_MTEF_Put_Space(ByVal st As Object, ByVal node As Object, ByVal kids As Collection, _
                               ByVal size As Long)
     '
+    ' Version: 1.1  Date: 12/15/2026 - a width in ems is read by its number (Sh_MTEF_Space_Width)
     ' Version: 1.0  Date: 11/5/2026 - Jerry, Basic Math: "22.82 feet" kept its space
     '
     ' mspace as one or two of MathType's own SPACE characters (Sh_MTEF_Space_Codes). MathType's
@@ -44807,7 +44846,7 @@ Private Sub Sh_MTEF_Put_Space(ByVal st As Object, ByVal node As Object, ByVal ki
     Dim w As String, codes As String, i As Long
 
     w = LCase$(Sh_MTEF_Collapse(node.getAttribute("width") & ""))
-    codes = Sh_MTEF_Space_Codes(w)
+    codes = Sh_MTEF_Space_Codes(Sh_MTEF_Space_Width(w))
     ' An mspace carrying linebreak is a line break, not a space (review, 11/5/2026): refused, as
     ' every mspace was before. Basic Math has none.
     If Len(node.getAttribute("linebreak") & "") > 0 Then codes = ""
@@ -45122,11 +45161,14 @@ End Sub   '*** end of Sh_MTEF_Put_Enclose sub ***
 Private Sub Sh_MTEF_Put_Fenced(ByVal st As Object, ByVal node As Object, ByVal kids As Collection, _
                                ByVal size As Long)
     '
+    ' Version: 1.1  Date: 12/15/2026 - a lone ( or ), the other side given as "" (Jerry, Physics)
     ' Version: 1.0  Date: 10/20/2026
     '
     ' mfenced with one argument (or none) and matching brackets - ( ) by default, [ ], { } or | | -
     ' as the bracket template. With more than one argument MathType's conversion writes the
     ' separators as "|" (the same fault as issue #38), and mixed brackets as an interval: refused.
+    ' open="(" close="" and open="" close=")" are the one parenthesis, an ordinary FUNCTION
+    ' character, and the contents beside it - as MathType's conversion wrote both in Physics.
     '   Sh_MTEF_Put_Fenced st, <m:mfenced open="[" close="]"><m:mi>x</m:mi></m:mfenced>, kids, 10
     '   ' -> 03 00 03 03 00  01 00 [x] 00  02 00 96 5B 00  02 00 96 5D 00  00
 
@@ -45139,6 +45181,12 @@ Private Sub Sh_MTEF_Put_Fenced(ByVal st As Object, ByVal node As Object, ByVal k
     o = "(": c = ")"
     If Not IsNull(node.getAttribute("open")) Then o = Sh_MTEF_Collapse(node.getAttribute("open"))
     If Not IsNull(node.getAttribute("close")) Then c = Sh_MTEF_Collapse(node.getAttribute("close"))
+    If (o = "(" And c = "") Or (o = "" And c = ")") Then
+        If o = "(" Then Sh_MTEF_Put_Char st, 2, &H28, -1, size, 0
+        Sh_MTEF_Put_Row st, kids, 1, kids.count, size
+        If c = ")" Then Sh_MTEF_Put_Char st, 2, &H29, -1, size, 0
+        Exit Sub
+    End If
     Select Case o & c
         Case "()": sel = 1: openCode = &H28: closeCode = &H29
         Case "{}": sel = 2: openCode = &H7B: closeCode = &H7D
@@ -45156,9 +45204,54 @@ Private Sub Sh_MTEF_Put_Fenced(ByVal st As Object, ByVal node As Object, ByVal k
     Sh_MTEF_Add st, 0
 End Sub   '*** end of Sh_MTEF_Put_Fenced sub ***
 
+Private Sub Sh_MTEF_Put_Limits(ByVal st As Object, ByVal node As Object, ByVal kids As Collection, _
+                               ByVal size As Long)
+    '
+    ' Version: 1.0  Date: 12/15/2026 - the sums of the Physics DAISY book (Jerry)
+    '
+    ' A sum sign with its limits below and above it: munder (the lower one only) and munderover.
+    ' Template 22, variation 80 or 112 (hex 50, 70), as MathType's conversion wrote all 5 in
+    ' Physics: an absent slot (what is summed follows the template, in the line itself), the lower
+    ' limit and the upper one at script size - an absent slot when there is none - and then the
+    ' sum sign in a slot of its own at the size SYM (13). Any other base, and a sum inside a script, were
+    ' never seen: refused.
+    '   Sh_MTEF_Put_Limits st, <m:munder><m:mo>&#x2211;</m:mo><m:mi>i</m:mi></m:munder>, kids, 10
+    '   ' -> 03 00 16 50 00  01 01  0B 01 00 [i] 00  01 01  0D 01 00 02 04 86 11 22 E5 00  00
+
+    Dim hasUpper As Boolean, scriptSize As Long
+
+    hasUpper = (node.baseName = "munderover")
+    If kids.count <> IIf(hasUpper, 3, 2) Then
+        Sh_MTEF_Fail st, node.baseName & " with " & kids.count & " arguments is not handled"
+        Exit Sub
+    End If
+    If Sh_MTEF_Mo_Text(kids(1)) <> ChrW(&H2211) Then
+        Sh_MTEF_Fail st, node.baseName & " on anything but a sum is not handled"
+        Exit Sub
+    End If
+    If size <> 10 Then
+        Sh_MTEF_Fail st, "a sum with limits inside a script is not handled"
+        Exit Sub
+    End If
+
+    scriptSize = Sh_MTEF_Script_Size(size)
+    Sh_MTEF_Put_Template st, 22, IIf(hasUpper, 112, 80), size
+    Sh_MTEF_Put_Line st, Nothing, 0, 0, size
+    Sh_MTEF_Put_Line st, Sh_MTEF_One(kids(2)), 1, 1, scriptSize
+    If hasUpper Then
+        Sh_MTEF_Put_Line st, Sh_MTEF_One(kids(3)), 1, 1, scriptSize
+    Else
+        Sh_MTEF_Put_Line st, Nothing, 0, 0, scriptSize
+    End If
+    Sh_MTEF_Put_Line st, Sh_MTEF_One(kids(1)), 1, 1, 13
+    Sh_MTEF_Add st, 0
+End Sub   '*** end of Sh_MTEF_Put_Limits sub ***
+
 Private Sub Sh_MTEF_Put_Accent(ByVal st As Object, ByVal node As Object, ByVal kids As Collection, _
                                ByVal size As Long)
     '
+    ' Version: 1.2  Date: 12/15/2026 - U+0332 under a group is the underbar template too, and a
+    '                                munder on a sum goes to Sh_MTEF_Put_Limits (Jerry, Physics)
     ' Version: 1.1  Date: 12/1/2026 - "_" over a group is an overbar, and a character over another
     '                                that is not an accent (? over >) the limit template 23/32,
     '                                as MathType's Convert Equations wrote both in Big Ideas Math
@@ -45173,7 +45266,7 @@ Private Sub Sh_MTEF_Put_Accent(ByVal st As Object, ByVal node As Object, ByVal k
     '         U+02D9                  dot 2         / refused
     '         U+2192 right arrow      arrow 11      / arrow template 31/2 (accent="true")
     '         U+21C0, U+2194          refused       / arrow template 31/10, 31/3 (accent="true")
-    '   under _, U+0332, U+00AF       under bar 29  / underbar template 12 (_ only)
+    '   under _, U+0332, U+00AF       under bar 29  / underbar template 12 (_, U+0332)
     ' Any other one character over, with no accent="true": the limit template 23/32 - the base,
     ' an empty slot below and the character above at script size. Anything else - a label of
     ' more than one character, a character under, munderover - is refused.
@@ -45189,6 +45282,10 @@ Private Sub Sh_MTEF_Put_Accent(ByVal st As Object, ByVal node As Object, ByVal k
         Exit Sub
     End If
     a = Sh_MTEF_Mo_Text(kids(2))
+    If Len(a) <> 1 And node.baseName = "munder" And Sh_MTEF_Mo_Text(kids(1)) = ChrW(&H2211) Then
+        Sh_MTEF_Put_Limits st, node, kids, size
+        Exit Sub
+    End If
     If Len(a) <> 1 Then
         Sh_MTEF_Fail st, node.baseName & " that is not an accent is not handled"
         Exit Sub
@@ -45211,8 +45308,8 @@ Private Sub Sh_MTEF_Put_Accent(ByVal st As Object, ByVal node As Object, ByVal k
         End Select
     Else
         Select Case code
-            Case &H5F: emb = 29: sel = 12
-            Case &H332, &HAF: emb = 29
+            Case &H5F, &H332: emb = 29: sel = 12
+            Case &HAF: emb = 29
         End Select
     End If
 
@@ -45456,6 +45553,12 @@ End Function   '*** end of Sh_MTEF_Greek_Place function ***
 Private Sub Sh_MTEF_Put_Token(ByVal st As Object, ByVal node As Object, ByVal size As Long, _
                               ByVal embell As Long)
     '
+    ' Version: 1.4  Date: 12/15/2026 - what Physics sent to Word equations (Jerry): in mi "_"; in mo
+    '                                U+037E, the Greek question mark, which is the semicolon by
+    '                                another number and is written as one, and the bullet operator
+    '                                U+2219 as the bullet U+2022. MathType's own conversion draws
+    '                                its "replacement" glyph for those two, so this differs from
+    '                                it on purpose
     ' Version: 1.3  Date: 12/1/2026 - what Big Ideas Math sent to Word equations (Jerry): in mi
     '                                the script l (U+2113, or mathvariant="script" l) on MT Extra;
     '                                in mo the invisible plus U+2064 of a mixed number (nothing),
@@ -45575,6 +45678,8 @@ Private Sub Sh_MTEF_Put_Token(ByVal st As Object, ByVal node As Object, ByVal si
                     End If
                 ElseIf v = "" And (ch = "%" Or ch = "$") Then
                     tf = 2
+                ElseIf ch = "_" And (v = "" Or v = "bold-italic") Then
+                    tf = 2
                 ElseIf v = "normal" And ch = "$" Then
                     tf = 1
                 ElseIf v = "" And code = &H2113 Then
@@ -45632,6 +45737,10 @@ Private Sub Sh_MTEF_Put_Token(ByVal st As Object, ByVal node As Object, ByVal si
                     tf = 2: code = &H2A
                 ElseIf code = &HA0 Or code = &H2019 Then
                     tf = 2
+                ElseIf code = &H37E Then
+                    tf = 2: code = &H3B
+                ElseIf code = &H2219 Then
+                    tf = 2: code = &H2022
                 ElseIf code = &H224D Then
                     tf = -11: f8 = Sh_MTEF_Euclid_Place(code) And &HFF&
                 ElseIf code = &H20DE Then

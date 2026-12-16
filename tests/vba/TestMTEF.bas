@@ -22,6 +22,8 @@ Attribute VB_Name = "TestMTEF"
 ' MathML put in as Word equations. Only the records after the 193-byte preamble are compared -
 ' the preamble is checked once.
 '
+' Version: 1.5  Date: 12/15/2026 - what the Physics DAISY book sent to Word equations (Jerry): widths
+'                                in ems with more decimals, sums with limits, and five more
 ' Version: 1.4  Date: 12/1/2026 - what Big Ideas Math Grade 5 sent to Word equations (Jerry): the
 '                                invisible plus of a mixed number, answer boxes, the script l, the
 '                                compare circle on Malgun Gothic, "_" over a group, ? over >.
@@ -338,6 +340,122 @@ Private Sub BigIdeasTests(ByVal Suite As TestSuite)
         .IsEqual Sh_MTEF_Not_Handled(x), "the character U+29C0 in mo (bold) is not handled"
         x = "<m:math " & MML & ">" & "<m:mi mathvariant='script'>x</m:mi>" & "</m:math>"
         .IsEqual Sh_MTEF_Not_Handled(x), "the character U+0078 in mi (script) is not handled"
+    End With
+End Sub
+
+Private Sub PhysicsTests(ByVal Suite As TestSuite)
+    ' 12/15/2026 (Jerry): what the Physics DAISY book sent to Word equations - 1,010 of 1,820. The
+    ' sums, the underlined group and the "_" equations are the book's own, and the bytes MathType's,
+    ' from the book after its Convert Equations (COLOR records out). That route drops every mspace,
+    ' so the spaces are the codes measured 11/5/2026; and it drew its "replacement" glyph for
+    ' U+037E and U+2219, which is a fault, not a target.
+    ' tests/test_mtef_helpers.py runs these same fixtures through tools/compare_mtef.py.
+    Dim x As String
+
+    With Suite.Test("0.166667em is the same space as 0.1667em: 50.0 g (Physics)")
+        x = "<m:math " & MML & ">" & "<m:mn>50.0</m:mn><m:mspace width=""0.1667em"" /><m:mtext>g</m:mtext>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "020088350002008830000200822E00020088300002009807EF02008167000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+        x = "<m:math " & MML & ">" & "<m:mn>50.0</m:mn><m:mspace width=""0.166667em"" /><m:mtext>g</m:mtext>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "020088350002008830000200822E00020088300002009807EF02008167000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+        x = "<m:math " & MML & ">" & "<m:mn>50.0</m:mn><m:mspace width="".16667em"" /><m:mtext>g</m:mtext>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "020088350002008830000200822E00020088300002009807EF02008167000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+        x = "<m:math " & MML & ">" & "<m:mn>50.0</m:mn><m:mspace width=""0.222222em"" /><m:mtext>g</m:mtext>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "020088350002008830000200822E00020088300002009803EF02008167000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+        x = "<m:math " & MML & ">" & "<m:mn>50.0</m:mn><m:mspace width=""0.277778em"" /><m:mtext>g</m:mtext>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "020088350002008830000200822E00020088300002009803EF02008167000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+        x = "<m:math " & MML & ">" & "<m:mn>50.0</m:mn><m:mspace width=""0.333333em"" /><m:mtext>g</m:mtext>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "020088350002008830000200822E00020088300002009804EF02008167000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+        x = "<m:math " & MML & ">" & "<m:mn>50.0</m:mn><m:mspace width=""1.0em"" /><m:mtext>g</m:mtext>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "020088350002008830000200822E00020088300002009805EF02008167000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+    End With
+    With Suite.Test("a width not listed is still refused, and so is a minus one")
+        x = "<m:math " & MML & ">" & "<m:mn>50.0</m:mn><m:mspace width=""0.2em"" /><m:mtext>g</m:mtext>" & "</m:math>"
+        .IsEqual Sh_MTEF_Not_Handled(x), "mspace width=""0.2em"" is not handled"
+        x = "<m:math " & MML & ">" & "<m:mn>50.0</m:mn><m:mspace width=""1.5em"" /><m:mtext>g</m:mtext>" & "</m:math>"
+        .IsEqual Sh_MTEF_Not_Handled(x), "mspace width=""1.5em"" is not handled"
+        x = "<m:math " & MML & ">" & "<m:mn>50.0</m:mn><m:mspace width=""-0.166667em"" /><m:mtext>g</m:mtext>" & "</m:math>"
+        .IsEqual Sh_MTEF_Not_Handled(x), "mspace width=""-0.166667em"" is not handled"
+        x = "<m:math " & MML & ">" & "<m:mn>50.0</m:mn><m:mspace width=""-1.00006pt"" /><m:mtext>g</m:mtext>" & "</m:math>"
+        .IsEqual Sh_MTEF_Not_Handled(x), "mspace width=""-1.00006pt"" is not handled"
+    End With
+    With Suite.Test("a sum with both limits, and with the lower one only (Physics)")
+        x = "<m:math " & MML & ">" & "<m:mrow><m:mi>I</m:mi><m:mo>=</m:mo><m:munderover><m:mo>&#x2211;</m:mo><m:mrow><m:mi>i</m:mi></m:mro" & _
+            "w><m:mi>n</m:mi></m:munderover><m:msubsup><m:mi>r</m:mi><m:mrow><m:mi>i</m:mi></m:mrow><m:mn>2</m:mn" & _
+            "></m:msubsup><m:msub><m:mi>m</m:mi><m:mi>i</m:mi></m:msub></m:mrow>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "02008349000204863D003D030016700001010B010002008369000001000200836E00000D01000204861122E500000A020083" & _
+            "720003001D00000B01000200836900000100020088320000000A0200836D0003001B00000B01000200836900000101000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+        x = "<m:math " & MML & ">" & "<m:mrow><m:mn>1</m:mn><m:mo>/</m:mo><m:msub><m:mtext>X</m:mtext><m:mtext>L</m:mtext></m:msub><m:mo>=" & _
+            "</m:mo><m:munder><m:mo>&#x2211;</m:mo><m:mtext>i</m:mtext></m:munder><m:mfenced close="")"" open=""(" & _
+            """><m:mrow><m:mn>1</m:mn><m:mo>/</m:mo><m:msub><m:mtext>X</m:mtext><m:mtext>Li</m:mtext></m:msub></m" & _
+            ":mrow></m:mfenced><m:mo>.</m:mo></m:mrow>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "02008831000200822F00020081580003001B00000B01000200814C00000101000A0204863D003D030016500001010B010002" & _
+            "008169000001010D01000204861122E500000A0300010300010002008831000200822F00020081580003001B00000B010002" & _
+            "00814C00020081690000010100000A02009628000200962900000200822E000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+    End With
+    With Suite.Test("U+0332 under a group is the underbar template")
+        x = "<m:math " & MML & ">" & "<m:mrow><m:munder><m:mrow><m:msub><m:mi>T</m:mi><m:mn>1</m:mn></m:msub><m:mo>=</m:mo><m:mn>12.42</m:" & _
+            "mn><m:mi>N</m:mi></m:mrow><m:mo>&#x0332;</m:mo></m:munder><m:mo>.</m:mo></m:mrow>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "03000C00000100020083540003001B00000B01000200883100000101000A0204863D003D020088310002008832000200822E" & _
+            "00020088340002008832000200834E0000000200822E000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+    End With
+    With Suite.Test("a lone parenthesis from mfenced is a plain character")
+        x = "<m:math " & MML & ">" & "<m:mfenced close="")"" open=""""><m:mn>2</m:mn></m:mfenced>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "020088320002008229000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+        x = "<m:math " & MML & ">" & "<m:mfenced close="""" open=""(""><m:mn>2</m:mn></m:mfenced>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "020082280002008832000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+        x = "<m:math " & MML & ">" & "<m:mfenced close="""" open=""{""><m:mn>2</m:mn></m:mfenced>" & "</m:math>"
+        .IsEqual Sh_MTEF_Not_Handled(x), "mfenced open=""{"" close="""" is not handled"
+    End With
+    With Suite.Test("_ in an mi is a plain character (Physics)")
+        x = "<m:math " & MML & ">" & "<m:mrow><m:msubsup><m:mrow /><m:mrow><m:mn>13</m:mn></m:mrow><m:mn>27</m:mn></m:msubsup><m:mtext>Al<" & _
+            "/m:mtext><m:mo>+</m:mo><m:msubsup><m:mrow /><m:mrow><m:mn>2</m:mn></m:mrow><m:mn>4</m:mn></m:msubsup" & _
+            "><m:mtext>He</m:mtext><m:mo>&#x2192;</m:mo><m:mi>_</m:mi><m:mo>+</m:mo><m:msubsup><m:mrow /><m:mrow>" & _
+            "<m:mn>0</m:mn></m:mrow><m:mn>1</m:mn></m:msubsup><m:mi>n</m:mi></m:mrow>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "03001D00000B0100020088310002008833000001000200883200020088370000000A02008141000200816C000204862B002B" & _
+            "03001D00000B01000200883200000100020088340000000A020081480002008165000204869221AE0200825F000204862B00" & _
+            "2B03001D00000B01000200883000000100020088310000000A0200836E000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+        x = "<m:math " & MML & ">" & "<m:mrow><m:msubsup><m:mrow /><m:mrow><m:mn>0</m:mn></m:mrow><m:mn>1</m:mn></m:msubsup><m:mrow><m:mi " & _
+            "mathvariant=""bold-italic"">n</m:mi><m:mo mathvariant=""bold"">+</m:mo><m:mi mathvariant=""bold-ital" & _
+            "ic"">_</m:mi></m:mrow><m:mo>&#x2192;</m:mo><m:msubsup><m:mrow /><m:mrow><m:mn>45</m:mn></m:mrow><m:m" & _
+            "n>112</m:mn></m:msubsup><m:mrow><m:mi mathvariant=""bold-italic"">Rh</m:mi></m:mrow><m:mo>+</m:mo><m" & _
+            ":msubsup><m:mrow /><m:mrow><m:mn>49</m:mn></m:mrow><m:mn>123</m:mn></m:msubsup><m:mrow><m:mi mathvar" & _
+            "iant=""bold-italic"">In</m:mi></m:mrow><m:mo>+</m:mo><m:mn>3</m:mn><m:msubsup><m:mrow /><m:mrow><m:m" & _
+            "n>0</m:mn></m:mrow><m:mn>1</m:mn></m:msubsup><m:mrow><m:mi mathvariant=""bold-italic"">n</m:mi></m:m" & _
+            "row></m:mrow>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "03001D00000B01000200883000000100020088310000000801030A02007F6E000204862B002B0200825F000204869221AE03" & _
+            "001D00000B01000200883400020088350000010002008831000200883100020088320000000A02007F520002007F68000204" & _
+            "862B002B03001D00000B01000200883400020088390000010002008831000200883200020088330000000A02007F49000200" & _
+            "7F6E000204862B002B020088330003001D00000B01000200883000000100020088310000000A02007F6E000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+    End With
+    With Suite.Test("U+037E is the semicolon and U+2219 the bullet, where MathType drew its replacement glyph")
+        x = "<m:math " & MML & ">" & "<m:mn>0</m:mn><m:mo>&#x037E;</m:mo>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "02008830000200823B000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+        x = "<m:math " & MML & ">" & "<m:mi mathvariant=""bold"">A</m:mi><m:mo>&#x2219;</m:mo><m:mi mathvariant=""bold"">B</m:mi>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "0200874100020082222002008742000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+    End With
+    With Suite.Test("what Physics still refuses: mpadded, limits on anything but a sum, a sum with limits in a script")
+        x = "<m:math " & MML & ">" & "<m:mpadded voffset=""+.5ex""><m:mn>1</m:mn></m:mpadded>" & "</m:math>"
+        .IsEqual Sh_MTEF_Not_Handled(x), "mpadded is not handled"
+        x = "<m:math " & MML & ">" & "<m:munderover><m:mo>&#x220F;</m:mo><m:mi>i</m:mi><m:mi>n</m:mi></m:munderover>" & "</m:math>"
+        .IsEqual Sh_MTEF_Not_Handled(x), "munderover on anything but a sum is not handled"
+        x = "<m:math " & MML & ">" & "<m:msup><m:mi>x</m:mi><m:munder><m:mo>&#x2211;</m:mo><m:mi>i</m:mi></m:munder></m:msup>" & "</m:math>"
+        .IsEqual Sh_MTEF_Not_Handled(x), "a sum with limits inside a script is not handled"
     End With
 End Sub
 
@@ -695,6 +813,7 @@ Public Function TestMTEF_Suite() As TestSuite
 
     BasicMathTests Suite
     BigIdeasTests Suite
+    PhysicsTests Suite
 
     ' --- What is refused gives Empty, and says why.
     With Suite.Test("an element not handled gives Empty and is named")

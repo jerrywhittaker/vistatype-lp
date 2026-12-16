@@ -111,9 +111,23 @@ def with_ns(frag, p):
     return tag + ' ' + decl + '="' + NS + '"' + frag[len(tag):]
 
 
+def math_prefix(xml):
+    # Sh_MathML_Prefix: the prefix the book writes its MathML with, '' for a bare <math xmlns=...>
+    # (Physics, 12/15/2026), None when there is no MathML.
+    for m in re.finditer(r"xmlns:([A-Za-z_][A-Za-z0-9_]*)\s*=\s*[\"']" + re.escape(NS) + r"[\"']", xml):
+        if fragments(xml, m.group(1) + ':'):
+            return m.group(1) + ':'
+    if re.search(r"xmlns\s*=\s*[\"']" + re.escape(NS) + r"[\"']", xml) and fragments(xml, ''):
+        return ''
+    return None
+
+
 def book_fragments(path):
     text = open(path, 'rb').read().decode('utf-8')
-    return [with_ns(f, 'm:') for f in fragments(uncomment(text, 'm:'), 'm:')]
+    p = math_prefix(text)
+    if p is None:                       # every equation inside a comment: those are written m:
+        p = 'm:'
+    return [with_ns(f, p) for f in fragments(uncomment(text, p), p)]
 
 
 # --- the walker: Sh_MTEF_Walk and its helpers --------------------------------------------------
@@ -317,7 +331,7 @@ def put_row(st, kids, first, last, size):
 
 
 ACCEPT = ("mrow", "mstyle", "semantics", "msup", "msub", "msubsup", "mfrac", "msqrt", "mroot",
-          "menclose", "mfenced", "mover", "munder", "mtable", "mspace", "mmultiscripts")
+          "menclose", "mfenced", "mover", "munder", "munderover", "mtable", "mspace", "mmultiscripts")
 
 # Sh_MTEF_Space_Codes: an mspace's width as MathType's own MathML import writes it, one or two
 # of its SPACE characters. MEASURED 11/5/2026 on VistaBuild; anything else is refused.
@@ -371,7 +385,7 @@ def put_node(st, node, size):
         return
     {'msup': put_scripts, 'msub': put_scripts, 'msubsup': put_scripts, 'mfrac': put_fraction,
      'msqrt': put_root, 'mroot': put_root, 'menclose': put_enclose, 'mfenced': put_fenced,
-     'mover': put_accent, 'munder': put_accent, 'mtable': put_table,
+     'mover': put_accent, 'munder': put_accent, 'munderover': put_limits, 'mtable': put_table,
      'mmultiscripts': put_prescripts}[tag](st, node, kids, size)
 
 
@@ -380,14 +394,24 @@ def put_node(st, node, size):
 OMML_ROUTE = False
 
 
+def space_width(w):
+    # Sh_MTEF_Space_Width: 0.166667em is 0.1667em (Physics, 12/15/2026)
+    if re.match(r'^[0-9]*\.?[0-9]+em$', w):
+        for k in SPACES:
+            if k.endswith('em') and abs(float(w[:-2]) - float(k[:-2])) < 0.0006:
+                return k
+    return w
+
+
 def put_space(st, node, kids, size):
     w = collapse(getattr_(node, 'width')).lower()
-    if len(kids) > 0 or w not in SPACES or getattr_(node, 'linebreak'):
+    known = space_width(w)
+    if len(kids) > 0 or known not in SPACES or getattr_(node, 'linebreak'):
         fail(st, 'mspace width="%s" is not handled' % w)
         return
     if OMML_ROUTE:
         return
-    for code in SPACES[w]:
+    for code in SPACES[known]:
         put_char(st, 24, code, -1, size, 0)
 
 
@@ -565,6 +589,14 @@ def put_fenced(st, node, kids, size):
     o = collapse(node.getAttribute('open')) if node.hasAttribute('open') else '('
     c = collapse(node.getAttribute('close')) if node.hasAttribute('close') else ')'
     tbl = {'()': (1, 0x28, 0x29), '{}': (2, 0x7B, 0x7D), '[]': (3, 0x5B, 0x5D), '||': (4, 0xEC07, 0xEC08)}
+    if (o, c) in (('(', ''), ('', ')')):
+        # one parenthesis, the other side "": a plain character (Physics, 12/15/2026)
+        if o:
+            put_char(st, 2, 0x28, -1, size, 0)
+        put_row(st, kids, 0, len(kids) - 1, size)
+        if c:
+            put_char(st, 2, 0x29, -1, size, 0)
+        return
     if o + c not in tbl:
         fail(st, 'mfenced open="%s" close="%s" is not handled' % (o, c))
         return
@@ -576,11 +608,37 @@ def put_fenced(st, node, kids, size):
     add(st, 0)
 
 
+def put_limits(st, node, kids, size):
+    # Sh_MTEF_Put_Limits: a sum with limits, template 22 (Physics, 12/15/2026)
+    upper = bname(node) == 'munderover'
+    if len(kids) != (3 if upper else 2):
+        fail(st, '%s with %d arguments is not handled' % (bname(node), len(kids)))
+        return
+    if mo_text(kids[0]) != '\u2211':
+        fail(st, bname(node) + ' on anything but a sum is not handled')
+        return
+    if size != 10:
+        fail(st, 'a sum with limits inside a script is not handled')
+        return
+    put_template(st, 22, 112 if upper else 80, size)
+    put_line(st, None, 0, 0, size)
+    put_line(st, [kids[1]], 0, 0, script_size(size))
+    if upper:
+        put_line(st, [kids[2]], 0, 0, script_size(size))
+    else:
+        put_line(st, None, 0, 0, script_size(size))
+    put_line(st, [kids[0]], 0, 0, 13)
+    add(st, 0)
+
+
 def put_accent(st, node, kids, size):
     if len(kids) != 2:
         fail(st, bname(node) + ' needs two arguments')
         return
     au = u16(mo_text(kids[1]))
+    if len(au) != 1 and bname(node) == 'munder' and mo_text(kids[0]) == '\u2211':
+        put_limits(st, node, kids, size)
+        return
     if len(au) != 1:
         fail(st, bname(node) + ' that is not an accent is not handled')
         return
@@ -606,9 +664,9 @@ def put_accent(st, node, kids, size):
         elif code == 0x2194:
             sel, var, exp, need = 31, 3, 0x20E1, True
     else:
-        if code == 0x5F:
+        if code in (0x5F, 0x332):
             emb, sel = 29, 12
-        elif code in (0x332, 0xAF):
+        elif code == 0xAF:
             emb = 29
     oc = one_char(kids[0])
     if oc is not None and emb:
@@ -757,6 +815,8 @@ def put_token(st, node, size, emb):
                     tf = 5 if 0x391 <= code <= 0x3A9 else 4
             elif v == '' and ch and ch in '%$':
                 tf = 2
+            elif ch == '_' and v in ('', 'bold-italic'):
+                tf = 2
             elif v == 'normal' and ch == '$':
                 tf = 1
             elif v == '' and code == 0x2113:
@@ -808,6 +868,10 @@ def put_token(st, node, size, emb):
                 tf, code = 2, 0x2A
             elif code in (0xA0, 0x2019):
                 tf = 2
+            elif code == 0x37E:
+                tf, code = 2, 0x3B          # the Greek question mark is the semicolon
+            elif code == 0x2219:
+                tf, code = 2, 0x2022        # the bullet operator, as the bullet
             elif code == 0x224D:
                 tf, f8 = EUCLID_PLACE[code]
             elif code == 0x20DE:
