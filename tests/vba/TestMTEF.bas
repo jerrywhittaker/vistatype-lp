@@ -449,6 +449,25 @@ Private Sub PhysicsTests(ByVal Suite As TestSuite)
         .IsEqual Body(Sh_MTEF_From_MathML(x)), "0200874100020082222002008742000000"
         .IsEqual Sh_MTEF_Not_Handled(x), ""
     End With
+    With Suite.Test("a function name in an mo is upright, FUNCTION, its first letter marked (Physics)")
+        x = "<m:math " & MML & ">" & "<m:mo>sin</m:mo><m:mi>&#x3B8;</m:mi>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "020282730002008269000200826E00020484B803710000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+        x = "<m:math " & MML & ">" & "<m:msub><m:mi>v</m:mi><m:mo>max</m:mo></m:msub>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "020083760003001B00000B01000202826D0002008261000200827800000101000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+    End With
+    With Suite.Test("other letters in an mo stay VARIABLE, capitals count, and an mi is as it was")
+        x = "<m:math " & MML & ">" & "<m:mo>and</m:mo>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "02008361000200836E0002008364000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+        x = "<m:math " & MML & ">" & "<m:mo>Sin</m:mo>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "020083530002008369000200836E000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+        x = "<m:math " & MML & ">" & "<m:mi>sin</m:mi>" & "</m:math>"
+        .IsEqual Body(Sh_MTEF_From_MathML(x)), "020081730002008169000200816E000000"
+        .IsEqual Sh_MTEF_Not_Handled(x), ""
+    End With
     With Suite.Test("what Physics still refuses: mpadded, limits on anything but a sum, a sum with limits in a script")
         x = "<m:math " & MML & ">" & "<m:mpadded voffset=""+.5ex""><m:mn>1</m:mn></m:mpadded>" & "</m:math>"
         .IsEqual Sh_MTEF_Not_Handled(x), "mpadded is not handled"

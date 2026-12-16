@@ -267,9 +267,12 @@ def put_char(st, tf, code, f8, size, emb):
         tf = -style_index(st, 'E2')
     elif tf == -13:
         tf = -style_index(st, 'MG')
+    start = tf == -14           # the first letter of a function name: FUNCTION, option 02
+    if start:
+        tf = 2
     set_size(st, size)
     add(st, 2)
-    add(st, (4 if f8 >= 0 else 0) | (1 if emb else 0))
+    add(st, (4 if f8 >= 0 else 0) | (1 if emb else 0) | (2 if start else 0))
     add(st, tf + 128)
     add(st, code & 0xFF)
     add(st, (code >> 8) & 0xFF)
@@ -767,6 +770,12 @@ def greek(code):
 MOPUNCT = ".,()[]{}|_/:~!%'*#&$@;?\"\\·•"
 
 
+# Sh_MTEF_Is_Function_Name: upright in an mo, where MathType's own conversion writes VARIABLE -
+# on purpose (Jerry, Physics, 12/15/2026)
+FUNCTIONS = set(("arccos arcsin arctan arg cos cosh cot coth csc csch deg det dim exp gcd hom inf "
+                 "ker lg lim liminf limsup ln log max min sec sech sin sinh sup tan tanh").split())
+
+
 def is_letter(c):
     return (0x41 <= c <= 0x5A) or (0x61 <= c <= 0x7A)
 
@@ -787,7 +796,7 @@ def put_token(st, node, size, emb):
     cu = u16(txt)
     allL = all(is_letter(c) for c in cu)
     res = []
-    for code0 in cu:
+    for pos, code0 in enumerate(cu):
         code = code0
         ch = chr(code0) if not 0xD800 <= code0 <= 0xDFFF else ''
         L = is_letter(code)
@@ -852,7 +861,9 @@ def put_token(st, node, size, emb):
             elif L:
                 tf = 1
         elif tag == 'mo':
-            if allL:
+            if allL and txt in FUNCTIONS:
+                tf = 2 if pos else -14
+            elif allL:
                 tf = 3
             elif 0x2061 <= code <= 0x2064:
                 tf = -3

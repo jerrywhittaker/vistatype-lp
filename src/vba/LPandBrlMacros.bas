@@ -18,6 +18,9 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - DN  - 12/15/2026 - FUNCTION NAMES UPRIGHT (Jerry, the Physics DAISY book): sin, cos, tan, log, max
+'           - DN  - 12/15/2026 - and the like, given in an mo, go into a MathType equation in its function style,
+'           - DN  - 12/15/2026 - not as italic variables - 227 equations there (Sh_MTEF_Is_Function_Name). TESTS.
 ' Notes:    - DN  - 12/15/2026 - MORE MATHTYPE EQUATIONS (Jerry, the Physics DAISY book): 1,010 of its 1,820 went in
 '           - DN  - 12/15/2026 - as Word equations, 994 of them only because a thin space is written 0.166667em
 '           - DN  - 12/15/2026 - there, not 0.1667em. An mspace in ems is now read by its number; also taken: sums
@@ -44474,6 +44477,7 @@ End Sub   '*** end of Sh_MTEF_Set_Size sub ***
 Private Sub Sh_MTEF_Put_Char(ByVal st As Object, ByVal typeface As Long, ByVal mtCode As Long, _
                              ByVal font8 As Long, ByVal size As Long, ByVal embell As Long)
     '
+    ' Version: 1.3  Date: 12/15/2026 - typeface -14, the first letter of a function name (Jerry, Physics)
     ' Version: 1.2  Date: 12/1/2026 - typeface -13, Malgun Gothic (Jerry, Big Ideas Math)
     ' Version: 1.1  Date: 11/5/2026 - typefaces -11 and -12, the Euclid fonts, and every font style
     '                                record through Sh_MTEF_Style_Index (Jerry, Basic Math)
@@ -44485,7 +44489,8 @@ Private Sub Sh_MTEF_Put_Char(ByVal st As Object, ByVal typeface As Long, ByVal m
     ' Typefaces: -1 bold italic, -11 Euclid Math One, -12 Euclid Math Two, -13 Malgun Gothic (these
     ' four through their font records, written once, BEFORE any size record - see Sh_MTEF_Style_Index), 1 TEXT,
     ' 2 FUNCTION, 3 VARIABLE, 4 and 5 lower and upper case Greek, 6 SYMBOL, 7 VECTOR (bold),
-    ' 8 NUMBER, 11 MT Extra, 22 EXPAND (a bracket of a template), 24 SPACE.
+    ' 8 NUMBER, 11 MT Extra, 22 EXPAND (a bracket of a template), 24 SPACE. -14 is FUNCTION with
+    ' option 02, which MathType puts on the first letter of a function name ("sin").
     '   Sh_MTEF_Put_Char st, 6, &H2212, &H2D, 10, 0   ' minus -> 02 04 86 12 22 2D
 
     Dim tf As Long
@@ -44495,11 +44500,12 @@ Private Sub Sh_MTEF_Put_Char(ByVal st As Object, ByVal typeface As Long, ByVal m
         Case -11: tf = -Sh_MTEF_Style_Index(st, "E1")
         Case -12: tf = -Sh_MTEF_Style_Index(st, "E2")
         Case -13: tf = -Sh_MTEF_Style_Index(st, "MG")
+        Case -14: tf = 2
         Case Else: tf = typeface
     End Select
     Sh_MTEF_Set_Size st, size
     Sh_MTEF_Add st, 2
-    Sh_MTEF_Add st, IIf(font8 >= 0, 4, 0) Or IIf(embell <> 0, 1, 0)
+    Sh_MTEF_Add st, IIf(font8 >= 0, 4, 0) Or IIf(embell <> 0, 1, 0) Or IIf(typeface = -14, 2, 0)
     Sh_MTEF_Add st, tf + 128
     Sh_MTEF_Add st, mtCode And &HFF&
     Sh_MTEF_Add st, (mtCode And &HFF00&) \ &H100&
@@ -45550,9 +45556,27 @@ Private Function Sh_MTEF_Greek_Place(ByVal code As Long) As Long
     End If
 End Function   '*** end of Sh_MTEF_Greek_Place function ***
 
+Private Function Sh_MTEF_Is_Function_Name(ByVal letters As String) As Boolean
+    '
+    ' Version: 1.0  Date: 12/15/2026 - the function names of the Physics DAISY book (Jerry)
+    '
+    ' True when letters is the name of a function that is printed upright: sin, cos, tan, log, max...
+    ' Capitals count: "Sin" is not one. tools/compare_mtef.py holds the same list.
+    '   Sh_MTEF_Is_Function_Name("sin")   ' -> True;  ("and") -> False
+
+    Const KNOWN As String = " arccos arcsin arctan arg cos cosh cot coth csc csch deg det dim exp gcd hom inf " & _
+        "ker lg lim liminf limsup ln log max min sec sech sin sinh sup tan tanh "
+
+    If letters = "" Or InStr(1, letters, " ", vbBinaryCompare) > 0 Then Exit Function
+    Sh_MTEF_Is_Function_Name = (InStr(1, KNOWN, " " & letters & " ", vbBinaryCompare) > 0)
+End Function   '*** end of Sh_MTEF_Is_Function_Name function ***
+
 Private Sub Sh_MTEF_Put_Token(ByVal st As Object, ByVal node As Object, ByVal size As Long, _
                               ByVal embell As Long)
     '
+    ' Version: 1.5  Date: 12/15/2026 - a function name in an mo ("sin", "max") is FUNCTION, upright,
+    '                                not VARIABLE (Jerry, Physics: 227 equations). MathType's own
+    '                                conversion writes VARIABLE there, so this differs on purpose
     ' Version: 1.4  Date: 12/15/2026 - what Physics sent to Word equations (Jerry): in mi "_"; in mo
     '                                U+037E, the Greek question mark, which is the semicolon by
     '                                another number and is written as one, and the bullet operator
@@ -45600,9 +45624,9 @@ Private Sub Sh_MTEF_Put_Token(ByVal st As Object, ByVal node As Object, ByVal si
     '   mo     SYMBOL and MT Extra characters on their fonts (Sh_MTEF_Symbol_Place,
     '          Sh_MTEF_Extra_Place; aleph is taken in mi only); hyphen and dashes as the minus;
     '          prime as "'" and U+2217 as "*" in FUNCTION; the no-break space, U+2019 and the rest
-    '          of the listed punctuation FUNCTION; "asymptotic to" on Euclid Math One; letters only
-    '          ("lim", "mod") VARIABLE; the invisible U+2061 to U+2064 nothing; U+20DE as the box
-    '          U+25A1; the large circle U+25EF on Malgun Gothic
+    '          of the listed punctuation FUNCTION; "asymptotic to" on Euclid Math One; a function
+    '          name ("sin", "lim") FUNCTION, other letters ("mod") VARIABLE; the invisible U+2061
+    '          to U+2064 nothing; U+20DE as the box U+25A1; the large circle U+25EF on Malgun Gothic
     '   mtext  TEXT: printable ASCII, U+00A1 to U+00FF, Greek letters, quotes, ellipsis, bullet,
     '          dashes, euro; a space or no-break space U+00A0; minus "-"; thin, em and hair spaces
     '          as MathType's own spaces EF02, EF05 and EF0A
@@ -45721,7 +45745,9 @@ Private Sub Sh_MTEF_Put_Token(ByVal st As Object, ByVal node As Object, ByVal si
                 End If
 
             Case "mo"
-                If allLetters Then
+                If allLetters And Sh_MTEF_Is_Function_Name(txt) Then
+                    If i = 1 Then tf = -14 Else tf = 2
+                ElseIf allLetters Then
                     tf = 3
                 ElseIf code >= &H2061 And code <= &H2064 Then
                     tf = -3

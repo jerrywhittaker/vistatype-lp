@@ -31,6 +31,7 @@ HELPERS = ("Sh_MTEF_From_MathML", "Sh_MTEF_Not_Handled", "Sh_MTEF_Walk", "Sh_MTE
            "Sh_MTEF_Put_Fraction", "Sh_MTEF_Put_Root", "Sh_MTEF_Put_Enclose", "Sh_MTEF_Put_Fenced",
            "Sh_MTEF_Put_Accent", "Sh_MTEF_Put_Table", "Sh_MTEF_Symbol_Place",
            "Sh_MTEF_Extra_Place", "Sh_MTEF_Greek_Place", "Sh_MTEF_Put_Token",
+           "Sh_MTEF_Is_Function_Name",
            "Sh_MTEF_Style_Index", "Sh_MTEF_Space_Width", "Sh_MTEF_Space_Codes",
            "Sh_MTEF_Put_Limits", "Sh_MTEF_Put_Space",
            "Sh_MTEF_Put_Prescripts", "Sh_MTEF_Euclid_Place",
@@ -350,6 +351,16 @@ def test_physics_fixtures_agree_with_the_tool(repo_root):
             assert st.why == want, mathml
         else:
             assert (bytes(st.out) + b"\0\0").hex().upper() == want, mathml
+
+
+def test_function_names_are_the_same_list_in_both(repo_root):
+    """sin, cos, max in an mo are upright; the VBA and the measuring tool must know the same names."""
+    code = _code(repo_root, "Sh_MTEF_Is_Function_Name")
+    names = "".join(re.findall(r'"([a-z ]{20,})"', code)).split()
+    assert len(names) == len(set(names)) and {"sin", "cos", "tan", "log", "max"} <= set(names)
+    assert set(names) == _tool(repo_root).FUNCTIONS
+    assert "If i = 1 Then tf = -14 Else tf = 2" in _code(repo_root, "Sh_MTEF_Put_Token")
+    assert "IIf(typeface = -14, 2, 0)" in _code(repo_root, "Sh_MTEF_Put_Char")
 
 
 def test_every_em_width_is_one_the_number_reader_knows(repo_root):
