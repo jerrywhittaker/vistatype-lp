@@ -462,12 +462,12 @@ Public Function TestMathML_Suite() As TestSuite
 
     With Suite.Test("message 437 says the equations are empty and MathType will draw them")
         s437 = Sh_MathML_Blank_Message("DAISY", 1819, 1819)
-        .IsOk InStr(s437, "1,819 of the 1,819 MathType equations in this book are empty") > 0, "all of them"
-        .IsOk InStr(s437, "such as .svg") > 0, "why"
+        .IsOk InStr(s437, "1,819 of the 1,819 MathType equations in this book are empty. They are functioning equations but") > 0, "all of them"
+        .IsOk InStr(s437, "pictures of the equations are missing, or are in a format Word cannot use.") > 0, "why"
         .IsOk InStr(s437, "will use MathType to fix this after the book is saved") > 0, "the cure"
         .IsOk InStr(s437, "factory settings (Times New Roman, 12 point)") > 0, "the settings"
         s437 = Sh_MathML_Blank_Message("NIMAS", 65, 1)
-        .IsOk InStr(s437, "1 of the 65 MathType equations in this book is empty right now and does not") > 0, "one"
+        .IsOk InStr(s437, "1 of the 65 MathType equations in this book is empty. It is a functioning equation but") > 0, "one"
     End With
 
     ' --- Where the placeholders are, read once from the book's text (the speed fix).

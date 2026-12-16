@@ -43893,6 +43893,7 @@ End Function   '*** end of Sh_MathML_Still_Shows function ***
 Private Function Sh_MathML_Blank_Message(ByVal bookType As String, ByVal total As Long, _
                                          ByVal blank As Long) As String
     '
+    ' Version: 1.1  Date: 12/16/2026 - the EMPTY EQUATIONS paragraph in Jerry's words
     ' Version: 1.0  Date: 12/16/2026 (Jerry)
     '
     ' Message 437, shown before the Save As when a braille book has MathType equations that are
@@ -43904,9 +43905,16 @@ Private Function Sh_MathML_Blank_Message(ByVal bookType As String, ByVal total A
 
     s = "Here is the " & bookType & " file in Word format." & vbCr & vbCr
     s = s & "EMPTY EQUATIONS: " & Format(blank, "#,##0") & " of the " & Format(total, "#,##0") & _
-        " MathType equations in this book " & IIf(blank = 1, "is", "are") & " empty right now and " & _
-        IIf(blank = 1, "does", "do") & " not show on the page. The book's pictures of the equations " & _
-        "are missing, or are in a format Word cannot use, such as .svg." & vbCr & vbCr
+        " MathType equations in this book "
+    If blank = 1 Then
+        s = s & "is empty. It is a functioning equation but when viewed on the screen the content of " & _
+            "the equation cannot be seen. The reason for this is that the book's picture of the " & _
+            "equation is missing, or is in a format Word cannot use." & vbCr & vbCr
+    Else
+        s = s & "are empty. They are functioning equations but when viewed on the screen the content of " & _
+            "the equations cannot be seen. The reason for this is that the book's pictures of the " & _
+            "equations are missing, or are in a format Word cannot use." & vbCr & vbCr
+    End If
     s = s & "Nothing is lost. VistaType LP will use MathType to fix this after the book is saved. " & _
         "MathType will draw every equation with its factory settings (Times New Roman, 12 point). " & _
         "Your own MathType settings are not used and are not changed." & vbCr & vbCr
