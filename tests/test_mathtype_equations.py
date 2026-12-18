@@ -129,7 +129,7 @@ def test_is_installed_reads_the_registry_and_cannot_raise(repo_root):
 def test_mathtype_falls_back_to_a_word_equation_then_the_picture(repo_root):
     put_in = _body(repo_root, "Sh_MathML_Put_In")
     case = put_in[put_in.index('Case "MATHTYPE"'):put_in.index("Case Else")]
-    mt = case.index("Sh_MathML_Put_MathType(r, mathml, picPath)")
+    mt = case.index("Sh_MathML_Put_MathType(r, mathml, picPath, svgPics)")
     eq = case.index("Sh_MathML_Put_Equation(r, xslt, xsl, mathml)")
     pic = case.index("Sh_MathML_Put_Picture(r, picPath)")
     assert mt < eq < pic

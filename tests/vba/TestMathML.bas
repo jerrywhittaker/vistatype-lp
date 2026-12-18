@@ -32,6 +32,14 @@ Attribute VB_Name = "TestMathML"
 '@uses Sh_MathML_Wrap_Fences_In
 '@uses Sh_MathML_Longdiv_For_Word
 '@uses Sh_MathML_Namespace
+'@uses Sh_Picture_Is_Svg
+'@uses Sh_Svg_Size_Pt
+'@uses Sh_Svg_ViewBox_Pt
+'@uses Sh_Html_Img_Sources
+'@uses Sh_Svg_Png_Chunk
+'@uses Sh_Delete_Folder
+'@uses Sh_MathML_Put_MathType
+'@uses Sh_MathML_Put_Picture
 '
 ' The string helpers behind the DAISY/NIMAS converter's equations (issue #37): finding a book's
 ' MathML and its prefix, parking each equation as a placeholder, the picture path from altimg,
@@ -42,6 +50,9 @@ Attribute VB_Name = "TestMathML"
 ' From the review of 10/18/2026: start tags read with their quoted values (a ">" in alttext), and
 ' the altimg unescaped as XML and as a URL.
 '
+' Version: 1.9  Date: 12/18/2026 - .svg equation pictures: the viewBox read as points, the PNGs
+'                                Word makes of them, and both kinds of equation that show them -
+'                                a MathType equation and a picture - in a hidden scratch book (Jerry)
 ' Version: 1.8  Date: 12/14/2026 - square roots typed as a symbol, and the note about them (Jerry)
 ' Version: 1.7  Date: 12/14/2026 - 300 dpi equation pictures that say 96 are shrunk (Jerry)
 ' Version: 1.6  Date: 12/14/2026 - an equation picture that is not where the .xml says (issue #66)
@@ -79,6 +90,27 @@ Private Sub Pic_Book_File(ByVal path As String)
     Print #f, "x"
     Close #f
 End Sub
+
+Private Function Svg_File(ByVal path As String, ByVal body As String) As String
+    ' A text file holding body. Answers path.
+    Dim f As Integer
+    On Error Resume Next
+    Kill path
+    On Error GoTo 0
+    f = FreeFile
+    Open path For Output As #f
+    Print #f, body
+    Close #f
+    Svg_File = path
+End Function
+
+Private Function Svg_Box(ByVal widthPx As String, ByVal heightPx As String, ByVal viewBox As String) As String
+    ' A small .svg as the Physics DAISY book writes them: width and height in pixels at 300 dpi,
+    ' the viewBox in points. viewBox "" leaves it out.
+    Svg_Box = "<svg xmlns=""http://www.w3.org/2000/svg"" version=""1.1"" width=""" & widthPx & _
+              """ height=""" & heightPx & """" & IIf(viewBox = "", "", " viewBox=""" & viewBox & """") & ">" & _
+              "<rect x=""0"" y=""0"" width=""60"" height=""12"" fill=""black""/></svg>"
+End Function
 
 Private Function Root_Eq(ByVal inside As String) As String
     Root_Eq = "<m:math alttext=""x"">" & inside & "</m:math>"
@@ -599,6 +631,156 @@ Public Function TestMathML_Suite() As TestSuite
         wrapped = Sh_MathML_Wrap_Fences(Eq("<m:mrow>" & Mo("(") & "<m:mrow>" & Mo("(") & Mo(Minus()) & "<m:mn>5</m:mn>" & Mo(")") & _
                                            "</m:mrow>" & Mo("+") & "<m:mn>1</m:mn>" & Mo(")") & "</m:mrow>"))
         .IsEqual Omml_Parts(wrapped), "1 1", "((-5)+1) - got {0}, expected {1}"
+    End With
+
+    ' --- .svg equation pictures (Jerry, 12/18/2026): the Physics DAISY book's 1,820.
+    Dim vb As Variant
+    With Suite.Test("an .svg's size is its viewBox, read as points")
+        vb = Sh_Svg_ViewBox_Pt("<svg xmlns=""http://www.w3.org/2000/svg"" version=""1.1"" width=""508.7088125px"" " & _
+                               "height=""172.08267916666668px"" viewBox=""0 0 122.090115 41.299843"">")
+        .IsEqual vb(0), 122.09, "the Physics book's first picture, width - got {0}, expected {1}"
+        .IsEqual vb(1), 41.3, "height - got {0}, expected {1}"
+        vb = Sh_Svg_ViewBox_Pt("<svg viewBox=""0 0 164.47 17.22"">")
+        .IsEqual vb(0), 164.47
+        .IsEqual vb(1), 17.22
+        vb = Sh_Svg_ViewBox_Pt("<svg viewBox=""-1.5 -2 30 40.25"">")
+        .IsEqual vb(0), 30, "a viewBox that does not start at 0"
+        .IsEqual vb(1), 40.25
+    End With
+    With Suite.Test("viewBox numbers split by commas, spaces or both")
+        vb = Sh_Svg_ViewBox_Pt("<svg viewBox=""0,0,20,10"">")
+        .IsEqual vb(0), 20
+        .IsEqual vb(1), 10
+        vb = Sh_Svg_ViewBox_Pt("<svg viewBox=""0, 0 ,20 , 10"">")
+        .IsEqual vb(0), 20, "commas with spaces round them"
+        .IsEqual vb(1), 10
+        vb = Sh_Svg_ViewBox_Pt("<svg" & vbLf & "  viewBox=""0" & vbTab & "0" & vbLf & "7 8""/>")
+        .IsEqual vb(0), 7, "tabs and line breaks"
+        .IsEqual vb(1), 8
+    End With
+    With Suite.Test("an .svg with no usable viewBox has no size")
+        .IsOk IsEmpty(Sh_Svg_ViewBox_Pt("<svg width=""20pt"" height=""10pt"">")), "width and height only"
+        .IsOk IsEmpty(Sh_Svg_ViewBox_Pt("<svg width=""508px"" height=""172px""><rect viewBox=""0 0 1 1""/></svg>")), _
+              "a viewBox on another element"
+        .IsOk IsEmpty(Sh_Svg_ViewBox_Pt("<svg viewBox='0, 0 ,  20.5'>")), "three numbers"
+        .IsOk IsEmpty(Sh_Svg_ViewBox_Pt("<svg viewBox=""0 0 10 10 10"">")), "five numbers"
+        .IsOk IsEmpty(Sh_Svg_ViewBox_Pt("<svg viewBox=""0 0 0 10"">")), "no width"
+        .IsOk IsEmpty(Sh_Svg_ViewBox_Pt("<svg viewBox=""0 0 a 10"">")), "not a number"
+        .IsOk IsEmpty(Sh_Svg_ViewBox_Pt("<svg viewBox=""0 0 2000 10"">")), "wider than 22 inches"
+        .IsOk IsEmpty(Sh_Svg_ViewBox_Pt("<svg viewBox="""">")), "empty"
+        .IsOk IsEmpty(Sh_Svg_ViewBox_Pt("<html><body>not a picture</body></html>")), "not an .svg"
+        .IsOk IsEmpty(Sh_Svg_ViewBox_Pt("")), "nothing"
+    End With
+    With Suite.Test("the <svg> tag is found after a declaration, a comment, or with a prefix")
+        vb = Sh_Svg_ViewBox_Pt("<?xml version=""1.0""?>" & vbLf & "<!-- made by dvisvgm -->" & vbLf & _
+                               "<svgx viewBox=""0 0 1 1""/><svg viewBox=""0 0 5 6"">")
+        .IsEqual vb(0), 5, "svgx is not svg"
+        .IsEqual vb(1), 6
+        vb = Sh_Svg_ViewBox_Pt("<svg:svg xmlns:svg=""http://www.w3.org/2000/svg"" viewBox=""0 0 7.5 8"">")
+        .IsEqual vb(0), 7.5
+    End With
+    With Suite.Test("an .svg is known by its extension, capitals or not")
+        .IsEqual Sh_Picture_Is_Svg("C:\Books\Physics\images\673610_1_en_12_chapter_tex_equao.svg"), True
+        .IsEqual Sh_Picture_Is_Svg("C:\Books\Physics\images\EQ.SVG"), True
+        .IsEqual Sh_Picture_Is_Svg("C:\Books\Imagine\images\EQp346-001.jpg"), False
+        .IsEqual Sh_Picture_Is_Svg("C:\Books\x.svgz"), False
+        .IsEqual Sh_Picture_Is_Svg(""), False
+    End With
+    With Suite.Test("the <img> sources of Word's filtered HTML, in order")
+        Dim srcs As Collection
+        Set srcs = Sh_Html_Img_Sources("<p class=MsoNormal><img width=448 height=149 id=""Graphic 1"" " & _
+            "src=""vtsvg1_files/image001.png""></p>" & vbCrLf & "<p><IMG width=4 src='a%20b/image002.png'></p>" & _
+            "<p><imgx src=""no.png""><img alt=""none""><img data-src=""no.png"" src = c/image003.png></p>")
+        .IsEqual srcs.Count, 4
+        .IsEqual srcs(1), "vtsvg1_files/image001.png"
+        .IsEqual srcs(2), "a b/image002.png", "unescaped as a URL"
+        .IsEqual srcs(3), "", "an <img> with no src keeps its place"
+        .IsEqual srcs(4), "c/image003.png", "src without quotes, after data-src"
+        .IsEqual Sh_Html_Img_Sources("").Count, 0
+    End With
+
+    ' Word itself makes the PNGs, in a hidden scratch document, and both kinds of equation that
+    ' show a picture take the .svg at its viewBox size. Everything is made in TEMP and deleted.
+    Dim sv As String, svDir As String, svGood As String, svBad As String, pics As Object
+    Dim docsLeft As Long, made As Long, d As Document, od As Document, r As Range, ok As Boolean
+    svDir = Environ$("TEMP") & "\VistaType-svgtest\"
+    Sh_Delete_Folder svDir
+    MkDir Left$(svDir, Len(svDir) - 1)
+    svGood = Svg_File(svDir & "Good.svg", Svg_Box("250px", "50px", "0 0 60 12"))
+    svBad = Svg_File(svDir & "nobox.svg", Svg_Box("250px", "50px", ""))
+    sv = svDir & "png\"
+    MkDir Left$(sv, Len(sv) - 1)
+    With Suite.Test("an .svg file's size, read from its bytes")
+        vb = Sh_Svg_Size_Pt(Sh_Read_File_Bytes(svGood))
+        .IsEqual vb(0), 60
+        .IsEqual vb(1), 12
+        .IsOk IsEmpty(Sh_Svg_Size_Pt(Sh_Read_File_Bytes(svBad))), "no viewBox"
+        .IsOk IsEmpty(Sh_Svg_Size_Pt(Empty)), "no file"
+    End With
+    ' Before any MathType equation goes in. After the MathType test below, Word raised
+    ' -2147467259 reading an .svg's LockAspectRatio in a new hidden document, and once ignored its
+    ' new size (measured 12/18/2026); see the note in Sh_MathML_Put_Picture.
+    With Suite.Test("an .svg equation picture goes in at its viewBox size, not 4.17 times that")
+        Set d = Documents.Add(Visible:=False)
+        d.Content.Text = "a VTEQ000001 b"
+        ok = Sh_MathML_Put_Picture(d.Range(2, 12), svGood)
+        .IsOk ok
+        .IsEqual d.InlineShapes.Count, 1
+        If d.InlineShapes.Count = 1 Then
+            .IsEqual Round(d.InlineShapes(1).Width, 1), 60, "got {0}, expected {1}"
+            .IsEqual Round(d.InlineShapes(1).Height, 1), 12
+            .IsEqual d.InlineShapes(1).LockAspectRatio, msoTrue
+        End If
+        .IsEqual InStr(d.Content.Text, "VTEQ"), 0, "the placeholder is gone"
+        d.Close SaveChanges:=wdDoNotSaveChanges
+    End With
+    With Suite.Test("Word makes a PNG of each .svg that has a viewBox, and nothing is left open")
+        Set pics = CreateObject("Scripting.Dictionary")
+        made = Sh_Svg_Png_Chunk(Array(svBad, svGood, svDir & "missing.svg"), 0, 2, sv, 1, pics)
+        .IsEqual made, 1
+        ' By name, not by Documents.Count, which lagged a close by one here (measured 12/18/2026).
+        docsLeft = 0
+        For Each od In Documents
+            If LCase$(Left$(od.FullName, Len(sv))) = LCase$(sv) Then docsLeft = docsLeft + 1
+        Next od
+        .IsEqual docsLeft, 0, "the scratch document is closed"
+        .IsOk pics.Exists(LCase$(svGood)), "keyed on the path in small letters"
+        .IsOk Not pics.Exists(LCase$(svBad)), "no viewBox: left for the blank stand-in"
+        If pics.Exists(LCase$(svGood)) Then
+            .IsEqual pics(LCase$(svGood))(1), "png"
+            .IsEqual Left$(pics(LCase$(svGood))(0), 8), "iVBORw0K", "a PNG, in Base64"
+            .IsEqual pics(LCase$(svGood))(2), 60, "the viewBox's width, in points"
+            .IsEqual pics(LCase$(svGood))(3), 12
+        End If
+    End With
+    With Suite.Test("a MathType equation shows the .svg's PNG at its viewBox size; with none, the blank one")
+        Set d = Documents.Add(Visible:=False)
+        d.Content.Text = "a VTEQ000001 b VTEQ000002 c"
+        Set r = d.Range(2, 12)
+        ok = Sh_MathML_Put_MathType(r, "<m:math xmlns:m=""http://www.w3.org/1998/Math/MathML""><m:mi>x</m:mi></m:math>", _
+                                    svGood, pics)
+        .IsOk ok, "the first equation went in"
+        If d.InlineShapes.Count = 1 Then
+            .IsEqual Round(d.InlineShapes(1).Width, 1), 60, "first, the PNG - got {0}, expected {1}"
+        End If
+        ' Found, not counted: the object's EMBED field code makes the text longer than it looks.
+        Set r = d.Content
+        r.Find.Execute FindText:="VTEQ000002", MatchCase:=True, Forward:=True, Wrap:=wdFindStop
+        ok = Sh_MathML_Put_MathType(r, "<m:math xmlns:m=""http://www.w3.org/1998/Math/MathML""><m:mi>y</m:mi></m:math>", _
+                                    svGood, Nothing)
+        .IsOk ok, "the second equation went in"
+        .IsEqual d.InlineShapes.Count, 2
+        If d.InlineShapes.Count = 2 Then
+            .IsEqual d.InlineShapes(1).OLEFormat.ProgID, "Equation.DSMT4"
+            .IsEqual Round(d.InlineShapes(1).Width, 1), 60, "the PNG, at the viewBox's width - got {0}, expected {1}"
+            .IsEqual Round(d.InlineShapes(1).Height, 1), 12
+            .IsEqual Round(d.InlineShapes(2).Width, 1), 12, "no PNG: the blank 12 point stand-in"
+        End If
+        d.Close SaveChanges:=wdDoNotSaveChanges
+    End With
+    Sh_Delete_Folder svDir
+    With Suite.Test("the test's own folder is deleted, files and all")
+        .IsEqual Dir(Left$(svDir, Len(svDir) - 1), vbDirectory), ""
     End With
 
     Set TestMathML_Suite = Suite

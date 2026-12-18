@@ -23,7 +23,7 @@ def test_the_walk_uses_the_pictures_found_for_the_whole_book(repo_root):
 def test_blank_equations_are_counted_only_once_they_are_in(repo_root):
     body = _body(repo_root, "Sh_MathML_Put_MathType")
     placed = body.index("If para.InlineShapes.count <= shapesBefore Then Exit Function")
-    assert placed < body.index("If IsEmpty(size) Then Sh_Math_MT_Blank = Sh_Math_MT_Blank + 1")
+    assert placed < body.index("If Not shown Then Sh_Math_MT_Blank = Sh_Math_MT_Blank + 1")
 
 
 def test_313_never_claims_a_picture_without_counting(repo_root):

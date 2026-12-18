@@ -18,6 +18,16 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
+' Notes:    - DN  - 12/18/2026 - .SVG EQUATION PICTURES SHOW IN MATHTYPE EQUATIONS (Jerry, the Physics DAISY book):
+'           - DN  - 12/18/2026 - Word makes a PNG of each .svg before the equations go in (one hidden scratch
+'           - DN  - 12/18/2026 - document per 200, saved as filtered HTML in a folder of its own in TEMP, deleted
+'           - DN  - 12/18/2026 - after), and the PNG is what the equation shows, at the .svg's viewBox size in
+'           - DN  - 12/18/2026 - points. A braille book whose equations all get one skips Format Equations as a
+'           - DN  - 12/18/2026 - JPEG book does; an .svg that cannot be made into a PNG is still blank, counted,
+'           - DN  - 12/18/2026 - and 437 still handles it. Pictures of the equations (398) put an .svg in at that
+'           - DN  - 12/18/2026 - size too, not 4.17 times it. Sh_Svg_Stand_Ins, Sh_Svg_Png_Chunk,
+'           - DN  - 12/18/2026 - Sh_Svg_Size_Pt, Sh_Svg_ViewBox_Pt, Sh_Html_Img_Sources, Sh_Picture_Is_Svg,
+'           - DN  - 12/18/2026 - Sh_Delete_Folder. TESTS.
 ' Notes:    - DN  - 12/16/2026 - MATHTYPE LEFT RUNNING AFTER A CONVERSION (Jerry): the one Windows starts for Word
 '           - DN  - 12/16/2026 - during Format Equations is now ended too (Sh_MathType_Is_Ours). TESTS.
 ' Notes:    - DN  - 12/16/2026 - TIMING LOG: marks between the repaginate and the Save As window (Sh_Timing_Mark),
@@ -41622,6 +41632,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
 '
 ' Automatically converts an .xml (NIMAS or DAISY) file into a Word Document with reference pages tagged with $pg
 '
+' Version: 4.8  Date: 12/18/2026 - .svg equation pictures are made into PNGs by Word before MathType equations go in, so those equations are no longer blank and a braille book of them skips Format Equations as a JPEG book does; 437 and the factory settings stay for any equation still blank (Sh_MathML_Put_In, Sh_Svg_Stand_Ins; Jerry)
 ' Version: 4.7  Date: 12/16/2026 - a braille book with MathType equations that are empty on the page (no picture, or one Word cannot use, such as .svg) is now formatted by MathType after the save, with MathType's factory settings; message 437 says so in place of 295 (Jerry)
 ' Version: 4.6  Date: 12/14/2026 - a note at the top of the book when equations have a square root sign typed as a symbol in front of a number (Jerry)
 ' Version: 4.5  Date: 12/14/2026 - message 313 says how many MathType equations are blank, with no picture found in the book's folder, instead of saying each one shows its picture (issue #66, Jerry)
@@ -42147,8 +42158,9 @@ Sub Sh_Convert_XML_File_To_Word_Document()
             ' whole conversion went with it. It runs after the save, at FormatTheEquations.
             '
             ' Large print, and a BRAILLE book with EMPTY equations (Jerry, 12/16/2026): the book's
-            ' pictures are missing or are ones Word cannot use (.svg), so the equations are blank
-            ' squares until MathType draws them. Message 437 tells the user, and MathType is given
+            ' pictures are missing or are ones Word cannot use, so the equations are blank squares
+            ' until MathType draws them. (.svg pictures were the reason; from 12/18/2026 Word makes
+            ' a PNG of each one first, Sh_Svg_Stand_Ins, and only one it cannot make is blank.) Message 437 tells the user, and MathType is given
             ' its factory settings, not the user's own (Sh_MathType_Braille_Prefs).
             mtFormat = True
         End If
@@ -46234,6 +46246,406 @@ Private Function Sh_Picture_U32BE(ByVal bytes As Variant, ByVal at As Long) As D
     Sh_Picture_U32BE = ((CDbl(bytes(at)) * 256 + bytes(at + 1)) * 256 + bytes(at + 2)) * 256 + bytes(at + 3)
 End Function   '*** end of Sh_Picture_U32BE function ***
 
+Private Function Sh_Picture_Is_Svg(ByVal path As String) As Boolean
+    '
+    ' Version: 1.0  Date: 12/18/2026 (Jerry)
+    '
+    ' True when path names an .svg picture, by its extension, capitals or not. Word draws an .svg
+    ' it is given, but an .svg cannot be what a MathType equation shows (measured 12/18/2026: red
+    ' X boxes, and the picture gone on save), so the converter makes a PNG of each one first
+    ' (Sh_Svg_Stand_Ins).
+    '   Sh_Picture_Is_Svg("C:\Books\Physics\images\673610_1_en_12_chapter_tex_equao.SVG")  ->  True
+
+    Sh_Picture_Is_Svg = (LCase$(Right$(Trim$(path), 4)) = ".svg")
+End Function   '*** end of Sh_Picture_Is_Svg function ***
+
+Private Function Sh_Svg_Size_Pt(ByVal bytes As Variant) As Variant
+    '
+    ' Version: 1.0  Date: 12/18/2026 (Jerry)
+    '
+    ' How big an .svg equation picture is, from the file's own bytes: Array(width, height) in
+    ' points, read from the viewBox of its <svg> tag (Sh_Svg_ViewBox_Pt). Empty when the bytes are
+    ' not a picture of that kind, or say no usable size. Only the first 16,384 characters are
+    ' looked at; the <svg> tag is at the top.
+    '   Sh_Svg_Size_Pt(bytes of 673610_1_en_12_chapter_tex_equao.svg)  ->  Array(164.47, 17.22)
+
+    Dim txt As String, lb As Long
+
+    If Not IsArray(bytes) Then Exit Function
+    If VarType(bytes) <> (vbArray Or vbByte) Then Exit Function
+    lb = LBound(bytes)
+    If UBound(bytes) - lb + 1 < 8 Then Exit Function
+
+    If bytes(lb) = &HFF And bytes(lb + 1) = &HFE Then
+        txt = bytes                            ' UTF-16, as VBA keeps its own text
+    Else
+        txt = StrConv(bytes, vbUnicode)        ' UTF-8 or ANSI: the tag itself is plain ASCII
+    End If
+    If Len(txt) > 16384 Then txt = Left$(txt, 16384)
+    Sh_Svg_Size_Pt = Sh_Svg_ViewBox_Pt(txt)
+End Function   '*** end of Sh_Svg_Size_Pt function ***
+
+Private Function Sh_Svg_ViewBox_Pt(ByVal svgText As String) As Variant
+    '
+    ' Version: 1.0  Date: 12/18/2026 (Jerry)
+    '
+    ' The size of an .svg, Array(width, height), from the viewBox of its <svg> tag, read AS
+    ' POINTS: the viewBox's third and fourth numbers. Empty when there is no <svg> tag, no
+    ' viewBox, not four numbers in it, a width or height that is not above 0, or one over 1,584
+    ' points (22 inches, the most Word allows a picture).
+    '
+    ' Why points, and not the tag's own width and height: the Physics DAISY book's equation
+    ' pictures (1,820 of them) give a width and height in pixels made at 300 dots per inch, and
+    ' Word reads pixels at 96, so it drew them 4.17 times too big (measured 12/18/2026). The
+    ' viewBox is the same size in points - 508.71px at 300 dpi is 122.09 points, the viewBox's
+    ' width - and that is the size the equation is printed at. Numbers may be split by spaces,
+    ' commas or both, as SVG allows.
+    '   Sh_Svg_ViewBox_Pt("<svg width=""508.7px"" viewBox=""0 0 122.090115 41.299843"">")  ->  Array(122.09, 41.3)
+    '   Sh_Svg_ViewBox_Pt("<svg viewBox=""0,0,20,10"">")                          ->  Array(20, 10)
+    '   Sh_Svg_ViewBox_Pt("<svg width=""20pt"" height=""10pt"">")                  ->  Empty
+
+    Dim p As Long, i As Long, k As Long, tagLen As Long
+    Dim ch As String, nm As String, tag As String, vb As String, t As String
+    Dim parts As Variant
+    Dim nums(0 To 3) As Double
+
+    ' The first start tag named svg, with or without a prefix (svg:svg).
+    p = InStr(1, svgText, "<", vbBinaryCompare)
+    Do While p > 0
+        i = p + 1
+        Do While i <= Len(svgText)
+            ch = Mid$(svgText, i, 1)
+            If Sh_Xml_Is_Space(ch) Or ch = ">" Or ch = "/" Then Exit Do
+            i = i + 1
+        Loop
+        nm = Mid$(svgText, p + 1, i - p - 1)
+        If nm = "svg" Or Right$(nm, 4) = ":svg" Then Exit Do
+        p = InStr(p + 1, svgText, "<", vbBinaryCompare)
+    Loop
+    If p = 0 Then Exit Function
+
+    tagLen = Sh_Xml_Start_Tag_Length(Mid$(svgText, p))
+    If tagLen = 0 Then Exit Function
+    tag = Mid$(svgText, p, tagLen)
+    vb = Sh_Xml_Attribute(tag, "viewBox")
+    If vb = "" Then Exit Function
+
+    vb = Replace(Replace(Replace(Replace(vb, ",", " "), vbTab, " "), vbCr, " "), vbLf, " ")
+    parts = Split(Trim$(vb), " ")
+    For i = LBound(parts) To UBound(parts)
+        t = parts(i)
+        If t <> "" Then
+            If k > 3 Then Exit Function
+            If t Like "*[!0-9.eE+-]*" Then Exit Function
+            If Not t Like "*[0-9]*" Then Exit Function
+            nums(k) = Val(t)                   ' Val reads "." as the decimal point on any Windows
+            k = k + 1
+        End If
+    Next i
+    If k <> 4 Then Exit Function
+    If nums(2) <= 0 Or nums(3) <= 0 Then Exit Function
+    If nums(2) > 1584 Or nums(3) > 1584 Then Exit Function
+    Sh_Svg_ViewBox_Pt = Array(Round(nums(2), 2), Round(nums(3), 2))
+End Function   '*** end of Sh_Svg_ViewBox_Pt function ***
+
+Private Function Sh_Html_Img_Sources(ByVal html As String) As Collection
+    '
+    ' Version: 1.0  Date: 12/18/2026 (Jerry)
+    '
+    ' The src of every <img> tag in html, in the order they come, as file paths: "/" stays as it
+    ' is, but each is unescaped as XML and as a URL. An <img> with no src is there as "", so the
+    ' count is always the number of <img> tags. Word's filtered HTML writes its values without
+    ' quotes (width=448) and with them (src="vtsvg1_files/image001.png"); both are read.
+    '   Sh_Html_Img_Sources("<p><img width=44 src=""a_files/image001.png""></p>")  ->  ("a_files/image001.png")
+
+    Dim out As New Collection
+    Dim p As Long, i As Long, j As Long, n As Long, tagLen As Long
+    Dim tag As String, low As String, q As String, v As String, ch As String
+
+    Set Sh_Html_Img_Sources = out
+    p = InStr(1, html, "<img", vbTextCompare)
+    Do While p > 0
+        ch = Mid$(html, p + 4, 1)
+        If Sh_Xml_Is_Space(ch) Or ch = ">" Or ch = "/" Then
+            tagLen = Sh_Xml_Start_Tag_Length(Mid$(html, p))
+            If tagLen = 0 Then Exit Function
+            tag = Mid$(html, p, tagLen)
+            low = LCase$(tag)
+            n = Len(tag)
+            v = ""
+            ' "src" with white space before it, then "=" - spaces allowed round the "=".
+            i = InStr(1, low, "src", vbBinaryCompare)
+            Do While i > 1
+                If Sh_Xml_Is_Space(Mid$(low, i - 1, 1)) Then
+                    j = i + 3
+                    Do While j <= n
+                        If Not Sh_Xml_Is_Space(Mid$(low, j, 1)) Then Exit Do
+                        j = j + 1
+                    Loop
+                    If Mid$(low, j, 1) = "=" Then Exit Do
+                End If
+                i = InStr(i + 1, low, "src", vbBinaryCompare)
+            Loop
+            If i > 1 Then
+                i = j + 1
+                Do While i <= n
+                    If Not Sh_Xml_Is_Space(Mid$(tag, i, 1)) Then Exit Do
+                    i = i + 1
+                Loop
+                q = Mid$(tag, i, 1)
+                If q = """" Or q = "'" Then
+                    j = InStr(i + 1, tag, q)
+                    If j > 0 Then v = Mid$(tag, i + 1, j - i - 1)
+                Else
+                    j = i
+                    Do While j <= n
+                        ch = Mid$(tag, j, 1)
+                        If Sh_Xml_Is_Space(ch) Or ch = ">" Then Exit Do
+                        j = j + 1
+                    Loop
+                    v = Mid$(tag, i, j - i)
+                End If
+                v = Sh_Url_Unescape(Sh_Xml_Unescape(v))
+            End If
+            out.Add v
+        End If
+        p = InStr(p + 4, html, "<img", vbTextCompare)
+    Loop
+End Function   '*** end of Sh_Html_Img_Sources function ***
+
+Private Function Sh_Svg_Png_Chunk(ByVal svgPaths As Variant, ByVal fromIdx As Long, _
+                                  ByVal toIdx As Long, ByVal tmpFolder As String, _
+                                  ByVal chunkNo As Long, ByVal standIns As Object) As Long
+    '
+    ' Version: 1.0  Date: 12/18/2026 (Jerry)
+    '
+    ' PNG pictures of svgPaths(fromIdx) to svgPaths(toIdx), made by Word itself, put in standIns:
+    ' the key is the .svg's path in small letters, the item Array(PNG in Base64, "png", width,
+    ' height), the size in points from the .svg's viewBox (Sh_Svg_Size_Pt). Answers how many went
+    ' in. An .svg with no usable viewBox, or one Word will not take, is left out, so its equation
+    ' keeps today's blank stand-in and is counted for message 437.
+    '
+    ' HOW (measured on VistaBuild 12/18/2026): every .svg goes into one hidden scratch document,
+    ' each in a paragraph of its own, at 300 dots per inch of its true size (the viewBox times
+    ' 300/96, which is what the Physics book's own pixels are); the document is saved as filtered
+    ' HTML (Word's "Web Page, Filtered") in tmpFolder, and Word writes a PNG for every picture
+    ' beside it. The PNGs are matched to the pictures by the order of the <img> tags, and only
+    ' when there is exactly one tag per picture; otherwise none of this chunk is used. The
+    ' scratch document is closed unsaved, error or not. The caller deletes tmpFolder.
+    '   Sh_Svg_Png_Chunk(paths, 0, 199, "C:\Users\x\AppData\Local\Temp\VistaType-svg-1\", 1, d)  ->  200
+
+    Dim sc As Document, pic As InlineShape, at As Range
+    Dim srcs As Collection
+    Dim size As Variant, bytes As Variant, ps As Variant
+    Dim inserted() As Long, ws() As Double, hs() As Double
+    Dim i As Long, j As Long, k As Long, added As Long, alerts As Long
+    Dim f As Double
+    Dim htm As String, png As String, key As String
+    Dim alertsSet As Boolean
+
+    If toIdx < fromIdx Then Exit Function
+    ReDim inserted(1 To toIdx - fromIdx + 1)
+    ReDim ws(1 To toIdx - fromIdx + 1)
+    ReDim hs(1 To toIdx - fromIdx + 1)
+
+    On Error GoTo Failed
+    Set sc = Documents.Add(Visible:=False)
+    ' The biggest page Word allows, so it never shrinks a wide equation to fit.
+    On Error Resume Next
+    With sc.PageSetup
+        .PageWidth = 1584
+        .PageHeight = 1584
+        .LeftMargin = 36
+        .RightMargin = 36
+        .TopMargin = 36
+        .BottomMargin = 36
+    End With
+    Err.Clear
+    On Error GoTo Failed
+
+    For i = fromIdx To toIdx
+        size = Sh_Svg_Size_Pt(Sh_Read_File_Bytes(CStr(svgPaths(i))))
+        If Not IsEmpty(size) Then
+            Set pic = Nothing
+            Set at = sc.Range(sc.Content.End - 1, sc.Content.End - 1)
+            On Error Resume Next
+            Set pic = sc.InlineShapes.AddPicture(fileName:=CStr(svgPaths(i)), LinkToFile:=False, _
+                                                 SaveWithDocument:=True, Range:=at)
+            If Err.Number <> 0 Then Set pic = Nothing
+            Err.Clear
+            If Not pic Is Nothing Then
+                ' 300 dots per inch of the true size, as long as that fits on the page. Width,
+                ' then height, and the aspect lock left alone: Word does not always let an .svg's
+                ' be read or set (see Sh_MathML_Put_Picture), and the size can be set either way.
+                f = 300 / 96
+                If size(0) * f > 1500 Then f = 1500 / size(0)
+                If size(1) * f > 1500 Then f = 1500 / size(1)
+                pic.Width = size(0) * f
+                pic.Height = size(1) * f
+                If Err.Number = 0 Then
+                    sc.Content.InsertParagraphAfter
+                End If
+                If Err.Number = 0 Then
+                    k = k + 1
+                    inserted(k) = i
+                    ws(k) = size(0)
+                    hs(k) = size(1)
+                Else
+                    ' Out again, so the pictures and the <img> tags still pair one to one.
+                    Err.Clear
+                    pic.Delete
+                    If Err.Number <> 0 Then k = -1   ' cannot be paired now: use none of them
+                End If
+                Err.Clear
+            End If
+            On Error GoTo Failed
+            If k < 0 Then Exit For
+        End If
+    Next i
+
+    If k > 0 Then
+        htm = tmpFolder & "vtsvg" & CStr(chunkNo) & ".htm"
+        alerts = Application.DisplayAlerts
+        alertsSet = True
+        Application.DisplayAlerts = wdAlertsNone
+        sc.SaveAs2 fileName:=htm, FileFormat:=wdFormatFilteredHTML, AddToRecentFiles:=False
+        Application.DisplayAlerts = alerts
+        alertsSet = False
+
+        bytes = Sh_Read_File_Bytes(htm)
+        If Not IsEmpty(bytes) Then
+            Set srcs = Sh_Html_Img_Sources(StrConv(bytes, vbUnicode))
+            If srcs.Count = k Then
+                For j = 1 To k
+                    png = srcs(j)
+                    If png <> "" And InStr(png, ":") = 0 Then
+                        png = tmpFolder & Replace(png, "/", "\")
+                        bytes = Sh_Read_File_Bytes(png)
+                        ps = Empty
+                        If Not IsEmpty(bytes) Then ps = Sh_Picture_Size_Pt(bytes)
+                        If Not IsEmpty(ps) Then
+                            key = LCase$(CStr(svgPaths(inserted(j))))
+                            If Not standIns.Exists(key) Then
+                                standIns.Add key, Array(Sh_Base64(bytes), ps(2), ws(j), hs(j))
+                                added = added + 1
+                            End If
+                        End If
+                    End If
+                Next j
+            End If
+        End If
+    End If
+
+    sc.Close SaveChanges:=wdDoNotSaveChanges
+    Set sc = Nothing
+    Sh_Svg_Png_Chunk = added
+    Exit Function
+
+Failed:
+    ' Out of the handler state first, so the clean-up below is not itself an escape.
+    On Error GoTo -1
+    On Error Resume Next
+    If alertsSet Then Application.DisplayAlerts = alerts
+    If Not sc Is Nothing Then sc.Close SaveChanges:=wdDoNotSaveChanges
+    Err.Clear
+    Sh_Svg_Png_Chunk = added
+End Function   '*** end of Sh_Svg_Png_Chunk function ***
+
+Private Function Sh_Svg_Stand_Ins(ByVal picFiles As Variant, ByVal pctFrom As Single, _
+                                  ByVal pctTo As Single) As Object
+    '
+    ' Version: 1.0  Date: 12/18/2026 (Jerry)
+    '
+    ' What each .svg equation picture of the book shows inside its MathType equation: a PNG of it
+    ' made by Word, at the .svg's own size in points (Sh_Svg_Png_Chunk). picFiles is the array
+    ' Sh_MathML_Picture_Files answers. Answers a Scripting.Dictionary, the key an .svg's path in
+    ' small letters - empty, never Nothing, when the book has no .svg pictures or none could be
+    ' made. Each .svg is made once, however many equations use it, 200 to a scratch document.
+    ' Moves the bar from pctFrom to pctTo.
+    '
+    ' Everything is made in a folder of its own in %TEMP%, deleted at the end, error or not; the
+    ' PNGs are kept in memory, in Base64, as the equations want them. Never raises: whatever
+    ' cannot be made is left out, and its equation gets the blank stand-in and message 437, as
+    ' before.
+    '   Sh_Svg_Stand_Ins(picFiles, 45, 49.25)  ->  a Dictionary of 1,820 on the Physics DAISY book
+
+    Const SVG_CHUNK As Long = 200
+    Dim found As Object, standIns As Object
+    Dim paths As Variant
+    Dim i As Long, n As Long, a As Long, b As Long, chunkNo As Long
+    Dim tmp As String, key As String
+    Dim made As Boolean
+
+    Set standIns = CreateObject("Scripting.Dictionary")
+    Set Sh_Svg_Stand_Ins = standIns
+    If Not IsArray(picFiles) Then Exit Function
+    If UBound(picFiles) < LBound(picFiles) Then Exit Function
+
+    On Error GoTo Failed
+    Set found = CreateObject("Scripting.Dictionary")
+    For i = LBound(picFiles) To UBound(picFiles)
+        If Sh_Picture_Is_Svg(CStr(picFiles(i))) Then
+            key = LCase$(CStr(picFiles(i)))
+            If Not found.Exists(key) Then
+                If Sh_File_Is_There(CStr(picFiles(i))) Then found.Add key, CStr(picFiles(i))
+            End If
+        End If
+    Next i
+    n = found.Count
+    If n = 0 Then Exit Function
+    paths = found.Items
+
+    Sh_Progress_Say pctFrom, "Making pictures of the equations."
+    DoEvents
+
+    tmp = Environ$("TEMP") & "\VistaType-svg-" & Format$(Now, "yyyymmdd-hhnnss") & "-" & _
+          CStr(Int(Timer * 100) Mod 100)
+    If Dir(tmp, vbDirectory) <> "" Then Exit Function
+    MkDir tmp
+    made = True
+    tmp = tmp & "\"
+
+    For a = 0 To n - 1 Step SVG_CHUNK
+        b = a + SVG_CHUNK - 1
+        If b > n - 1 Then b = n - 1
+        chunkNo = chunkNo + 1
+        If a > 0 Then
+            Sh_Progress_Say pctFrom + (pctTo - pctFrom) * a / n, "Making pictures of the equations: " & _
+                Format(a + 1, "#,##0") & " of " & Format(n, "#,##0") & "."
+            DoEvents
+        End If
+        Sh_Svg_Png_Chunk paths, a, b, tmp, chunkNo, standIns
+    Next a
+
+    Sh_Delete_Folder tmp
+    Exit Function
+
+Failed:
+    On Error GoTo -1
+    On Error Resume Next
+    If made Then Sh_Delete_Folder tmp
+    Err.Clear
+End Function   '*** end of Sh_Svg_Stand_Ins function ***
+
+Private Sub Sh_Delete_Folder(ByVal path As String)
+    '
+    ' Version: 1.0  Date: 12/18/2026
+    '
+    ' Deletes a folder and everything in it. Never raises; does nothing when there is no such
+    ' folder, and never touches a drive's top folder. Only for a folder VistaType LP made itself
+    ' in %TEMP% (Sh_Svg_Stand_Ins).
+    '   Sh_Delete_Folder "C:\Users\x\AppData\Local\Temp\VistaType-svg-20261218-101500-7\"
+
+    Dim fso As Object
+
+    On Error Resume Next
+    If Right$(path, 1) = "\" Then path = Left$(path, Len(path) - 1)
+    If Len(path) < 4 Then Exit Sub
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    If fso.FolderExists(path) Then fso.DeleteFolder path, True
+    Err.Clear
+End Sub   '*** end of Sh_Delete_Folder sub ***
+
 Private Function Sh_Read_File_Bytes(ByVal path As String) As Variant
     '
     ' Version: 1.0  Date: 10/20/2026
@@ -46440,8 +46852,12 @@ Failed:
 End Function   '*** end of Sh_MathML_Put_Equation function ***
 
 Private Function Sh_MathML_Put_MathType(ByVal r As Range, ByVal mathml As String, _
-                                        ByVal picPath As String) As Boolean
+                                        ByVal picPath As String, ByVal svgPics As Object) As Boolean
     '
+    ' Version: 1.4  Date: 12/18/2026 - an .svg picture shows as the PNG Word made of it, at the
+    '                                .svg's own size in points (svgPics, from Sh_Svg_Stand_Ins;
+    '                                Jerry). Not scaled again: that size is already the true one.
+    '                                An .svg with no PNG still gets the blank stand-in, counted
     ' Version: 1.3  Date: 12/14/2026 - a picture wrongly marked 96 dpi goes in at its printed
     '                                size (Sh_Math_Pic_Scale)
     ' Version: 1.2  Date: 12/14/2026 - counts the equations that go in, and those that go in with the
@@ -46453,14 +46869,17 @@ Private Function Sh_MathML_Put_MathType(ByVal r As Range, ByVal mathml As String
     ' One equation in as a MathType equation, over the placeholder r covers: its MTEF
     ' (Sh_MTEF_From_MathML), in the OLE file MathType keeps it in (Sh_MTEF_Ole_File), with the
     ' book's EQ picture as what Word shows until MathType's Format Equations draws the equation -
-    ' or, when the book has no picture for it, a blank one-pixel picture 12 points square. False
-    ' when the MathML holds something not handled (Sh_MTEF_Not_Handled says what) or Word would
-    ' not take it; the placeholder is then still there for the caller's next try.
-    '   Sh_MathML_Put_MathType(placeholderRange, mathml, "C:\Books\Imagine\images\EQp346-001.jpg")
+    ' or, when the book has no picture for it, a blank one-pixel picture 12 points square. An .svg
+    ' picture cannot be shown inside the object (red X boxes, measured 12/18/2026), so it shows the
+    ' PNG in svgPics, the Scripting.Dictionary Sh_Svg_Stand_Ins made for the book (Nothing: none).
+    ' False when the MathML holds something not handled (Sh_MTEF_Not_Handled says what) or Word
+    ' would not take it; the placeholder is then still there for the caller's next try.
+    '   Sh_MathML_Put_MathType(placeholderRange, mathml, "C:\Books\Imagine\images\EQp346-001.jpg", Nothing)
 
-    Dim mtef As Variant, ole As Variant, pic As Variant, size As Variant
+    Dim mtef As Variant, ole As Variant, pic As Variant, size As Variant, svgPic As Variant
     Dim picB64 As String, picExt As String, w As Double, h As Double
     Dim para As Range, shapesBefore As Long
+    Dim shown As Boolean
 
     On Error GoTo Failed
 
@@ -46469,23 +46888,39 @@ Private Function Sh_MathML_Put_MathType(ByVal r As Range, ByVal mathml As String
     ole = Sh_MTEF_Ole_File(mtef)
     If IsEmpty(ole) Then Exit Function
 
-    pic = Sh_Read_File_Bytes(picPath)
-    If Not IsEmpty(pic) Then size = Sh_Picture_Size_Pt(pic)
-    If IsEmpty(size) Then
+    If Sh_Picture_Is_Svg(picPath) Then
+        ' Word's PNG of the .svg, made before the walk, at the viewBox's size in points.
+        If Not svgPics Is Nothing Then
+            If svgPics.Exists(LCase$(picPath)) Then
+                svgPic = svgPics(LCase$(picPath))
+                picB64 = svgPic(0)
+                picExt = svgPic(1)
+                w = svgPic(2)
+                h = svgPic(3)
+                shown = True
+            End If
+        End If
+    Else
+        pic = Sh_Read_File_Bytes(picPath)
+        If Not IsEmpty(pic) Then size = Sh_Picture_Size_Pt(pic)
+        If Not IsEmpty(size) Then
+            picB64 = Sh_Base64(pic)
+            picExt = size(2)
+            w = size(0)
+            h = size(1)
+            If Sh_Math_Pic_Scale < 1 And Sh_Picture_Says_96(size) Then
+                w = w * Sh_Math_Pic_Scale
+                h = h * Sh_Math_Pic_Scale
+            End If
+            shown = True
+        End If
+    End If
+    If Not shown Then
         ' A transparent 1 x 1 PNG: MathType replaces it with the drawn equation.
         picB64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII="
         picExt = "png"
         w = 12
         h = 12
-    Else
-        picB64 = Sh_Base64(pic)
-        picExt = size(2)
-        w = size(0)
-        h = size(1)
-        If Sh_Math_Pic_Scale < 1 And Sh_Picture_Says_96(size) Then
-            w = w * Sh_Math_Pic_Scale
-            h = h * Sh_Math_Pic_Scale
-        End If
     End If
 
     ' The placeholder (VTEQ and six digits) becomes the object: one more picture in its paragraph.
@@ -46501,7 +46936,7 @@ Private Function Sh_MathML_Put_MathType(ByVal r As Range, ByVal mathml As String
     Set para = r.Paragraphs(1).Range
     If para.InlineShapes.count <= shapesBefore Then Exit Function
     Sh_Math_MT_Count = Sh_Math_MT_Count + 1
-    If IsEmpty(size) Then Sh_Math_MT_Blank = Sh_Math_MT_Blank + 1
+    If Not shown Then Sh_Math_MT_Blank = Sh_Math_MT_Blank + 1
     Sh_MathML_Put_MathType = True
     Exit Function
 
@@ -46512,6 +46947,9 @@ End Function   '*** end of Sh_MathML_Put_MathType function ***
 
 Private Function Sh_MathML_Put_Picture(ByVal r As Range, ByVal picPath As String) As Boolean
     '
+    ' Version: 1.5  Date: 12/18/2026 - an .svg picture goes in at the size its viewBox gives, in
+    '                                points (Sh_Svg_Size_Pt); Word made it 4.17 times too big from
+    '                                pixels it reads at 96 dpi that the Physics book made at 300
     ' Version: 1.4  Date: 12/14/2026 - a picture wrongly marked 96 dpi goes in at its printed
     '                                size (Sh_Math_Pic_Scale)
     ' Version: 1.3  Date: 10/28/2026 - Failed leaves the handler state (On Error GoTo -1) before
@@ -46546,14 +46984,31 @@ Private Function Sh_MathML_Put_Picture(ByVal r As Range, ByVal picPath As String
     Set at = r.Duplicate
     at.Collapse Direction:=wdCollapseStart
     Set pic = at.InlineShapes.AddPicture(fileName:=picPath, LinkToFile:=False, SaveWithDocument:=True, Range:=at)
-    pic.LockAspectRatio = msoTrue              ' an equation picture keeps its shape (Jerry, 10/18/2026)
-    If Sh_Math_Pic_Scale < 1 Then
-        size = Sh_Picture_Size_Pt(Sh_Read_File_Bytes(picPath))
-        If Sh_Picture_Says_96(size) Then
-            pic.LockAspectRatio = msoFalse
-            pic.Width = size(0) * Sh_Math_Pic_Scale
-            pic.Height = size(1) * Sh_Math_Pic_Scale
-            pic.LockAspectRatio = msoTrue
+    If Sh_Picture_Is_Svg(picPath) Then
+        ' Its true size; with no usable viewBox, the size Word gave it stays. Width, then height:
+        ' Word puts an .svg in with its aspect ratio unlocked, and both are set whichever it is.
+        size = Sh_Svg_Size_Pt(Sh_Read_File_Bytes(picPath))
+        If Not IsEmpty(size) Then
+            pic.Width = size(0)
+            pic.Height = size(1)
+        End If
+        ' Word does not always let an .svg's aspect ratio be read or set: in a hidden document
+        ' after MathType equations went into another, both raised -2147467259 while the size
+        ' could still be set (measured 12/18/2026). The equation is not lost over the lock.
+        On Error Resume Next
+        pic.LockAspectRatio = msoTrue
+        Err.Clear
+        On Error GoTo Failed
+    Else
+        pic.LockAspectRatio = msoTrue          ' an equation picture keeps its shape (Jerry, 10/18/2026)
+        If Sh_Math_Pic_Scale < 1 Then
+            size = Sh_Picture_Size_Pt(Sh_Read_File_Bytes(picPath))
+            If Sh_Picture_Says_96(size) Then
+                pic.LockAspectRatio = msoFalse
+                pic.Width = size(0) * Sh_Math_Pic_Scale
+                pic.Height = size(1) * Sh_Math_Pic_Scale
+                pic.LockAspectRatio = msoTrue
+            End If
         End If
     End If
 
@@ -46622,6 +47077,9 @@ Private Function Sh_MathML_Put_In(ByVal targetDoc As Document, ByVal fragments A
         ByVal prefix As String, ByVal mode As String, ByVal folderPath As String, _
         ByVal pctFrom As Single, ByVal pctTo As Single) As String
     '
+    ' Version: 1.8  Date: 12/18/2026 - "MATHTYPE": the book's .svg equation pictures are made into
+    '                                PNGs by Word first (Sh_Svg_Stand_Ins), on the first quarter of
+    '                                the bar, so those equations are no longer blank (Jerry)
     ' Version: 1.7  Date: 12/14/2026 - 1.6 for large print as well (Jerry)
     ' Version: 1.6  Date: 12/14/2026 - for braille, pictures wrongly marked 96 dpi go in at their
     '                                printed size (Sh_MathML_Picture_Scale)
@@ -46675,6 +47133,7 @@ Private Function Sh_MathML_Put_In(ByVal targetDoc As Document, ByVal fragments A
     Dim placeAt As Variant, shift As Long, grown As Long
     Dim picFiles As Variant
     Dim ph As String
+    Dim svgPics As Object
 
     Sh_Math_MT_Count = 0
     Sh_Math_MT_Blank = 0
@@ -46715,6 +47174,13 @@ Private Function Sh_MathML_Put_In(ByVal targetDoc As Document, ByVal fragments A
 
     picFiles = Sh_MathML_Picture_Files(folderPath, fragments)
     Sh_Math_Pic_Scale = Sh_MathML_Picture_Scale(picFiles)
+
+    ' MathType equations whose pictures are .svg show a PNG of each, made by Word now, before the
+    ' walk (Jerry, 12/18/2026). The other choices put the .svg itself in, which Word draws.
+    If mode = "MATHTYPE" Then
+        Set svgPics = Sh_Svg_Stand_Ins(picFiles, pctFrom, pctFrom + (pctTo - pctFrom) / 4)
+        If svgPics.Count > 0 Then pctFrom = pctFrom + (pctTo - pctFrom) / 4
+    End If
 
     ' The book is brand new, so its undo list holds nothing the user wants - and every insertion
     ' costs three times as much with it there.
@@ -46763,7 +47229,7 @@ Private Function Sh_MathML_Put_In(ByVal targetDoc As Document, ByVal fragments A
                 Case "MATHTYPE"
                     ' A MathType equation; failing that a Word equation, then the picture.
                     mathml = Sh_MathML_With_Namespace(fragments(LBound(fragments) + i - 1), prefix)
-                    done = Sh_MathML_Put_MathType(r, mathml, picPath)
+                    done = Sh_MathML_Put_MathType(r, mathml, picPath, svgPics)
                     If Not done And Not xsl Is Nothing Then
                         done = Sh_MathML_Put_Equation(r, xslt, xsl, mathml)
                         If done Then asOMML = asOMML + 1

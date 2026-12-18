@@ -82,6 +82,15 @@ hidden, then `Range.FormattedText` - into a landscape section of a portrait book
 whole-landscape book. It checks the fault first, then runs `Lp_Fit_Page_Number_And_TOC_Tabs` twice. The
 import macro itself is not run (its file dialog). It deletes the scratch file afterwards.
 
+**`TestMathML.bas`'s .svg tests** (equation pictures, Jerry, 12/18/2026) write two small .svg files
+to `%TEMP%\VistaType-svgtest`, have `Sh_Svg_Png_Chunk` make a PNG of one in a hidden scratch
+document saved as filtered HTML, then put a MathType equation and an equation picture into hidden
+books. Two things were measured on the way, and the test is shaped round them. After MathType
+equations had gone into one hidden book, Word raised -2147467259 on READING an .svg's
+`LockAspectRatio` in the next one, and once ignored its new size - so the picture test runs before
+the MathType test. And `Documents.Count` once lagged a close by one, so the scratch document is
+checked for by name. The folder is deleted at the end.
+
 **One more exception, and it is careful: `TestAutoCorrectTables.bas`** runs `Sh_AutoCorrect_Switch`
 against Word's real AutoCorrect list and the real list files (issue #21). Word's list belongs to
 the application, not a document, so it does not hang. It backs up the three

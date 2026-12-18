@@ -337,7 +337,22 @@ def test_every_equation_picture_has_its_aspect_ratio_locked(repo_root):
             found += 1
             m = re.match(r"\s*Set (\w+) = .*\.AddPicture\(", line)
             assert m, f"{name}: the AddPicture result is not kept, so it cannot be locked"
-            nxt = next(l for l in body[i + 1:] if l.strip() and not l.lstrip().startswith("'"))
+            rest = [l for l in body[i + 1:] if l.strip() and not l.lstrip().startswith("'")]
+            nxt = rest[0]
+            if name == "Sh_MathML_Put_Picture" and nxt.strip() == "If Sh_Picture_Is_Svg(picPath) Then":
+                # 12/18/2026: an .svg is sized from its viewBox first, then locked - and Word does
+                # not always allow its lock to be read or set (measured), so that one line is
+                # under On Error Resume Next. Every other picture is locked straight away.
+                end = next(k for k, l in enumerate(rest) if l.strip() == "End If" and
+                           l[:len(l) - len(l.lstrip())] == nxt[:len(nxt) - len(nxt.lstrip())])
+                branch = [l.strip() for l in rest[:end]]
+                els = branch.index("Else")
+                svg, other = branch[:els], branch[els + 1:]
+                lock = f"{m.group(1)}.LockAspectRatio = msoTrue"
+                assert lock in svg and svg[svg.index(lock) - 1] == "On Error Resume Next", \
+                    f"{name}: an .svg picture is not aspect-locked"
+                assert other[0] == lock, f"{name}: the picture is not aspect-locked straight after AddPicture"
+                continue
             assert re.match(rf"\s*{m.group(1)}\.LockAspectRatio = msoTrue\b", nxt), \
                 f"{name}: the picture is not aspect-locked straight after AddPicture"
     assert found >= 1, "no AddPicture found in the math helpers - the test is looking in the wrong place"
