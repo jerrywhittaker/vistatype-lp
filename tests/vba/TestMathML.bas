@@ -38,6 +38,11 @@ Attribute VB_Name = "TestMathML"
 '@uses Sh_Html_Img_Sources
 '@uses Sh_Svg_Png_Chunk
 '@uses Sh_Delete_Folder
+'@uses Sh_Pic_Set_Size
+'@uses Sh_Pic_Size_Is
+'@uses Sh_Close_Unsaved
+'@uses Sh_Svg_Temp_Folder
+'@uses Sh_Svg_Sweep_Old
 '@uses Sh_MathML_Put_MathType
 '@uses Sh_MathML_Put_Picture
 '
@@ -50,6 +55,9 @@ Attribute VB_Name = "TestMathML"
 ' From the review of 10/18/2026: start tags read with their quoted values (a ">" in alttext), and
 ' the altimg unescaped as XML and as a URL.
 '
+' Version: 2.0  Date: 12/18/2026 - review: sizes read back, the scratch document's Web Options
+'                                beat a user's Unicode default, the temporary folder and its
+'                                sweep, and the PNGs kept as files, not in memory
 ' Version: 1.9  Date: 12/18/2026 - .svg equation pictures: the viewBox read as points, the PNGs
 '                                Word makes of them, and both kinds of equation that show them -
 '                                a MathType equation and a picture - in a hidden scratch book (Jerry)
@@ -748,10 +756,75 @@ Public Function TestMathML_Suite() As TestSuite
         .IsOk Not pics.Exists(LCase$(svBad)), "no viewBox: left for the blank stand-in"
         If pics.Exists(LCase$(svGood)) Then
             .IsEqual pics(LCase$(svGood))(1), "png"
-            .IsEqual Left$(pics(LCase$(svGood))(0), 8), "iVBORw0K", "a PNG, in Base64"
+            .IsEqual Sh_Picture_Size_Pt(Sh_Read_File_Bytes(CStr(pics(LCase$(svGood))(0))))(2), "png", _
+                     "the PNG's own file, kept in the folder until the walk is over"
             .IsEqual pics(LCase$(svGood))(2), 60, "the viewBox's width, in points"
             .IsEqual pics(LCase$(svGood))(3), 12
         End If
+    End With
+    With Suite.Test("Word's own size steps: Sh_Pic_Size_Is allows a point, or 2 per cent")
+        Set d = Documents.Add(Visible:=False)
+        d.Content.Text = "a"
+        Set r = d.Range(0, 0)
+        Dim sp As InlineShape
+        Set sp = d.InlineShapes.AddPicture(fileName:=svGood, LinkToFile:=False, SaveWithDocument:=True, Range:=r)
+        .IsOk Sh_Pic_Set_Size(sp, 60, 12), "set and read back"
+        .IsEqual Round(sp.Width, 1), 60
+        .IsEqual Round(sp.Height, 1), 12
+        .IsOk Sh_Pic_Size_Is(sp, 60.9, 12.9), "within a point"
+        .IsOk Not Sh_Pic_Size_Is(sp, 62, 12), "two points out on 60"
+        .IsOk Sh_Pic_Set_Size(sp, 600, 120), "ten times"
+        .IsEqual Round(sp.Width, 0), 600
+        .IsOk Not Sh_Pic_Set_Size(Nothing, 60, 12), "no picture"
+        .IsOk Not Sh_Pic_Set_Size(sp, 0, 12), "no width"
+        Sh_Close_Unsaved d
+    End With
+    With Suite.Test("a user's Web Options saved as Unicode cannot stop the PNGs (review, 12/18/2026)")
+        Dim sv2 As String, encWas As Long, bytesU As Variant
+        sv2 = svDir & "u\"
+        MkDir Left$(sv2, Len(sv2) - 1)
+        ' The fault first: a document saved as Unicode filtered HTML has no <img> tags to read.
+        Set d = Documents.Add(Visible:=False)
+        d.InlineShapes.AddPicture fileName:=svGood, LinkToFile:=False, SaveWithDocument:=True, Range:=d.Range(0, 0)
+        d.WebOptions.Encoding = 1200               ' msoEncodingUnicodeLittleEndian
+        d.SaveAs2 fileName:=sv2 & "u.htm", FileFormat:=wdFormatFilteredHTML, AddToRecentFiles:=False
+        Sh_Close_Unsaved d
+        bytesU = Sh_Read_File_Bytes(sv2 & "u.htm")
+        .IsEqual Sh_Html_Img_Sources(StrConv(bytesU, vbUnicode)).Count, 0, "Unicode: tags not readable - got {0}"
+        ' Then the chunk, with Word's own default set to Unicode the way a user could set it.
+        encWas = Application.DefaultWebOptions.Encoding
+        Application.DefaultWebOptions.Encoding = 1200
+        Set pics = CreateObject("Scripting.Dictionary")
+        made = Sh_Svg_Png_Chunk(Array(svGood), 0, 0, sv2, 1, pics)
+        Application.DefaultWebOptions.Encoding = encWas
+        .IsEqual made, 1, "the scratch document's own Web Options win - got {0}"
+        .IsEqual Application.DefaultWebOptions.Encoding, encWas, "the default is put back"
+    End With
+    With Suite.Test("a temporary folder of its own; old ones left by a crash are taken away, nothing else")
+        Dim tf As String, sw As String, fh As Integer
+        tf = Sh_Svg_Temp_Folder()
+        .IsEqual Right$(tf, 1), "\"
+        .IsOk InStr(tf, "\VistaType-svg-") > 0, tf
+        .IsOk Dir(Left$(tf, Len(tf) - 1), vbDirectory) <> "", "it is there"
+        Sh_Delete_Folder tf
+        .IsEqual Dir(Left$(tf, Len(tf) - 1), vbDirectory), "", "and gone"
+        sw = svDir & "sweep"
+        MkDir sw
+        MkDir sw & "\VistaType-svg-old"
+        MkDir sw & "\VistaType-svg-open"
+        MkDir sw & "\Other"
+        Svg_File sw & "\VistaType-svg-old\a.png", "x"
+        Svg_File sw & "\Other\a.png", "x"
+        fh = FreeFile
+        Open sw & "\VistaType-svg-open\b.png" For Binary Access Read Write Lock Read Write As #fh
+        Sh_Svg_Sweep_Old sw, Now + 1
+        .IsEqual Dir(sw & "\VistaType-svg-old", vbDirectory), "", "a leftover is deleted"
+        .IsEqual Dir(sw & "\VistaType-svg-old~", vbDirectory), "", "renamed, then deleted"
+        .IsOk Dir(sw & "\Other\a.png") <> "", "another folder is left alone"
+        .IsOk Dir(sw & "\VistaType-svg-open\b.png") <> "", "one with a file open in it is left alone"
+        Close #fh
+        Sh_Svg_Sweep_Old sw, Now - 1
+        .IsOk Dir(sw & "\Other\a.png") <> "", "and one changed since is left alone"
     End With
     With Suite.Test("a MathType equation shows the .svg's PNG at its viewBox size; with none, the blank one")
         Set d = Documents.Add(Visible:=False)

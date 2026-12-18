@@ -91,6 +91,13 @@ equations had gone into one hidden book, Word raised -2147467259 on READING an .
 the MathType test. And `Documents.Count` once lagged a close by one, so the scratch document is
 checked for by name. The folder is deleted at the end.
 
+From the review the same day: it also saves a hidden book as filtered HTML with its Web Options set
+to Unicode, to show the fault (no `<img>` tags can be read), then sets Word's own default
+(`Application.DefaultWebOptions.Encoding`) to Unicode around `Sh_Svg_Png_Chunk` and puts it back.
+`Sh_Svg_Sweep_Old` is run on a folder of the test's own, never on the real `%TEMP%`; a file held
+open with `Lock Read Write` is what keeps one folder from being renamed. `TestMinPictureSize.bas`
+enlarges an .svg (Word's type 17) through `Lp_Enlarge_One_Picture`.
+
 **One more exception, and it is careful: `TestAutoCorrectTables.bas`** runs `Sh_AutoCorrect_Switch`
 against Word's real AutoCorrect list and the real list files (issue #21). Word's list belongs to
 the application, not a document, so it does not hang. It backs up the three

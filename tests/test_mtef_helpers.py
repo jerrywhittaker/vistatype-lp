@@ -129,9 +129,9 @@ def test_only_the_mathtype_route_calls_them(repo_root):
             if re.search(r"\bSh_Base64\b", line.split("'")[0]):
                 b64.add(name)
     assert callers == {"Sh_MathML_Put_MathType"}, callers
-    # Sh_Svg_Png_Chunk keeps the PNGs Word makes of .svg pictures in Base64 too, for the same
-    # equations to show (12/18/2026).
-    assert b64 == {"Sh_MathML_Put_MathType", "Sh_Svg_Png_Chunk"}, b64
+    # Sh_Svg_Png_Chunk held the PNGs Word makes of .svg pictures in Base64 for a day; from the
+    # review of 12/18/2026 they are read from their files as each equation goes in, here.
+    assert b64 == {"Sh_MathML_Put_MathType"}, b64
 
 
 def test_the_preamble_is_193_bytes(repo_root):

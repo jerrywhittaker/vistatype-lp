@@ -2,6 +2,7 @@ Attribute VB_Name = "TestMinPictureSize"
 '@uses Lp_Min_Pic_Factor
 '@uses Lp_Enlarge_Tiny_Pictures
 '@uses Lp_Same_Pic_Is_Picture
+'@uses Lp_Enlarge_One_Picture
 '
 ' No picture smaller than the text, Jerry, 11/1/2026: the LP template attach enlarges a picture
 ' whose shorter side is under the Normal style's font size until it is that size, keeping its
@@ -17,6 +18,8 @@ Attribute VB_Name = "TestMinPictureSize"
 ' The scratch book is the same exception TestReviewProdnotes makes (README.md): Visible:=False,
 ' no Selection, closed unsaved, every error caught as a failure.
 '
+' Version: 1.2  Date: 12/18/2026 - an .svg picture is enlarged too, without its aspect lock
+'                                (review: Pictures of the equations puts them in at true size)
 ' Version: 1.1  Date: 11/8/2026 - a picture just under the text size is enlarged once, then left alone
 ' Version: 1.0  Date: 11/1/2026
 '
@@ -49,8 +52,48 @@ Public Function TestMinPictureSize_Suite() As TestSuite
 
     TestMinPictureSize_Twice Suite.Test("a picture just under the text size is enlarged once, then left alone")
 
+    TestMinPictureSize_Svg Suite.Test("an .svg equation picture is enlarged, its shape kept (12/18/2026)")
+
     Set TestMinPictureSize_Suite = Suite
 End Function
+
+' An .svg as the Physics DAISY book has them, 10.5 x 6 points by its viewBox, enlarged to 31.5 x
+' 18 - the text size - through Lp_Enlarge_One_Picture, which leaves an .svg's aspect lock alone.
+Private Sub TestMinPictureSize_Svg(ByVal T As TestCase)
+    Dim d As Document, pic As InlineShape
+    Dim path As String, stage As String
+    Dim f As Integer
+
+    On Error GoTo Failed
+    stage = "writing the .svg"
+    path = Environ$("TEMP") & "\VistaType-minpic-test.svg"
+    f = FreeFile
+    Open path For Output As #f
+    Print #f, "<svg xmlns=""http://www.w3.org/2000/svg"" width=""43.75px"" height=""25px"" viewBox=""0 0 10.5 6"">" & _
+              "<rect width=""10.5"" height=""6"" fill=""black""/></svg>"
+    Close #f
+
+    stage = "making the scratch book"
+    Set d = Documents.Add(Visible:=False)
+    d.Content.Text = "One"
+    Set pic = d.InlineShapes.AddPicture(FileName:=path, LinkToFile:=False, _
+                                        SaveWithDocument:=True, Range:=d.Range(0, 0))
+    T.IsEqual pic.Type, 17, "Word puts an .svg in as a graphic, type 17 - got {0}"
+
+    stage = "enlarging it"
+    Lp_Enlarge_One_Picture pic, pic.Width, pic.Height, 31.5, 18
+    T.IsEqual Round(d.InlineShapes(1).Width, 1), 31.5, "width - got {0}, expected {1}"
+    T.IsEqual Round(d.InlineShapes(1).Height, 1), 18, "height - got {0}, expected {1}"
+
+    d.Close SaveChanges:=wdDoNotSaveChanges
+    Kill path
+    Exit Sub
+Failed:
+    T.Fail "error " & Err.Number & " while " & stage & ": " & Err.Description
+    On Error Resume Next
+    If Not d Is Nothing Then d.Close SaveChanges:=wdDoNotSaveChanges
+    Kill path
+End Sub
 
 ' A plain 24 x 40 pixel bitmap, 24 bits a pixel, gray. Only something AddPicture will take.
 Private Sub TestMinPictureSize_Write_Bmp(ByVal path As String)
