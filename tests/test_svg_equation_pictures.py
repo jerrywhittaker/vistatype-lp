@@ -105,6 +105,14 @@ def test_enlarging_an_svg_does_not_go_through_its_aspect_lock(repo_root):
         < body.index("s.LockAspectRatio = msoFalse")
 
 
+def test_the_enlarging_loop_does_not_pass_an_svg_over(repo_root):
+    # 12/18/2026: Lp_Enlarge_Tiny_Pictures took only what Lp_Same_Pic_Is_Picture calls a
+    # picture, and an .svg is Word's type 17 - so the .svg route in Lp_Enlarge_One_Picture was
+    # never reached, and the VBA test, calling that sub straight, could not see it.
+    body = _body(repo_root, "Lp_Enlarge_Tiny_Pictures")
+    assert "Lp_Same_Pic_Is_Picture(s) Or s.Type = 17" in body
+
+
 def test_the_scratch_document_is_hidden_and_always_closed_unsaved(repo_root):
     body = _body(repo_root, "Sh_Svg_Png_Chunk")
     assert "Set sc = Documents.Add(Visible:=False)" in body

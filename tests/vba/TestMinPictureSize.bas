@@ -18,6 +18,8 @@ Attribute VB_Name = "TestMinPictureSize"
 ' The scratch book is the same exception TestReviewProdnotes makes (README.md): Visible:=False,
 ' no Selection, closed unsaved, every error caught as a failure.
 '
+' Version: 1.3  Date: 12/18/2026 - the .svg test goes through Lp_Enlarge_Tiny_Pictures, which
+'                                passed an .svg over
 ' Version: 1.2  Date: 12/18/2026 - an .svg picture is enlarged too, without its aspect lock
 '                                (review: Pictures of the equations puts them in at true size)
 ' Version: 1.1  Date: 11/8/2026 - a picture just under the text size is enlarged once, then left alone
@@ -58,7 +60,8 @@ Public Function TestMinPictureSize_Suite() As TestSuite
 End Function
 
 ' An .svg as the Physics DAISY book has them, 10.5 x 6 points by its viewBox, enlarged to 31.5 x
-' 18 - the text size - through Lp_Enlarge_One_Picture, which leaves an .svg's aspect lock alone.
+' 18 - the text size - through Lp_Enlarge_Tiny_Pictures, which must not pass an .svg over, and
+' Lp_Enlarge_One_Picture, which leaves an .svg's aspect lock alone.
 Private Sub TestMinPictureSize_Svg(ByVal T As TestCase)
     Dim d As Document, pic As InlineShape
     Dim path As String, stage As String
@@ -80,8 +83,14 @@ Private Sub TestMinPictureSize_Svg(ByVal T As TestCase)
                                         SaveWithDocument:=True, Range:=d.Range(0, 0))
     T.IsEqual pic.Type, 17, "Word puts an .svg in as a graphic, type 17 - got {0}"
 
+    ' Its true size first, as Pictures of the equations (398) puts it in.
+    pic.Width = 10.5
+    pic.Height = 6
+    d.Styles(wdStyleNormal).Font.Size = 18
     stage = "enlarging it"
-    Lp_Enlarge_One_Picture pic, pic.Width, pic.Height, 31.5, 18
+    ' Through Lp_Enlarge_Tiny_Pictures, as the attach and Full File Cleanup run it - not
+    ' Lp_Enlarge_One_Picture alone, which hid that the loop passed an .svg over (12/18/2026).
+    Lp_Enlarge_Tiny_Pictures d
     T.IsEqual Round(d.InlineShapes(1).Width, 1), 31.5, "width - got {0}, expected {1}"
     T.IsEqual Round(d.InlineShapes(1).Height, 1), 18, "height - got {0}, expected {1}"
 

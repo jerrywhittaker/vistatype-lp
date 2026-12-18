@@ -34,6 +34,8 @@ Attribute VB_Name = "LPandBrlMacros"
 '           - DN  - 12/18/2026 - read back and tried again (Sh_Pic_Set_Size), and Lp_Enlarge_One_Picture enlarges an
 '           - DN  - 12/18/2026 - .svg without its aspect lock; the bar never goes back; old VistaType-svg-* folders
 '           - DN  - 12/18/2026 - left by a crash are swept (Sh_Svg_Sweep_Old). TESTS.
+'           - DN  - 12/18/2026 - Lp_Enlarge_Tiny_Pictures now takes an .svg (type 17) too: it passed them over,
+'           - DN  - 12/18/2026 - so the LP attach and braille Full File Cleanup never enlarged one. TESTS.
 ' Notes:    - DN  - 12/16/2026 - MATHTYPE LEFT RUNNING AFTER A CONVERSION (Jerry): the one Windows starts for Word
 '           - DN  - 12/16/2026 - during Format Equations is now ended too (Sh_MathType_Is_Ours). TESTS.
 ' Notes:    - DN  - 12/16/2026 - TIMING LOG: marks between the repaginate and the Save As window (Sh_Timing_Mark),
@@ -27601,6 +27603,8 @@ End Function  '***** end of Lp_Fit_Factor *****
 ' of the book: 0.3 s against 4 to 7 s, every size identical to 0.0001 pt. Headless Word lays out
 ' lazily and never showed the 742 s, so the live time is Jerry's next attach to see.
 '
+' Version: 1.2  Date: 12/18/2026 - an .svg (type 17) is enlarged too; it was passed over, so the
+'                                .svg route in Lp_Enlarge_One_Picture was never reached (Jerry)
 ' Version: 1.1  Date: 11/2/2026 - read first, change after; the margins asked once
 ' Version: 1.0  Date: 11/1/2026
 Private Sub Lp_Enlarge_Tiny_Pictures(ByVal Doc As Document)
@@ -27620,7 +27624,10 @@ Private Sub Lp_Enlarge_Tiny_Pictures(ByVal Doc As Document)
 
     ' Part 1: read only. For Each, not an index: Doc.InlineShapes(i) measured sixteen times slower.
     For Each s In Doc.InlineShapes
-        If Lp_Same_Pic_Is_Picture(s) Then
+        ' An .svg is Word's type 17, a graphic, not a picture to Lp_Same_Pic_Is_Picture - and
+        ' Pictures of the equations (398) puts the Physics book's in at their true size, under the
+        ' text. Taken here too; Lp_Enlarge_One_Picture sizes it without its aspect lock (12/18/2026).
+        If Lp_Same_Pic_Is_Picture(s) Or s.Type = 17 Then
             If Lp_Enlarge_Plan(s, minPts, sameRoom, availW, availH, w, h, nw, nh) Then
                 n = n + 1
                 If n = 1 Then
