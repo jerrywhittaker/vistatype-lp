@@ -36,7 +36,7 @@ Attribute VB_Name = "LPandBrlMacros"
 '           - DN  - 12/18/2026 - left by a crash are swept (Sh_Svg_Sweep_Old). TESTS.
 '           - DN  - 12/18/2026 - Lp_Enlarge_Tiny_Pictures now takes an .svg (type 17) too: it passed them over,
 '           - DN  - 12/18/2026 - so the LP attach and braille Full File Cleanup never enlarged one. TESTS.
-'           - DN  - 12/18/2026 - Sh_Delete_Folder lets go of VBA's Dir first, which held the temp folder open.
+'           - DN  - 12/18/2026 - The scratch page size also makes Word let go of the .htm when it closes (measured).
 ' Notes:    - DN  - 12/16/2026 - MATHTYPE LEFT RUNNING AFTER A CONVERSION (Jerry): the one Windows starts for Word
 '           - DN  - 12/16/2026 - during Format Equations is now ended too (Sh_MathType_Is_Ours). TESTS.
 ' Notes:    - DN  - 12/16/2026 - TIMING LOG: marks between the repaginate and the Save As window (Sh_Timing_Mark),
@@ -46488,7 +46488,11 @@ Private Function Sh_Svg_Png_Chunk(ByVal svgPaths As Variant, ByVal fromIdx As Lo
 
     On Error GoTo Failed
     Set sc = Documents.Add(Visible:=False)
-    ' The biggest page Word allows, so it never shrinks a wide equation to fit.
+    ' The biggest page Word allows, so it never shrinks a wide equation to fit. KEEP IT for a second
+    ' reason too: a hidden book saved as filtered HTML on Word's own page size was, 7 times in 8,
+    ' left open by Word after Close - its .htm held until Word quit, so the temp folder could not
+    ' be deleted (error 70). With this page size it was let go every time (measured 12/18/2026 on
+    ' VistaBuild; why, not known).
     On Error Resume Next
     With sc.PageSetup
         .PageWidth = 1584
@@ -46810,9 +46814,6 @@ End Sub   '*** end of Sh_Svg_Sweep_Old sub ***
 
 Private Sub Sh_Delete_Folder(ByVal path As String)
     '
-    ' Version: 1.2  Date: 12/18/2026 - VBA's Dir is left pointing at nothing first: a Dir that
-    '                                found a file keeps its folder open, and the delete then
-    '                                left the folder behind until Word closed (VBA test, 3.0.818)
     ' Version: 1.1  Date: 12/18/2026 - a second try, after DoEvents, when Word still has a file in
     '                                it for a moment (review)
     ' Version: 1.0  Date: 12/18/2026
@@ -46828,9 +46829,6 @@ Private Sub Sh_Delete_Folder(ByVal path As String)
     On Error Resume Next
     If Right$(path, 1) = "\" Then path = Left$(path, Len(path) - 1)
     If Len(path) < 4 Then Exit Sub
-    ' Sh_File_Is_There and the like use Dir, and a Dir that found a file holds its folder open
-    ' until Dir is asked again. A name that matches nothing lets go of it.
-    Dir Environ$("TEMP") & "\VistaType-no-such-file.none", vbNormal
     Set fso = CreateObject("Scripting.FileSystemObject")
     If fso.FolderExists(path) Then fso.DeleteFolder path, True
     If Err.Number <> 0 Then

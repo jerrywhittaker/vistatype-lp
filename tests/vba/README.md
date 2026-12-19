@@ -91,6 +91,13 @@ equations had gone into one hidden book, Word raised -2147467259 on READING an .
 the MathType test. And `Documents.Count` once lagged a close by one, so the scratch document is
 checked for by name. The folder is deleted at the end.
 
+Measured later the same day, after `make installer` failed twice on "the test's own folder is
+deleted": a hidden book saved as filtered HTML on Word's own page size is, most times, NOT really
+closed by `Close` - no error, but Word holds its `.htm` until Word quits (error 70 on the delete).
+Given the 1584-point page `Sh_Svg_Png_Chunk` uses, it is let go every time. Why, not known. So the
+test's Unicode book gets that page size too. The `Documents.Count` lag above is probably the same
+thing. An automation Word's TEMP is `C:\Windows\Temp`, not the user's.
+
 From the review the same day: it also saves a hidden book as filtered HTML with its Web Options set
 to Unicode, to show the fault (no `<img>` tags can be read), then sets Word's own default
 (`Application.DefaultWebOptions.Encoding`) to Unicode around `Sh_Svg_Png_Chunk` and puts it back.

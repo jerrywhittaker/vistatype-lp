@@ -787,6 +787,10 @@ Public Function TestMathML_Suite() As TestSuite
         Set d = Documents.Add(Visible:=False)
         d.InlineShapes.AddPicture fileName:=svGood, LinkToFile:=False, SaveWithDocument:=True, Range:=d.Range(0, 0)
         d.WebOptions.Encoding = 1200               ' msoEncodingUnicodeLittleEndian
+        ' The chunk's page size: on Word's own, Word does not let go of the .htm after Close, and
+        ' the test folder cannot be deleted (measured 12/18/2026; see Sh_Svg_Png_Chunk).
+        d.PageSetup.PageWidth = 1584
+        d.PageSetup.PageHeight = 1584
         d.SaveAs2 fileName:=sv2 & "u.htm", FileFormat:=wdFormatFilteredHTML, AddToRecentFiles:=False
         Sh_Close_Unsaved d
         bytesU = Sh_Read_File_Bytes(sv2 & "u.htm")
