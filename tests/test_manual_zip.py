@@ -55,3 +55,15 @@ def test_every_installer_build_makes_the_zip(repo_root):
     mk = (repo_root / "Makefile").read_text(encoding="utf-8")
     recipe = mk.split("\ninstaller-build:", 1)[1].split("\n\n", 1)[0]
     assert 'build_manual_zip.py "dist/$(MANUAL_ZIP)" $(APPVER)' in recipe
+
+
+def test_file_table_keeps_its_indent_in_notepad(repo_root):
+    """Jerry, 12/21/2026: a long description wrapped back to the left margin in Notepad. Every
+    line of the file table is wrapped here instead, indented, and short enough not to rewrap."""
+    text = readme(repo_root)
+    block = text.split("You need these six files from it:", 1)[1].split("Step 1:", 1)[0]
+    lines = [l for l in block.splitlines() if l.strip()]
+    assert len(lines) >= 6
+    for l in lines:
+        assert l.startswith("  "), l
+        assert len(l) <= 90, l

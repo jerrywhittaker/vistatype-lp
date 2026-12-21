@@ -406,8 +406,8 @@ You need these six files from it:
 
 ### Step 1: Close Word and Outlook
 
-Close every Word window, and Outlook. Word loads add-ins only when it starts, and it can't replace a file
-it has open.
+Close every Word window, and Outlook. Word loads add-ins only when it starts, and it can't
+replace a file it has open.
 
 ### Step 2: Unblock the files
 

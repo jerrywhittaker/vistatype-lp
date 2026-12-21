@@ -20,12 +20,14 @@ Usage:  python3 tools/lib/build_manual_zip.py <out.zip> <version>
 import os
 import re
 import sys
+import textwrap
 import zipfile
 
 DIST = 'dist'
 FONT_DIR = 'assets/fonts/vistatypelp-sans'
 GUIDE = 'docs/Installation-Guide.md'
 SECTION = '## Manual installation'
+WIDTH = 90                     # no line of READ ME FIRST.txt is longer than this
 
 ADDIN = ['LPandBRL.dotm', 'LargePrintTemplate.dotx', 'LICENSE.txt']
 FACES = [
@@ -66,7 +68,11 @@ def to_plain_text(md, version):
                 continue                      # the |---|---| row
             if cells == ['File', 'What it is']:
                 continue
-            line = '  ' + cells[0] + '\n      ' + cells[1]
+            # Wrapped here with a hanging indent: Notepad wraps a long line back to the left
+            # margin, which loses the indent (Jerry, 12/21/2026).
+            line = '\n'.join([
+                textwrap.fill(cells[0], WIDTH, initial_indent='  ', subsequent_indent='  '),
+                textwrap.fill(cells[1], WIDTH, initial_indent='      ', subsequent_indent='      ')])
         line = re.sub(r'^> ?', '', line)
         line = line.replace('**', '').replace('`', '')
         if line.startswith('### '):
