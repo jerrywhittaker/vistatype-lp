@@ -400,9 +400,9 @@ You need these six files from it:
 
 | File | What it is |
 |---|---|
-| `LPandBRL.dotm` | The VBA macros, which contain the **VistaType LP**, **Braille Macros** and **VTLP QAT Icons** ribbon tabs |
-| `LargePrintTemplate.dotx` | The large print template, attached to each large print document |
-| `VistaTypeLPSans-Regular.ttf`, `VistaTypeLPSans-Bold.ttf`, `VistaTypeLPSans-Italic.ttf`, `VistaTypeLPSans-BoldItalic.ttf` | The VistaTypeLP Sans font |
+| `LPandBRL.dotm` | The LPandBRL.dotm contains the VBA macros, the **"VistaType LP"** tab, the **"Braille Macros"** tab and the **"VTLP QAT Icons"** tab and their associated ribbons |
+| `LargePrintTemplate.dotx` | The large print template, which will be attached to each large print document |
+| `VistaTypeLPSans-Regular.ttf`, `VistaTypeLPSans-Bold.ttf`, `VistaTypeLPSans-Italic.ttf`, `VistaTypeLPSans-BoldItalic.ttf` | These are the four components of the VistaTypeLP Sans font |
 
 ### Step 1: Close Word and Outlook
 
@@ -415,7 +415,8 @@ Windows marks a file that came from the internet or from an email. Word won't ru
 in a template marked that way. Instead it shows a red bar: *“Microsoft has blocked macros from
 running because the source of this file is untrusted.”*
 
-For each of the six files:
+For each of the six files (LPandBRL.dotm, LargePrintTemplate.dotx, VistaTypeLPSans-Regular.ttf,
+VistaTypeLPSans-Bold.ttf, VistaTypeLPSans-Italic.ttf and VistaTypeLPSans-BoldItalic.ttf):
 
 1. Right-click the file and choose **Properties**.
 2. On the **General** tab, look at the bottom. If there is a **Security** line saying the file
