@@ -386,7 +386,7 @@ help, use the manual installation.
 
 ---
 
-## Manual installation (only if you can’t run the installer)
+## Manual installation (only if you can’t run the .exe installer or the Script Install)
 
 Some computers, often at schools and agencies, don't allow a downloaded `.exe` to run. On those
 you can install VistaType LP yourself, by copying its files into place. Follow the steps in
@@ -400,13 +400,13 @@ You need these six files from it:
 
 | File | What it is |
 |---|---|
-| `LPandBRL.dotm` | The add-in: all the VistaType LP macros, and the **VistaType LP** and **Braille Macros** ribbon tabs |
+| `LPandBRL.dotm` | The VBA macros, which contain the **VistaType LP**, **Braille Macros** and **VTLP QAT Icons** ribbon tabs |
 | `LargePrintTemplate.dotx` | The large print template, attached to each large print document |
 | `VistaTypeLPSans-Regular.ttf`, `VistaTypeLPSans-Bold.ttf`, `VistaTypeLPSans-Italic.ttf`, `VistaTypeLPSans-BoldItalic.ttf` | The VistaTypeLP Sans font |
 
-### Step 1: Close Word
+### Step 1: Close Word and Outlook
 
-Close every Word window. Word loads add-ins only when it starts, and it can't replace a file
+Close every Word window, and Outlook. Word loads add-ins only when it starts, and it can't replace a file
 it has open.
 
 ### Step 2: Unblock the files
@@ -437,30 +437,32 @@ If there is no Security line, that file isn't blocked; go on to the next one.
 Without the font, Word can't use VistaTypeLP Sans, and the VistaTypeLP Sans choice in
 VistaType LP is grayed out.
 
-### Step 4: Copy the add-in into Word's STARTUP folder
+### Step 4: Copy the file named "LPandBRL.dotm" into Word's STARTUP folder
 
-1. Open File Explorer, click in the address bar, paste `%AppData%\Microsoft\Word\STARTUP`,
-   and press Enter.
-2. If Windows says it can't find the folder, go to `%AppData%\Microsoft\Word` instead and
-   create a new folder there named `STARTUP`. Then open it.
-3. Copy `LPandBRL.dotm` into the folder. If an older `LPandBRL.dotm` is already there, choose
+1. Open File Explorer, click in the address bar, paste "`%AppData%\Microsoft\Word\STARTUP`"
+   (without the quotes) and press Enter.
+2. If Windows says it can't find the folder, click the address bar, paste
+   "`%AppData%\Microsoft\Word`" (without the quotes) and create a new folder there named
+   `STARTUP`. Then open it.
+3. Copy `LPandBRL.dotm` into the STARTUP folder. If an older `LPandBRL.dotm` is already there, choose
    **Replace**.
 4. Leave this File Explorer window open; you need it in Step 6.
 
-### Step 5: Copy the template
+### Step 5: Copy the large print template into Word's Templates folder
 
-1. In a second File Explorer window, paste `%AppData%\Microsoft\Templates` into the address
-   bar and press Enter.
-2. Copy `LargePrintTemplate.dotx` into the folder. If an older copy is already there, choose
-   **Replace**.
+1. In a second File Explorer window, paste "`%AppData%\Microsoft\Templates`" (without the
+   quotes) into the address bar and press Enter.
+2. Copy the file "`LargePrintTemplate.dotx`" (without the quotes) into Word's Templates folder.
+   If an older copy is already there, choose **Replace**.
 
 ### Step 6: Make sure Word trusts the STARTUP folder
 
 Word runs the macros in an add-in without asking only if the add-in's folder is a
 *trusted location*. Word normally trusts its STARTUP folder already. Check that it does.
 
-1. In the File Explorer window from Step 4, click in the address bar and copy the full path
-   it shows (it starts with `C:\Users\`).
+1. In the File Explorer window paste "`%AppData%\Microsoft\Word\STARTUP`" (without the quotes)
+   and press Enter. Click in the address bar and copy the full path it shows (it starts with
+   `C:\Users\`).
 2. Open Word.
 3. Go to *File → Options → Trust Center → Trust Center Settings… → Trusted Locations*.
 4. Look down the list for the path you copied. If it's there, click **OK** twice and go on to
