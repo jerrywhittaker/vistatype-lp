@@ -158,8 +158,9 @@ src/keymap/     lp-template-keymap.xml — the template's keyboard shortcuts, in
                 and had been silently dead ever since the code left Normal.dotm.
                 addin-keymap.xml — the add-in's OWN shortcuts, injected into LPandBRL.dotm by
                 `make build` (11/16/2026). Word honors a shortcut stored in a loaded global add-in
-                in every document, attached template or not, so Ctrl+Alt+Shift+I (Sh_Doc_Info)
-                is here as well as in the template. It REPLACES the .dotm's keymap part, so it
+                in every document, though an attached template's shortcut comes first. It held
+                Ctrl+Alt+Shift+I (Sh_Doc_Info) until 12/21/2026, when Document Settings lost its
+                shortcut: BANA's template uses that key for Italian (issue #67). It REPLACES the .dotm's keymap part, so it
                 also carries what the shell .dotm already had: seven MathType keys and the
                 attached-toolbars reference. Unlike the template's file, a change to this one
                 reaches Word on a `make try`. Test: tests/test_addin_keymap.py.

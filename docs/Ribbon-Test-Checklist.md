@@ -396,7 +396,7 @@ somewhere else on purpose:
 > labeled "LP and BRL QAT Icons" and also carried 14 of Word's own commands. Test each one
 > from this tab AND from the Quick Access Toolbar, and right-click one onto the toolbar.
 > On a 2.2 upgrade, the old "LP and BRL QAT Icons" tab must be GONE.
-> Document Settings is Ctrl+Alt+Shift+I.
+> Document Settings has no keyboard shortcut (dropped 12/21/2026, issue #67).
 
 ### QAT icons
 

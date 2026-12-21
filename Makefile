@@ -308,8 +308,9 @@ build: check-config test build-dispatch check-frm-eol check-vba-lines check-vba-
 	scp -q "$(WIN_HOST):$(WIN_DIR)/dist/$(DOTM)" dist/$(DOTM)
 	python3 tools/lib/inject_customui.py dist/$(DOTM) src/ribbon/customUI14.xml
 	@# The add-in's own shortcuts. Word honors a key assignment stored in a loaded global add-in
-	@# in EVERY document, attached template or not - so Ctrl+Alt+Shift+I (Document Info) lives
-	@# here as well as in the template. This REPLACES word/customizations.xml, so the file must
+	@# in every document, but an attached template's comes first (Document Settings lost
+	@# Ctrl+Alt+Shift+I to BANA's Italian style that way and has no shortcut since 12/21/2026).
+	@# This REPLACES word/customizations.xml, so the file must
 	@# carry every binding the shell .dotm already had (seven MathType keys and the toolbar
 	@# reference, as of 11/16/2026). Done on this side, before the copy to STARTUP and before
 	@# `stage`, so `make try` and `make installer` both carry it.

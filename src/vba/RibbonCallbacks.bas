@@ -177,7 +177,7 @@ End Sub
 '
 ' NOT YET REACHABLE FROM THE UI. It needs a button somewhere that still works when there is
 ' no VistaType tab left to click -- the Document Settings dialog is the obvious home, since
-' that is on the Quick Access Toolbar and on Ctrl+Alt+Shift+I. Until then it can only be run
+' that is on the Quick Access Toolbar. Until then it can only be run
 ' from the macro list (Alt+F8).
 Public Sub Vt_Put_Tabs_Back_On_Ribbon()
     On Error Resume Next

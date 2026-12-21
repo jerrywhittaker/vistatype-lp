@@ -18,7 +18,12 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
-' Notes:    - DN  - 12/18/2026 - .SVG EQUATION PICTURES SHOW IN MATHTYPE EQUATIONS (Jerry, the Physics DAISY book):
+' Notes:    - Sh  - 12/21/2026 - DOCUMENT SETTINGS HAS NO KEYBOARD SHORTCUT (Jerry, issue #67): BANA's
+'           - Sh  - 12/21/2026 - braille template gives Ctrl+Alt+Shift+I to its Italian style, and an
+'           - Sh  - 12/21/2026 - attached template beats the add-in, so in a braille book the key marked
+'           - Sh  - 12/21/2026 - Italian. The key is gone from addin-keymap.xml and lp-template-keymap.xml.
+'           - Sh  - 12/21/2026 - No VBA changed. The ribbon button and the toolbar icon stay. TEST.
+'           - DN  - 12/18/2026 - .SVG EQUATION PICTURES SHOW IN MATHTYPE EQUATIONS (Jerry, the Physics DAISY book):
 '           - DN  - 12/18/2026 - Word makes a PNG of each .svg before the equations go in (one hidden scratch
 '           - DN  - 12/18/2026 - document per 200, saved as filtered HTML in a folder of its own in TEMP, deleted
 '           - DN  - 12/18/2026 - after), and the PNG is what the equation shows, at the .svg's viewBox size in

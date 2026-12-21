@@ -1,9 +1,10 @@
 """The add-in's own keyboard shortcuts -- src/keymap/addin-keymap.xml.
 
-Word honors a key assignment stored in a loaded global add-in in every document, whatever
-template it is attached to. So Ctrl+Alt+Shift+I -> Sh_Doc_Info is stored in LPandBRL.dotm, not
-only in LargePrintTemplate.dotx, where it worked only in books attached to that template
-(Jerry, 11/16/2026).
+Word honors a key assignment stored in a loaded global add-in in every document, but the
+attached template's comes first. Ctrl+Alt+Shift+I -> Sh_Doc_Info was put here on 11/16/2026 so it
+would work in every book; in a braille book BANA's template won and the key marked Italian
+(issue #67). Jerry dropped the shortcut on 12/21/2026: Document Settings has NO key, in the
+add-in or in LargePrintTemplate.dotx. The tests below hold it that way.
 
 inject_keymap.py REPLACES word/customizations.xml in the .dotm. The shell .dotm already had one
 (seven MathType keys and a reference to its attached toolbars), so the file must keep carrying
@@ -19,6 +20,7 @@ import inject_keymap as mod
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 KEYMAP = ROOT / "src" / "keymap" / "addin-keymap.xml"
+LP_KEYMAP = ROOT / "src" / "keymap" / "lp-template-keymap.xml"
 MAKEFILE = ROOT / "Makefile"
 BUILT = ROOT / "dist" / "LPandBRL.dotm"
 SHELL = ROOT / "LPandBRL.dotm"
@@ -35,8 +37,12 @@ def bindings(xml):
         xml))
 
 
-def test_ctrl_alt_shift_i_runs_doc_info():
-    assert bindings(KEYMAP.read_text(encoding="utf-8")).get(DOC_INFO_KEY) == DOC_INFO_MACRO
+def test_document_settings_has_no_shortcut():
+    """Issue #67: neither keymap may bind Sh_Doc_Info, or Ctrl+Alt+Shift+I, to anything."""
+    for f in (KEYMAP, LP_KEYMAP):
+        xml = f.read_text(encoding="utf-8")
+        assert "SH_DOC_INFO" not in xml.upper(), f.name
+        assert DOC_INFO_KEY not in bindings(xml), f.name
 
 
 def test_the_build_puts_it_into_the_addin():
@@ -64,7 +70,7 @@ def test_it_keeps_every_binding_the_shell_addin_already_had():
         assert before[before.index("<wne:toolbars>"):] == after[after.index("<wne:toolbars>"):]
 
 
-def test_the_built_addin_carries_it():
+def test_the_built_addin_has_no_document_settings_key():
     """Only when a build is lying around; a fresh clone has no dist/."""
     if not BUILT.exists():
         pytest.skip("no dist/LPandBRL.dotm - run make build")
@@ -72,4 +78,4 @@ def test_the_built_addin_carries_it():
         built = z.read(mod.PART).decode("utf-8")
     if built != KEYMAP.read_text(encoding="utf-8"):
         pytest.skip("dist/LPandBRL.dotm predates this keymap - run make build")
-    assert bindings(built).get(DOC_INFO_KEY) == DOC_INFO_MACRO
+    assert DOC_INFO_MACRO not in built.upper()

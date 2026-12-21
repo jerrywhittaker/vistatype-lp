@@ -477,8 +477,8 @@ Close Word and open it again. You should see the **VistaType LP** and **Braille 
 on the ribbon, with no red or yellow security bar.
 
 > With a manual install, the Quick Access Toolbar icons are **not** added. Everything is still
-> on the **VistaType LP** and **Braille Macros** tabs, and the keyboard shortcuts work
-> (Ctrl+Alt+Shift+I for Document Settings, for instance). To put a button on your toolbar,
+> on the **VistaType LP** and **Braille Macros** tabs, and the large-print keyboard shortcuts
+> work in large-print documents. To put a button on your toolbar,
 > right-click it on the ribbon and choose *Add to Quick Access Toolbar*.
 >
 > **Do not copy a `Word.officeUI` file** from another computer or from a VistaType LP
