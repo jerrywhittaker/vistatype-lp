@@ -4,7 +4,7 @@ Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} Sh_Valid_Ref_Pg_No_2_Form
    ClientHeight    =   1155
    ClientLeft      =   105
    ClientTop       =   450
-   ClientWidth     =   9735.001
+   ClientWidth     =   10080
    OleObjectBlob   =   "Sh_Valid_Ref_Pg_No_2_Form.frx":0000
    StartUpPosition =   1  'CenterOwner
 End
@@ -14,10 +14,11 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 
-
 ' Sh_Valid_Ref_Pg_No_2_Form
 ' This for is showing when the user in the temp doc for validating $pg tags
 '
+' Version 1.5:  Date: 12/22/2026 - the Locate button is wider, so its last letter is no longer
+'                                 cut off, and says "document" without a capital (Jerry)
 ' Version 1.4:  Date: 12/4/2026 - the box is placed from the top margin of the document's FIRST
 '                                 section, not the whole document's, which reads 9999999 when
 '                                 sections differ (found while fixing issue #63)

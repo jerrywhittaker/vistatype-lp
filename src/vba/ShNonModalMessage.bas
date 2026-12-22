@@ -376,7 +376,7 @@ Public Sub Sh_PgVal_Start(ByVal SourceDoc As Document, ByVal TempDoc As Document
     Sh_PgVal_CursorToTopOfList
 End Sub
 
-' --- form 2 (temp document): "Locate the selected $pg code in the Document" ---------------
+' --- form 2 (temp document): "Locate the selected $pg code in the document" ---------------
 '
 ' Version: 1.1  Date: 10/16/2026 - on a warning line (or the count at the top) it locates the entry
 '                                 below it; and it goes to the very tag the entry came from, using

@@ -17,6 +17,7 @@ Attribute VB_Exposed = False
 ' Sh_Valid_Ref_Pg_No_1_Form
 ' Provides directions for operation in the temp doc to validate the $pg tags in the main document
 '
+' Version 1.3: Date: 12/22/2026 - the Locate button's name matches the button: "document" (Jerry)
 ' Version 1.2: Date: 8/23/2026 - Alt+C presses Close (Jerry); the directions label grows to fit
 '                                its own text, so two more lines cannot clip
 ' Version 1.1: Date: 8/23/2026 - the F6 / Shift+F6 instruction, first and on its own line (Jerry)
@@ -48,10 +49,10 @@ Private Sub UserForm_Initialize()
     & vbCrLf & vbCrLf & "VistaType LP checks the tags as it makes this list. The first line says how many possible problems it found." _
     & " Each one is a red line starting with " & ChrW(9658) & ", just above the tag it is about " & ChrW(8212) _
     & " for example """ & ChrW(9658) & " 218-219 missing"" or """ & ChrW(9658) & " 17 twice""." _
-    & " Put the cursor on a " & ChrW(9658) & " line and click 'Locate the selected $pg code in the Document' to go straight to that tag." _
+    & " Put the cursor on a " & ChrW(9658) & " line and click 'Locate the selected $pg code in the document' to go straight to that tag." _
     & " Please still read the whole list: the checks catch the common faults, not every one." _
     & vbCrLf & vbCrLf & "Use Up/Down arrow keys to move the cursor to the $pg item to be located in the document then click the " _
-    & "'Locate the selected $pg code in the Document' button." _
+    & "'Locate the selected $pg code in the document' button." _
     & vbCrLf & vbCrLf & "To add a missing $pg tag, select the $pg tag preceding the missing tag, " _
     & "locate it in the document and scroll the document to the point where the new tag should be located, create an empty paragraph, " _
     & "type the page number and tag it using the 'Manual Tag Ref Page' macro on the Ribbon."
