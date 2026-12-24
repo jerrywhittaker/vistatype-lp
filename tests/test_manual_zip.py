@@ -67,3 +67,14 @@ def test_file_table_keeps_its_indent_in_notepad(repo_root):
     for l in lines:
         assert l.startswith("  "), l
         assert len(l) <= 90, l
+
+
+def test_file_table_gives_each_file_its_own_line(repo_root):
+    """Jerry, 12/23/2026: the four font names ran together and wrapped at the indent of a new
+    entry. Each name has a line to itself at two spaces; descriptions sit at six."""
+    text = readme(repo_root)
+    block = text.split("You need these six files from it:", 1)[1].split("Step 1:", 1)[0]
+    lines = [l for l in block.splitlines() if l.strip()]
+    names = [l.strip() for l in lines if not l.startswith("      ")]
+    mod = load(repo_root)
+    assert names == ["LPandBRL.dotm", "LargePrintTemplate.dotx"] + mod.FACES

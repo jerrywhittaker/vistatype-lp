@@ -70,8 +70,9 @@ def to_plain_text(md, version):
                 continue
             # Wrapped here with a hanging indent: Notepad wraps a long line back to the left
             # margin, which loses the indent (Jerry, 12/21/2026).
-            line = '\n'.join([
-                textwrap.fill(cells[0], WIDTH, initial_indent='  ', subsequent_indent='  '),
+            # One file name to a line: a wrapped list of names had its second line at the same
+            # indent as a new entry (Jerry, 12/23/2026).
+            line = '\n'.join(['  ' + name.strip() for name in cells[0].split(',')] + [
                 textwrap.fill(cells[1], WIDTH, initial_indent='      ', subsequent_indent='      ')])
         line = re.sub(r'^> ?', '', line)
         line = line.replace('**', '').replace('`', '')
