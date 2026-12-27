@@ -13,7 +13,7 @@ per-user `Setup.exe`. No admin rights required.
 | Copy `LPandBRL.dotm` to `STARTUP` (and create STARTUP if missing) | ✔ automatic |
 | Copy `LargePrintTemplate.dotx` to Templates | ✔ automatic |
 | Copy `Word.officeUI`, export/import your QAT first | ✘ **gone** — ribbon is embedded in the `.dotm` and merges non-destructively |
-| Pre-stock the QAT quick-access icons | ✔ **asks** (`[Tasks]`): append VistaType's icons to the user's toolbar (default), install VistaType's toolbar whole, restore their pre-VistaType one, or leave it alone. Their ribbon is untouched either way |
+| Pre-stock the QAT quick-access icons | ✔ **asks** (`[Tasks]`): install VistaType's toolbar whole (default), append VistaType's icons to the user's toolbar, restore their pre-VistaType one, or leave it alone. Their ribbon is untouched either way |
 | "Macros won't run" → Trust Center fiddling | ✔ registers STARTUP as a **Trusted Location** + allows **network** trusted locations (roaming `%AppData%`) |
 | Delete obsolete "Large Print Templates" folder | ✔ automatic |
 | "Close Word and Outlook first" | ✔ refuses to run if they're open |

@@ -49,7 +49,7 @@
 ; The literal here is the fallback for building this script by hand, and is kept in step
 ; with the Makefile by "make bump".
 #ifndef AppVer
-  #define AppVer      "3.0.821"
+  #define AppVer      "3.0.822"
 #endif
 #define DotmName    "LPandBRL.dotm"
 #define DotxName    "LargePrintTemplate.dotx"
@@ -221,6 +221,13 @@ WelcomeLabel2=Version {#AppVer}%n%nJerry Whittaker's tools for transcribers are 
 ; stock wording overstates what a transcriber has to decide here.
 LicenseLabel3=VistaType LP is free software under the GNU General Public License v3, shown below in full. Use it for anything, copy it, pass it on. There is no warranty.
 
+; The Quick Access Toolbar page, which Inno calls "Select Additional Tasks". Jerry's wording,
+; 12/26/2026. The last one heads the user's choice on the Ready to Install page.
+WizardSelectTasks=Quick Access Toolbar (QAT) Settings
+SelectTasksDesc=Choose how the installation should handle the QAT.
+SelectTasksLabel2=There are eight VistaType LP specific icons which are required on the QAT. Make your choice below, then click Next.
+ReadyMemoTasks=Quick Access Toolbar choice:
+
 ; The last thing a transcriber reads. From 8/20/2026 there is nothing left that needs a restart:
 ; the bundled typeface is gone, and the add-in, the ribbon tabs and the toolbar are all live the
 ; instant setup finishes. This page said the opposite for ten days, because a per-user font is
@@ -334,14 +341,13 @@ Source: "{#SrcDir}\OFL-NotoSansSymbols.txt"; DestDir: "{#FontLicenseDir}"; Flags
 ; uninstall key and preselects them next time, so an upgrade keeps the user's decision
 ; without asking again. (That memory is keyed off AppName -- see the note in [Setup].)
 ;
-; Leaving the parent UNCHECKED means "do not touch my toolbar at all", which is only safe
-; because the six VistaType macros are also reachable by keyboard shortcut and from the
-; VistaType LP ribbon tab.
-; The wording deliberately names BOTH halves of the product. The eight icons on this toolbar
-; are Lp_, Dx_ and Sh_ macros - it serves large print and braille alike - so calling it
-; "VistaType" alone reads as if braille users need not bother. (Jerry, 7/30/2026.)
-Name: "qat";          GroupDescription: "Quick Access Toolbar (the small row of icons at the top of the Word window):"; \
-                      Description: "Set up my Quick Access Toolbar for VistaType LP and Braille Macros"
+; There was a "Set up my Quick Access Toolbar" check box above these until 12/26/2026, and
+; clearing it meant "do not touch my toolbar at all". Jerry replaced it with the last choice,
+; qatnone, so every answer is one radio button. Leaving the toolbar alone is safe because the
+; macros are also reachable by keyboard shortcut and from the ribbon tabs.
+; The names lost their "qat\" parent with it. An upgrade carries the OLD names over in
+; SelectPreviousQatChoice in [Code]; without that, a user who had kept their own toolbar would
+; be moved to "Replace" without being told.
 ; Order and default set by Jerry, 7/30/2026, and his reasoning is the point:
 ;   "most people do not use a custom QAT and with a click-through they get what they need
 ;    to produce large print and braille."
@@ -352,14 +358,20 @@ Name: "qat";          GroupDescription: "Quick Access Toolbar (the small row of 
 ; that caused the complaints: that one merged silently, hid buttons they had chosen to keep,
 ; and offered no way back. This asks, saves what they had, and can restore it.
 ; With `exclusive`, the entry WITHOUT `unchecked` is the one selected.
-Name: "qat\vista";    Description: "Replace my Quick Access Toolbar with the standard VistaType LP and Braille Macros Quick Access Toolbar (mine is saved, and I can get it back)"; \
+Name: "qatvista";     GroupDescription: "The QAT is the small row of icons directly above or below the Word ribbon."; \
+                      Description: "Replace my Quick Access Toolbar with the standard VistaType LP and Braille Macros Quick Access Toolbar (save my current QAT so I can put it back later)"; \
                       Flags: exclusive
-Name: "qat\mine";     Description: "Keep my Quick Access Toolbar exactly as it is, and add the VistaType LP icons on the end"; \
+Name: "qatmine";      GroupDescription: "The QAT is the small row of icons directly above or below the Word ribbon."; \
+                      Description: "Keep my Quick Access Toolbar exactly as it is, and add the VistaType LP icons on the end"; \
                       Flags: exclusive unchecked
 ; Only offered when we actually hold a saved copy, i.e. an earlier VistaType install
 ; rewrote their toolbar. checkedonce so a later upgrade stops pestering them about it.
-Name: "qat\restore";  Description: "Put back the Quick Access Toolbar I had before VistaType LP and Braille Macros was installed, then add the VistaType LP icons"; \
+Name: "qatrestore";   GroupDescription: "The QAT is the small row of icons directly above or below the Word ribbon."; \
+                      Description: "Put back the Quick Access Toolbar I had before VistaType LP and Braille Macros was installed, then add the VistaType LP icons"; \
                       Flags: exclusive unchecked checkedonce; Check: HasQatBackup
+Name: "qatnone";      GroupDescription: "The QAT is the small row of icons directly above or below the Word ribbon."; \
+                      Description: "Leave my QAT unchanged. I will add the VistaType LP icons from the VTLP QAT Icons ribbon."; \
+                      Flags: exclusive unchecked
 
 ; There was a "Ribbon tabs:" task here until 8/9/2026. It is gone, and the tabs are now always
 ; written into the user's own Word.officeUI. Jerry's call, and his reasoning: leaving it
@@ -372,18 +384,18 @@ Name: "qat\restore";  Description: "Put back the Quick Access Toolbar I had befo
 
 [Run]
 ; At most one of the first three runs -- the qat tasks are mutually exclusive, and none runs
-; if the user left that parent unchecked. Each also writes the ribbon tabs, so the toolbar and
+; if the user chose to leave the toolbar unchanged. Each also writes the ribbon tabs, so the toolbar and
 ; the tabs are set up in a single pass. The tabs are not optional (8/9/2026); the fourth entry
 ; below covers the case where the toolbar is left alone and none of these three fires.
 Filename: "powershell.exe"; \
   Parameters: "-ExecutionPolicy Bypass -NoProfile -File ""{userappdata}\VistaType LP\Merge-Qat.ps1"" -Mode Mine -Tabs Install -FullTemplate ""{userappdata}\VistaType LP\qat-template.officeUI"" -IconsTemplate ""{userappdata}\VistaType LP\qat-icons-only.officeUI"" -TabsTemplate ""{userappdata}\VistaType LP\ribbon-tabs.officeUI"""; \
-  Tasks: qat\mine; Flags: runhidden; StatusMsg: "Setting up your Quick Access Toolbar and ribbon..."
+  Tasks: qatmine; Flags: runhidden; StatusMsg: "Setting up your Quick Access Toolbar and ribbon..."
 Filename: "powershell.exe"; \
   Parameters: "-ExecutionPolicy Bypass -NoProfile -File ""{userappdata}\VistaType LP\Merge-Qat.ps1"" -Mode Vista -Tabs Install -FullTemplate ""{userappdata}\VistaType LP\qat-template.officeUI"" -IconsTemplate ""{userappdata}\VistaType LP\qat-icons-only.officeUI"" -TabsTemplate ""{userappdata}\VistaType LP\ribbon-tabs.officeUI"""; \
-  Tasks: qat\vista; Flags: runhidden; StatusMsg: "Setting up your Quick Access Toolbar and ribbon..."
+  Tasks: qatvista; Flags: runhidden; StatusMsg: "Setting up your Quick Access Toolbar and ribbon..."
 Filename: "powershell.exe"; \
   Parameters: "-ExecutionPolicy Bypass -NoProfile -File ""{userappdata}\VistaType LP\Merge-Qat.ps1"" -Mode Restore -Tabs Install -FullTemplate ""{userappdata}\VistaType LP\qat-template.officeUI"" -IconsTemplate ""{userappdata}\VistaType LP\qat-icons-only.officeUI"" -TabsTemplate ""{userappdata}\VistaType LP\ribbon-tabs.officeUI"""; \
-  Tasks: qat\restore; Flags: runhidden; StatusMsg: "Putting back your original Quick Access Toolbar..."
+  Tasks: qatrestore; Flags: runhidden; StatusMsg: "Putting back your original Quick Access Toolbar..."
 ; ...and this one covers "leave my toolbar alone", where none of the three above fires. The tabs
 ; still have to be written, so this run does them on their own.
 Filename: "powershell.exe"; \
@@ -571,7 +583,11 @@ begin
   if MemoTypeInfo <> '' then Text := Text + MemoTypeInfo + NewLine + NewLine;
   if MemoComponentsInfo <> '' then Text := Text + MemoComponentsInfo + NewLine + NewLine;
   if MemoGroupInfo <> '' then Text := Text + MemoGroupInfo + NewLine + NewLine;
-  if MemoTasksInfo <> '' then Text := Text + MemoTasksInfo + NewLine + NewLine;
+  { Only the choice itself, under its heading. Inno's own text also repeats the line that
+    introduces the choices. Jerry, 12/26/2026. Inno quotes a description that has spaces. }
+  if MemoTasksInfo <> '' then
+    Text := Text + SetupMessage(msgReadyMemoTasks) + NewLine + Space
+          + RemoveQuotes(WizardSelectedTasks(True)) + NewLine + NewLine;
 
   Result := '';
   Bmp := TBitmap.Create;
@@ -657,7 +673,52 @@ end;
       fire. That is the one case where the tabs still need writing on their own run. --- }
 function ToolbarUntouched(): Boolean;
 begin
-  Result := not WizardIsTaskSelected('qat');
+  Result := not (WizardIsTaskSelected('qatvista') or WizardIsTaskSelected('qatmine')
+                 or WizardIsTaskSelected('qatrestore'));
+end;
+
+{ --- Preselect what the user chose last time. Inno remembers tasks by NAME, and the names
+      changed on 12/26/2026 when the check box above the choices went, so it cannot match an
+      older install by itself. Reads both sets of names. An older install with none of them had
+      the check box cleared: that is "leave my QAT unchanged".
+
+      "Put back" is a one-time rescue, so the next install offers "Keep" instead - the toolbar
+      put back is now the user's own. Install-VistaTypeLP.ps1 follows the same rules.
+      A choice given on the command line wins, and the page is only set the first time it
+      is shown, so going Back does not undo what the user has picked. --- }
+var
+  QatChoiceSet: Boolean;
+
+function QatChoiceFromRecord(const Tasks: String): String;
+begin
+  if (Pos('qat\mine', Tasks) > 0) or (Pos('qatmine', Tasks) > 0)
+     or (Pos('qat\restore', Tasks) > 0) or (Pos('qatrestore', Tasks) > 0) then
+    Result := 'qatmine'
+  else if (Pos('qat\vista', Tasks) > 0) or (Pos('qatvista', Tasks) > 0) then
+    Result := 'qatvista'
+  else
+    Result := 'qatnone';
+end;
+
+procedure SelectPreviousQatChoice();
+var
+  Tasks: String;
+begin
+  if QatChoiceSet then
+    Exit;
+  QatChoiceSet := True;
+  if (ExpandConstant('{param:TASKS|-}') <> '-') or (ExpandConstant('{param:MERGETASKS|-}') <> '-') then
+    Exit;
+  { No record at all is a first install: leave the default, Replace. }
+  if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\'
+       + 'VistaType LP + Braille Macros_is1', 'Inno Setup: Selected Tasks', Tasks) then
+    WizardSelectTasks(QatChoiceFromRecord(Lowercase(Tasks)));
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if CurPageID = wpSelectTasks then
+    SelectPreviousQatChoice();
 end;
 
 { --- Is a process running? Checked by NAME, not by window: Word can be running with no

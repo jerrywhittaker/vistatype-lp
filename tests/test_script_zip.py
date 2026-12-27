@@ -46,10 +46,23 @@ def test_it_ships_every_file_setup_exe_does(repo_root):
 
 def test_the_toolbar_choices_read_the_same_as_setup_exe(repo_root):
     iss = (repo_root / "installer/vistatype.iss").read_text(encoding="utf-8-sig")
-    found = dict(re.findall(r'^Name: "qat\\(\w+)";\s*Description: "([^"]*)"', iss, re.M))
+    found = dict(re.findall(r'^Name: "qat(\w+)";[^\n]*\n\s*Description: "([^"]*)"', iss, re.M))
     ps = script(repo_root)
-    for name, mode in (("vista", "Vista"), ("mine", "Mine"), ("restore", "Restore")):
+    for name, mode in (("vista", "Vista"), ("mine", "Mine"), ("restore", "Restore"), ("none", "None")):
         assert re.search(r"'%s'\s*= '%s'" % (mode, re.escape(found[name])), ps), name
+
+
+def test_the_toolbar_page_text_reads_the_same_as_setup_exe(repo_root):
+    """Jerry, 12/26/2026. The one difference: this window has an Okay button, not Next."""
+    iss = (repo_root / "installer/vistatype.iss").read_text(encoding="utf-8-sig")
+    ps = script(repo_root)
+    for setting, name in (("WizardSelectTasks", "QatHeading"), ("SelectTasksDesc", "QatChoose"),
+                          ("SelectTasksLabel2", "QatIntro")):
+        want = re.search(r"^%s=(.*)$" % setting, iss, re.M).group(1).replace("click Next", "click Okay")
+        assert re.search(r"^\$%s\s*= '%s'" % (name, re.escape(want)), ps, re.M), name
+        assert "$" + name in ps.split("function Show-ToolbarQuestion", 1)[1].split("\n}", 1)[0]
+    where = re.search(r'GroupDescription: "([^"]*)"', iss).group(1)
+    assert "$QatWhere   = '%s'" % where in ps
 
 
 def test_cmd_is_crlf_and_the_script_is_ascii(repo_root):

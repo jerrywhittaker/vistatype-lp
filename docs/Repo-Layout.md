@@ -581,10 +581,14 @@ bug was doing it *by merge*, on top of someone else's toolbar. Jerry's call, 7/2
 
 | Mode | Behavior | Installer task |
 |---|---|---|
-| `Mine` | Keep their toolbar untouched; append VistaType's icons. Nothing hidden, moved or reordered. | `qat\mine` (default) |
-| `Vista` | Write the curated toolbar whole. No merging at all. | `qat\vista` |
-| `Restore` | Put back `.vtqatbak` (their pre-VistaType toolbar), then append the VistaType LP icons. | `qat\restore`, shown only when `HasQatBackup` |
-| `None` | Touch nothing. | parent task unchecked |
+| `Mine` | Keep their toolbar untouched; append VistaType's icons. Nothing hidden, moved or reordered. | `qatmine` |
+| `Vista` | Write the curated toolbar whole. No merging at all. | `qatvista` (default) |
+| `Restore` | Put back `.vtqatbak` (their pre-VistaType toolbar), then append the VistaType LP icons. | `qatrestore`, shown only when `HasQatBackup` |
+| `None` | Touch nothing. | `qatnone` ("Leave my QAT unchanged") |
+
+Until 12/26/2026 these sat under a `qat` check box and were named `qat\mine` and so on; clearing
+the check box was `None`. `SelectPreviousQatChoice` in `vistatype.iss` reads both sets of names, so
+an upgrade preselects what the user chose last time.
 
 `.vtqatbak` is written **once** and never overwritten, so it is still the user's true
 original years later — that is what makes `Restore` a real rescue. **Never delete it**, not

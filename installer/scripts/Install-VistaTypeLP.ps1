@@ -117,14 +117,17 @@ $version = ''
 try { $version = (Get-Content -LiteralPath (Join-Path $filesDir 'version.txt') -TotalCount 1).Trim() } catch { }
 $product = "VistaType LP $version".Trim()
 
-# The toolbar choices, word for word as Setup.exe has them ([Tasks] in vistatype.iss). The last
-# one is Setup.exe's "Set up my Quick Access Toolbar" check box left clear.
-$QatHeading = 'Set up my Quick Access Toolbar for VistaType LP and Braille Macros'
+# The toolbar choices, word for word as Setup.exe has them ([Tasks] in vistatype.iss). Jerry's
+# wording, 12/26/2026.
+$QatHeading = 'Quick Access Toolbar (QAT) Settings'
+$QatChoose  = 'Choose how the installation should handle the QAT.'
+$QatIntro   = 'There are eight VistaType LP specific icons which are required on the QAT. Make your choice below, then click Okay.'
+$QatWhere   = 'The QAT is the small row of icons directly above or below the Word ribbon.'
 $QatChoices = [ordered]@{
-    'Vista'   = 'Replace my Quick Access Toolbar with the standard VistaType LP and Braille Macros Quick Access Toolbar (mine is saved, and I can get it back)'
+    'Vista'   = 'Replace my Quick Access Toolbar with the standard VistaType LP and Braille Macros Quick Access Toolbar (save my current QAT so I can put it back later)'
     'Mine'    = 'Keep my Quick Access Toolbar exactly as it is, and add the VistaType LP icons on the end'
     'Restore' = 'Put back the Quick Access Toolbar I had before VistaType LP and Braille Macros was installed, then add the VistaType LP icons'
-    'None'    = 'Leave my Quick Access Toolbar alone'
+    'None'    = 'Leave my QAT unchanged. I will add the VistaType LP icons from the VTLP QAT Icons ribbon.'
 }
 
 # ------------------------------------------------------------------ log, problems, windows
@@ -210,7 +213,7 @@ function Show-YesNo([string]$title, [string]$text) {
 function Show-ToolbarQuestion([bool]$canRestore, [string]$first) {
     if ($testing) { return $TestAnswer }
     $f = New-Window $product
-    Add-Text $f ($QatHeading + "`r`n`r`nThe Quick Access Toolbar is the small row of icons at the top of the Word window.")
+    Add-Text $f ($QatHeading + "`r`n" + $QatChoose + "`r`n`r`n" + $QatIntro + "`r`n`r`n" + $QatWhere)
     $radios = @{}
     foreach ($mode in $QatChoices.Keys) {
         if ($mode -eq 'Restore' -and -not $canRestore) { continue }
@@ -525,8 +528,9 @@ function Get-FirstChoice {
     if (-not (Test-Path -LiteralPath $k)) { return 'Vista' }
     $tasks = (Get-Item -LiteralPath $k).GetValue('Inno Setup: Selected Tasks')
     if ($null -eq $tasks) { return 'Vista' }
-    if ($tasks -like '*qat\mine*' -or $tasks -like '*qat\restore*') { return 'Mine' }
-    if ($tasks -like '*qat*') { return 'Vista' }
+    # 'qat\mine' up to 12/26/2026, 'qatmine' since.
+    if ($tasks -match 'qat\\?(mine|restore)') { return 'Mine' }
+    if ($tasks -match 'qat\\?vista') { return 'Vista' }
     return 'None'
 }
 

@@ -174,20 +174,24 @@ Greek that runs all through medical material.
 
 ## Your Quick Access Toolbar — you decide
 
-The Quick Access Toolbar is the small row of icons at the very top of the Word window.
+The Quick Access Toolbar (QAT) is the small row of icons directly above or below the Word ribbon.
 
 Most people never customize it, so the installer’s default sets it up for transcription
 work — click straight through and you get the icons you need for large print and braille.
 But some people spend years building their own, so from version 3.0.33 the installer
-**asks** rather than assuming. There is a page in the wizard with three choices:
+**asks** rather than assuming. The **Quick Access Toolbar (QAT)
+Settings** page has these choices:
 
 | Choice | What happens |
 |---|---|
 | **Replace my toolbar with the standard VistaType LP and Braille Macros toolbar** *(default)* | You get VistaType’s full toolbar, laid out for transcription work. Your own toolbar is saved first, and you can have it back at any time. |
 | **Keep my toolbar exactly as it is, and add the VistaType LP and Braille Macros icons on the end** | Nothing of yours is moved, hidden, or reordered. VistaType’s eight icons are added after your own, with a divider before them. |
 | **Put back the toolbar I had before VistaType LP and Braille Macros was installed** | Offered only if we are holding a saved copy — that is, an earlier VistaType version had rewritten your toolbar. One click undoes that. |
+| **Leave my QAT unchanged** | VistaType LP does not touch your toolbar. You add the icons yourself from the **VTLP QAT Icons** ribbon. |
 
-Untick the box at the top of that page and VistaType will not touch your toolbar at all.
+The **VTLP QAT Icons** ribbon is hidden at first. To see it, go to **File → Options → Customize
+the Ribbon**, tick **VTLP QAT Icons** in the list on the right, and press **OK**. Then right-click
+each icon you want and choose **Add to Quick Access Toolbar**.
 
 **Your own ribbon tabs and groups are never touched, whichever you choose.** The
 **VistaType LP** and **Braille Macros** tabs are added alongside them.
