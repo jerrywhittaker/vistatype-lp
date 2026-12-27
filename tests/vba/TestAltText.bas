@@ -9,9 +9,11 @@ Attribute VB_Name = "TestAltText"
 '@uses Lp_Alt_Read
 '@uses Lp_Alt_Write
 '@uses Lp_Alt_To_Box
+'@uses Lp_Alt_Apart
 '@uses Lp_Alt_Convert_Hits
 '@uses Lp_Alt_Delete_Hits
 '@uses Lp_Rvp_Prefix_Get
+'@uses Lp_Rvp_Insert_Prefix
 '
 ' Alt-Text on the large print tab (438 to 441), Jerry, 12/27/2026: the words the box shows, and in
 ' a hidden scratch book of its own, real pictures - two in one paragraph, one with no Alt-Text, one
@@ -43,6 +45,13 @@ Public Function TestAltText_Suite() As TestSuite
         .IsEqual Lp_Alt_Drop_Auto_Line("A cat." & vbCr & "AI-generated content may be incorrect."), "A cat."
         .IsEqual Lp_Alt_Drop_Auto_Line("A cat." & vbCr & "On a mat."), "A cat." & vbCr & "On a mat."
         .IsEqual Lp_Alt_Drop_Auto_Line("Description automatically generated"), "Description automatically generated"
+    End With
+
+    With Suite.Test("a box never has the indent of the style, or of the box above or below")
+        .IsEqual Lp_Alt_Apart(0, 0, 0), 0.5
+        .IsEqual Lp_Alt_Apart(0, 0.5, 0), 1
+        .IsEqual Lp_Alt_Apart(0, 0.5, 1), 1.5
+        .IsEqual Lp_Alt_Apart(9, -1000, 9), 9.5
     End With
 
     With Suite.Test("the box and its messages say which, and what was done")
@@ -117,6 +126,7 @@ Private Sub TestAltText_Breaks_And_Styles(ByVal T As TestCase)
     ' with a page break (measured 12/27/2026)
     d.Content.Text = vbCr & "blue words" & vbCr & "End."
     d.Range(0, 0).InsertBreak wdPageBreak
+    d.Styles(wdStyleDefaultParagraphFont).Visibility = True      ' True HIDES it, as the template has it
     Set brk = d.Range(0, 1)
     T.IsEqual brk.Text, Chr$(12), "the page break is in the first paragraph"
     d.Range(d.Content.End - 16, d.Content.End - 6).Style = stBlueWords
@@ -137,6 +147,9 @@ Private Sub TestAltText_Breaks_And_Styles(ByVal T As TestCase)
         T.IsEqual .Range.Font.Color, stRed.Font.Color, "nor its blue"
         T.IsEqual .SpaceAfter, 28, "the space Normalize Styles gives"
     End With
+    T.IsEqual d.Styles(wdStyleDefaultParagraphFont).Visibility, True, "Default Paragraph Font stays out of the Styles pane"
+    Lp_Rvp_Insert_Prefix d.Paragraphs(d.Paragraphs.count).Range, "Box Red"
+    T.IsEqual d.Styles(wdStyleDefaultParagraphFont).Visibility, True, "nor does a prodnote's prefix show it"
 
     d.Close SaveChanges:=False
     Kill bmp
@@ -203,6 +216,9 @@ Private Sub TestAltText_In_A_Book(ByVal T As TestCase)
     T.IsEqual d.Paragraphs(1).Style.NameLocal, d.Styles(wdStyleNormal).NameLocal, "the picture's own style"
     T.IsEqual d.Paragraphs(1).Alignment, wdAlignParagraphCenter, "the picture stays centered"
     T.IsEqual d.Paragraphs(2).Alignment, wdAlignParagraphLeft, "and its box is not"
+    T.IsEqual d.Paragraphs(2).RightIndent, d.Paragraphs(3).RightIndent, "one Alt-Text is one box"
+    T.IsEqual (d.Paragraphs(3).RightIndent <> d.Paragraphs(4).RightIndent), True, "the next picture's is another"
+    T.IsEqual (d.Paragraphs(4).RightIndent <> stRed.ParagraphFormat.RightIndent), True, "nor does it join a caption"
     T.IsEqual d.Paragraphs(2).Range.Font.Size, 18, "every character at the style's size"
     T.IsEqual d.InlineShapes.count, 4, "every picture is still there"
     T.IsEqual Lp_Alt_Collect(d).count, 0, "and has no Alt-Text, so a second run finds nothing"

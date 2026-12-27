@@ -198,6 +198,8 @@ somewhere else on purpose:
             - [ ] clicking another picture in the book brings up that one's Alt-Text
             - [ ] each Convert puts a box below the picture and empties the picture's Alt-Text; one
                   Ctrl+Z takes both back; with no LP template, **LP message VistaType LP (135)**
+            - [ ] a box touching a red caption stays a box of its own; Default Paragraph Font does not
+                  appear in the Styles pane
         - [ ] Convert All Alt-Text to red or blue box styles (Alt+A) - with no LP template, **LP message
               VistaType LP (135)**; otherwise **LP user form Convert All Alt-Text (441)**, then **LP message
               VistaType LP (448)**

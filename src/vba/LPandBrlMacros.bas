@@ -25,6 +25,9 @@ Attribute VB_Name = "LPandBrlMacros"
 '           - LP  - 12/27/2026 - (440, a box that stays open, where the Alt-Text is typed), Convert All
 '           - LP  - 12/27/2026 - Alt-Text to red or blue box styles (441) and Delete All Alt-Text. Converting
 '           - LP  - 12/27/2026 - moves the words out of the picture into a box below it. Lp_Alt_*. TESTS.
+'           - LP  - 12/27/2026 - An Alt-Text box never joins a caption or another box it touches (Lp_Alt_Apart),
+'           - LP  - 12/27/2026 - and converting Alt-Text or a prodnote no longer makes Default Paragraph Font appear
+'           - LP  - 12/27/2026 - in the Styles pane (Lp_Plain_Hide).
 '           - Sh  - 12/21/2026 - DOCUMENT SETTINGS HAS NO KEYBOARD SHORTCUT (Jerry, issue #67): BANA's
 '           - Sh  - 12/21/2026 - braille template gives Ctrl+Alt+Shift+I to its Italian style, and an
 '           - Sh  - 12/21/2026 - attached template beats the add-in, so in a braille book the key marked
@@ -3717,6 +3720,8 @@ Private Const LP_RVP_TITLE As String = "Review Prodnotes (426)"
 ' weight of the ones in use from the base font size).
 Private Const LP_RVP_RED As String = "Box Red"
 Private Const LP_RVP_BLUE As String = "Box Blue"
+' Points of right indent that keep an Alt-Text box from joining the box it touches (Lp_Alt_Apart)
+Private Const LP_ALT_APART_POINTS As Single = 0.5
 ' The bold word a prodnote converted to Box Red or Box Blue starts with (Lp_Rvp_Insert_Prefix) -
 ' Jerry, 11/8/2026. Kept in VistaType.ini under TranscriberSettings, so 426 and 427 show the same
 ' two words. Sh_Setting_Write will not store "" and Sh_Setting_Read gives the default back for an
@@ -26674,9 +26679,11 @@ Private Sub Lp_Rvp_Insert_Prefix(ByVal r As Range, ByVal styleName As String)
     Dim prefix As String
     Dim head As Range
     Dim lead As Long
+    Dim wasHidden As Boolean
 
     prefix = Lp_Rvp_Prefix_Get(styleName)
     If prefix = "" Then Exit Sub
+    wasHidden = Lp_Plain_Is_Hidden(r.Document)     ' Font.Reset, below, shows it
 
     ' The label is measured and taken from the same place: the start of the first paragraph
     Set head = r.Paragraphs(1).Range
@@ -26693,6 +26700,7 @@ Private Sub Lp_Rvp_Insert_Prefix(ByVal r As Range, ByVal styleName As String)
     head.InsertAfter " "                 ' head now covers the space
     head.Font.Reset
     head.Font.Bold = False
+    Lp_Plain_Hide r.Document, wasHidden
 End Sub  '***** end of Lp_Rvp_Insert_Prefix *****
 
 ' How many characters at the start of a prodnote's first paragraph the prefix replaces: any
@@ -27230,6 +27238,7 @@ Private Function Lp_Alt_To_Box(ByVal h As Object, ByVal st As Style, ByVal boxNa
     Dim para As Paragraph
     Dim words As String, last As String, tail As String
     Dim at As Long, howMany As Long, i As Long, breakAt As Long
+    Dim wasHidden As Boolean
 
     words = Lp_Alt_Drop_Auto_Line(Lp_Alt_Read(h))
     If Len(words) = 0 Then Exit Function
@@ -27240,6 +27249,7 @@ Private Function Lp_Alt_To_Box(ByVal h As Object, ByVal st As Style, ByVal boxNa
         Set spot = after.Paragraphs.Last.Range.Duplicate
     End If
     Set doc = spot.Document
+    wasHidden = Lp_Plain_Is_Hidden(doc)
     last = Right$(spot.Text, 1)
     If last = vbCr Or last = Chr$(7) Or last = Chr$(12) Then spot.MoveEnd wdCharacter, -1
     If after Is Nothing And TypeOf h Is Range Then
@@ -27262,7 +27272,7 @@ Private Function Lp_Alt_To_Box(ByVal h As Object, ByVal st As Style, ByVal boxNa
     Set box = doc.Range(at, at + Len(words))
     howMany = box.Paragraphs.count
     For Each para In box.Paragraphs
-        para.Range.Style = doc.Styles(wdStyleDefaultParagraphFont)
+        Lp_Alt_Drop_Char_Style para.Range
         para.Style = st
         para.Range.ParagraphFormat.Reset
         para.Range.Font.Reset
@@ -27276,9 +27286,80 @@ Private Function Lp_Alt_To_Box(ByVal h As Object, ByVal st As Style, ByVal boxNa
 
     Set box = doc.Range(at, at).Paragraphs(1).Range
     If howMany > 1 Then box.MoveEnd wdParagraph, howMany - 1
+    box.ParagraphFormat.RightIndent = Lp_Alt_Apart(st.ParagraphFormat.RightIndent, _
+                                                   Lp_Alt_Beside(box, False), Lp_Alt_Beside(box, True))
+    Lp_Plain_Hide doc, wasHidden
     Lp_Alt_Write h, ""
     Set Lp_Alt_To_Box = box
 End Function  '***** end of Lp_Alt_To_Box *****
+
+' Takes a character style off a range, and only when there is one. The caller hides Default
+' Paragraph Font again (Lp_Plain_Is_Hidden).
+'
+' Version: 1.0  Date: 12/27/2026
+Private Sub Lp_Alt_Drop_Char_Style(ByVal r As Range)
+    Dim plain As Style, held As Style
+
+    Set plain = r.Document.Styles(wdStyleDefaultParagraphFont)
+    On Error Resume Next
+    Set held = r.CharacterStyle                ' Nothing when the range has more than one
+    Err.Clear
+    On Error GoTo 0
+    If Not held Is Nothing Then
+        If held.NameLocal = plain.NameLocal Then Exit Sub
+    End If
+    r.Style = plain
+End Sub  '***** end of Lp_Alt_Drop_Char_Style *****
+
+' Whether Default Paragraph Font is hidden, asked before a box is made; Lp_Plain_Hide puts it back
+' after. The LP template hides it until it is used, and BOTH applying it and Font.Reset count as
+' use (measured 12/27/2026): it then appeared in the Styles pane, looking unlike Normal (Jerry).
+' Style.Visibility = True HIDES a style - see the template attach.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Plain_Is_Hidden(ByVal doc As Document) As Boolean
+    Lp_Plain_Is_Hidden = doc.Styles(wdStyleDefaultParagraphFont).Visibility
+End Function  '***** end of Lp_Plain_Is_Hidden *****
+
+' Version: 1.0  Date: 12/27/2026
+Private Sub Lp_Plain_Hide(ByVal doc As Document, ByVal wasHidden As Boolean)
+    If wasHidden Then doc.Styles(wdStyleDefaultParagraphFont).Visibility = True
+End Sub  '***** end of Lp_Plain_Hide *****
+
+' The right indent for an Alt-Text box: a hair more than the style's, and not that of the paragraph
+' above or below. WORD DRAWS ONE BOX round touching paragraphs whose borders and indents are the
+' same, so Alt-Text made Box Red would share a box with a caption, which is Box Red too (Jerry,
+' 12/27/2026: two separate boxes). Never the style's own indent, because a Caption below may become
+' Box Red later. An indent and not an empty paragraph, which a cleanup would take out. Numbers in
+' and out, for the test.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Alt_Apart(ByVal styleIndent As Single, ByVal above As Single, _
+                              ByVal below As Single) As Single
+    Dim i As Long
+
+    For i = 1 To 3
+        Lp_Alt_Apart = styleIndent + i * LP_ALT_APART_POINTS
+        If Abs(Lp_Alt_Apart - above) > 0.1 And Abs(Lp_Alt_Apart - below) > 0.1 Then Exit For
+    Next i
+End Function  '***** end of Lp_Alt_Apart *****
+
+' The right indent of the paragraph above the box, or below it; -1000 when there is none.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Alt_Beside(ByVal box As Range, ByVal below As Boolean) As Single
+    Dim para As Paragraph
+
+    Lp_Alt_Beside = -1000
+    On Error Resume Next
+    If below Then
+        Set para = box.Paragraphs.Last.Next
+    Else
+        Set para = box.Paragraphs.First.Previous
+    End If
+    If Not para Is Nothing Then Lp_Alt_Beside = para.RightIndent
+    Err.Clear
+End Function  '***** end of Lp_Alt_Beside *****
 
 ' Converts every picture's Alt-Text in the list, inside ONE undo record; returns how many. LAST
 ' PICTURE FIRST: each box goes directly below its picture's paragraph, so with two pictures in one
