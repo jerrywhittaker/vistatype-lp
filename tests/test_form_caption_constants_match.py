@@ -24,6 +24,7 @@ PAIRS = [
     ("LPandBrlMacros.bas", "LP_LOCP_TITLE", "Lp_Locate_Picture_Form.frm"),
     ("LPandBrlMacros.bas", "DX_RVP_TITLE", "Dx_Review_Prodnotes_Form.frm"),
     ("LPandBrlMacros.bas", "LP_RVP_TITLE", "Lp_Review_Prodnotes_Form.frm"),
+    ("LPandBrlMacros.bas", "LP_ALT_TITLE", "Lp_Review_Alt_Text_Form.frm"),
     ("LPandBrlMacros.bas", "SH_EQR_TITLE", "Sh_Equation_Review_Form.frm"),
     ("LPandBrlMacros.bas", "LP_TOCB_TITLE", "Lp_TOC_Format_And_Color_Form.frm"),
     ("LPandBrlMacros.bas", "LP_FIL_TITLE", "Lp_Type_Fill_In_Line_Form.frm"),

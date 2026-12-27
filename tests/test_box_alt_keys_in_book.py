@@ -35,6 +35,7 @@ BOXES = {
     "locp": ("locp", "Lp_Locate_Picture_Form", "Lp_Locp_AltKey"),
     "rvp": ("rvp", "Dx_Review_Prodnotes_Form", "Dx_Rvp_AltKey"),
     "lrvp": ("lrvp", "Lp_Review_Prodnotes_Form", "Lp_Rvp_AltKey"),
+    "lalt": ("lalt", "Lp_Review_Alt_Text_Form", "Lp_Alt_AltKey"),
     "eqr": ("eqr", "Sh_Equation_Review_Form", "Sh_Eqr_AltKey"),
     "tocb": ("tocb", "Lp_TOC_Format_And_Color_Form", "Lp_Tocb_AltKey"),
     "hv": ("hv", "Lp_Horz_To_Vert_List_Form", "Lp_Hvb_AltKey"),
@@ -276,7 +277,7 @@ def test_the_letters_jerry_was_given(repo_root):
     assert toc["CancelButton"][1] == "D"
     assert toc["FormatTheTOCButton"] == ("OptionButton", "C")
     for name, keys in (("tocb", "CAROD"), ("hv", "ODSALT"), ("pg2", "LDW"), ("pg4", "RDW"),
-                       ("msg", "OC"), ("lrvp", "NPDRBOEL")):
+                       ("msg", "OC"), ("lrvp", "NPDRBOEL"), ("lalt", "NPDRBOTEL")):
         assert set(alt_keys(repo_root, name)) == set(keys), name
 
 
@@ -455,6 +456,7 @@ def test_every_box_leaves_the_list_on_every_way_out(repo_root):
                        ("Lp_Locate_Picture_Form", "Lp_Locp_Done"),
                        ("Dx_Review_Prodnotes_Form", "Dx_Rvp_Done"),
                        ("Lp_Review_Prodnotes_Form", "Dx_Rvp_Done"),
+                       ("Lp_Review_Alt_Text_Form", "Lp_Alt_Done"),
                        ("Lp_TOC_Format_And_Color_Form", "Lp_Tocb_Done"),
                        ("Lp_Horz_To_Vert_List_Form", "Lp_Hvb_Done"),
                        ("Sh_Valid_Ref_Pg_No_2_Form", "Sh_PgVal_Done"),

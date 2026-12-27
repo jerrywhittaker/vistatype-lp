@@ -175,10 +175,10 @@ somewhere else on purpose:
     - dialog **Lp Selected Cleanup Form**
         - [ ] Okay Button
         - [ ] Compress Linear Math - "Compress the spacing in text math equations*" (9/15/2026: moved here off the ribbon; also runs in Fix Common File Errors)
-- [ ] **Prodnote Review** &nbsp;`Lp_Prodnotes_Menu_Starter`  (11/7/2026; replaces Delete Prodnotes,
-      whose id is on the hidden retired tab)
-    - same icon as the braille **Prodnotes and Alt-Text** button
-    - opens dialog **LP user form Prodnote Review (425)**, buttons top to bottom (11/8/2026):
+- [ ] **Prodnotes and Alt-Text** &nbsp;`Lp_Prodnotes_Menu_Starter`  (Prodnote Review until 12/27/2026)
+    - same name and icon as the braille **Prodnotes and Alt-Text** button
+    - asks on **LP user form Prodnotes and Alt-Text (438)**: Prodnotes (Alt+P), Alt-Text (Alt+A), Cancel (Alt+C)
+    - Prodnotes opens dialog **LP user form Prodnote Review (425)**, buttons top to bottom (11/8/2026):
         - [ ] Review/Edit/Delete Prodnotes (Alt+R) - opens **LP user form Review Prodnotes (426)**
             - [ ] Box Red Prefix (Alt+E) shows "Description:", Box Blue Prefix (Alt+L) shows "Note:"
                   (11/8/2026); Alt+E and Alt+L work from the book too, and F6 leaves either box
@@ -189,6 +189,20 @@ somewhere else on purpose:
             - [ ] the same two prefix boxes (Alt+E, Alt+L), showing what was typed on 426
         - [ ] Delete All Prodnotes (Alt+D) - asks **LP message VistaType LP (229)**, Yes/No, then deletes
               every prodnote, table cells too, and says how many on **LP message VistaType LP (230)**
+        - [ ] Cancel (Alt+C)
+    - Alt-Text opens dialog **LP user form Alt-Text Review (439)**; a document whose pictures have none
+      gives **LP message VistaType LP (442)** from each of the three (12/27/2026):
+        - [ ] Review/Edit/Delete Alt-Text (Alt+R) - opens **LP user form Review Alt-Text (440)**
+            - [ ] the picture is selected and its Alt-Text shows in the box; Alt+T goes to it from the book
+            - [ ] typing there and pressing Next, Done or F6 changes the picture's own Alt-Text
+            - [ ] clicking another picture in the book brings up that one's Alt-Text
+            - [ ] each Convert puts a box below the picture and empties the picture's Alt-Text; one
+                  Ctrl+Z takes both back; with no LP template, **LP message VistaType LP (135)**
+        - [ ] Convert All Alt-Text to red or blue box styles (Alt+A) - with no LP template, **LP message
+              VistaType LP (135)**; otherwise **LP user form Convert All Alt-Text (441)**, then **LP message
+              VistaType LP (448)**
+        - [ ] Delete All Alt-Text (Alt+D) - asks **LP message VistaType LP (446)**, then **LP message
+              VistaType LP (447)**; the pictures stay
         - [ ] Cancel (Alt+C)
 
 - [ ] **Equation Review** &nbsp;`Lp_Equation_Review_Menu_Starter`  (12/6/2026; the last button in File Cleanup)

@@ -33,6 +33,10 @@ BOXES = {
                                  "BoxBlueButton", "DoneButton",
                                  # the two prefix boxes, 11/8/2026
                                  "BoxRedPrefixText", "BoxBluePrefixText"],
+    # Review Alt-Text (440), 12/27/2026.
+    "Lp_Review_Alt_Text_Form": ["NextButton", "PrevButton", "DeleteButton", "BoxRedButton",
+                                "BoxBlueButton", "DoneButton", "AltWordsText",
+                                "BoxRedPrefixText", "BoxBluePrefixText"],
     # Review Equations (432), 12/6/2026.
     "Sh_Equation_Review_Form": ["NextButton", "PrevButton", "DoneButton"],
     # Stays open only when shown through Sh_Ask_Modeless (box 402, 10/28/2026).
@@ -62,6 +66,7 @@ def test_one_shared_f6_for_every_box(repo_root):
     for who, sub in (("pg", "Sh_PgVal_ToggleFocus"), ("tocb", "Lp_Tocb_ToggleFocus"),
                      ("rst", "Lp_Rst_ToggleFocus"), ("locp", "Lp_Locp_ToggleFocus"),
                      ("rvp", "Dx_Rvp_ToggleFocus"), ("lrvp", "Lp_Rvp_ToggleFocus"),
+                     ("lalt", "Lp_Alt_ToggleFocus"),
                      ("eqr", "Sh_Eqr_ToggleFocus"), ("fil", "Lp_Fil_ToggleFocus"),
                      ("hv", "Lp_Hvb_ToggleFocus"), ("msg", "Sh_Ask_Modeless_ToggleFocus")):
         assert f'Case "{who}"' in toggle and sub in toggle, f"F6 cannot reach the {who} box"
@@ -78,7 +83,7 @@ def test_one_shared_f6_for_every_box(repo_root):
 
     procs = procedures(macros)
     for box, who in (("Lp_Tocb", "tocb"), ("Lp_Rst", "rst"), ("Lp_Locp", "locp"), ("Dx_Rvp", "rvp"),
-                     ("Sh_Eqr", "eqr")):
+                     ("Sh_Eqr", "eqr"), ("Lp_Alt", "lalt")):
         assert any(f'Sh_Box_Opened "{who}"' in c for c in procs[f"{box}_BindKeys"])
         assert any(f'Sh_Box_Closed "{who}"' in c for c in procs[f"{box}_UnbindKeys"])
     # 418 and 426 share one engine, and join and leave under the name of the box that is up
@@ -98,7 +103,7 @@ def test_each_box_joins_before_it_selects_and_leaves_after(repo_root):
     assert join < sel
     for fin, leave in (("Lp_Tocb_Finish", "Lp_Tocb_UnbindKeys"), ("Lp_Rst_Finish", "Lp_Rst_UnbindKeys"),
                        ("Lp_Locp_Finish", "Lp_Locp_UnbindKeys"), ("Dx_Rvp_Finish", "Dx_Rvp_UnbindKeys"),
-                       ("Sh_Eqr_Finish", "Sh_Eqr_UnbindKeys")):
+                       ("Sh_Eqr_Finish", "Sh_Eqr_UnbindKeys"), ("Lp_Alt_Finish", "Lp_Alt_UnbindKeys")):
         body = procs[fin]
         at = next(n for n, c in enumerate(body) if re.search(rf"^\s*{leave}\s*$", c))
         focus = max(n for n, c in enumerate(body) if "Sh_Focus_Document" in c)

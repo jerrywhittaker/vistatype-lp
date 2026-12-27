@@ -18,7 +18,14 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
-' Notes:    - Sh  - 12/21/2026 - DOCUMENT SETTINGS HAS NO KEYBOARD SHORTCUT (Jerry, issue #67): BANA's
+' Notes:    - LP  - 12/27/2026 - PRODNOTES AND ALT-TEXT ON THE LARGE PRINT TAB (Jerry): the File Cleanup
+'           - LP  - 12/27/2026 - button Prodnote Review is now Prodnotes and Alt-Text, as on the braille tab.
+'           - LP  - 12/27/2026 - It asks Prodnotes or Alt-Text (438). Prodnotes opens Prodnote Review (425)
+'           - LP  - 12/27/2026 - as before. Alt-Text opens Alt-Text Review (439): Review/Edit/Delete Alt-Text
+'           - LP  - 12/27/2026 - (440, a box that stays open, where the Alt-Text is typed), Convert All
+'           - LP  - 12/27/2026 - Alt-Text to red or blue box styles (441) and Delete All Alt-Text. Converting
+'           - LP  - 12/27/2026 - moves the words out of the picture into a box below it. Lp_Alt_*. TESTS.
+'           - Sh  - 12/21/2026 - DOCUMENT SETTINGS HAS NO KEYBOARD SHORTCUT (Jerry, issue #67): BANA's
 '           - Sh  - 12/21/2026 - braille template gives Ctrl+Alt+Shift+I to its Italian style, and an
 '           - Sh  - 12/21/2026 - attached template beats the add-in, so in a braille book the key marked
 '           - Sh  - 12/21/2026 - Italian. The key is gone from addin-keymap.xml and lp-template-keymap.xml.
@@ -3722,6 +3729,29 @@ Private Const LP_RVP_BLUE_PREFIX As String = "Note:"
 ' CONVERT ALL PRODNOTES TO LP STYLE - Jerry, 11/8/2026. What Convert All Prodnotes (427) answers:
 ' LP_RVP_RED or LP_RVP_BLUE on Okay, "" on Cancel and on the red X.
 Public Lp_Cap_Style As String
+
+' PRODNOTES AND ALT-TEXT (438) - Jerry, 12/27/2026. What the ribbon button's first box answers:
+' "Prodnotes", "Alt-Text", or "" on Cancel and on the red X.
+Public Lp_Pat_Choice As String
+
+' REVIEW ALT-TEXT (440), which stays open - Jerry, 12/27/2026. One entry for each picture that has
+' Alt-Text: a LIVE Range round an in-line picture, or the Shape itself for a floating one.
+Private Lp_Alt_Doc As Document        ' the book the pictures were found in
+Private Lp_Alt_IsOn As Boolean        ' the box is up. NEVER ask the form's .Visible - that creates it
+Private Lp_Alt_Busy As Boolean        ' a press is moving the selection or changing the book
+Private Lp_Alt_Hits As Collection     ' the pictures, in the order of the book
+Private Lp_Alt_Boxes As Collection    ' where each converted one's box went, by its number
+Private Lp_Alt_At As Long             ' the picture on screen, counted from 1
+Private Lp_Alt_Edited As Long         ' what was done in this run
+Private Lp_Alt_Deleted As Long
+Private Lp_Alt_Red As Long
+Private Lp_Alt_Blue As Long
+Private Lp_Alt_Dirty As Boolean       ' the transcriber has typed and it is not in the picture yet
+Private Lp_Alt_Refused As Boolean          ' Word refused the last save of what was typed, and has said so
+Private Lp_Alt_Filling As Boolean     ' the box is being filled, so its Change is not typing
+' The box's window title, for F6 - it must be the form's WHOLE caption, and
+' tests/test_form_caption_constants_match.py holds the two together.
+Private Const LP_ALT_TITLE As String = "Review Alt-Text (440)"
 
 ' TABLE AND TOC TOOLS - THE TOC BOX (354), which stays open - Jerry, 9/22/2026. The same idea as
 ' 375 above: the TOC range is taken once into a LIVE Range and held until Done, so the transcriber
@@ -24298,17 +24328,31 @@ End Sub
 
 Sub Lp_Prodnotes_Menu_Starter()
 '
-' Opens Prodnote Review (425), from the VistaType LP File Cleanup group.
+' Prodnotes and Alt-Text, on the VistaType LP File Cleanup group. Asks which on Prodnotes and
+' Alt-Text (438), then opens Prodnote Review (425) or Alt-Text Review (439). The first box is gone
+' before the second opens. Cancel and the red X leave no answer, and nothing opens.
 '
-' The large print twin of Dx_Prodnotes_Alt_Text_Menu_Starter. No template check: this is large
-' print, and each macro on the form checks what it needs itself.
+' No template check: each macro on the two menus checks what it needs itself. The name is from when
+' the button was Prodnote Review; the ribbon and transcribers' toolbars know it by this one.
 '
+' Version: 1.1  Date: 12/27/2026 - asks Prodnotes or Alt-Text first (Jerry)
 ' Version: 1.0  Date: 11/7/2026 - new (Jerry)
 '
     Application.Run MacroName:="Sh_Is_Doc_Open"
-    Unload Lp_Prodnotes_Menu_Form
-    Lp_Prodnotes_Menu_Form.Show
-    Unload Lp_Prodnotes_Menu_Form
+    Lp_Pat_Choice = ""
+    Unload Lp_Prodnotes_Or_Alt_Text_Form
+    Lp_Prodnotes_Or_Alt_Text_Form.Show
+    Unload Lp_Prodnotes_Or_Alt_Text_Form
+    Select Case Lp_Pat_Choice
+        Case "Prodnotes"
+            Unload Lp_Prodnotes_Menu_Form
+            Lp_Prodnotes_Menu_Form.Show
+            Unload Lp_Prodnotes_Menu_Form
+        Case "Alt-Text"
+            Unload Lp_Alt_Text_Menu_Form
+            Lp_Alt_Text_Menu_Form.Show
+            Unload Lp_Alt_Text_Menu_Form
+    End Select
 End Sub
 
 Sub Lp_Equation_Review_Menu_Starter()
@@ -26983,6 +27027,1159 @@ Private Function Dx_Rvp_None_Found_Text() As String
         & "Prodnotes are paragraphs in the Prodnote style. The DAISY/NIMAS converter gives " _
         & "that style to the producer's notes in a book, which often describe a picture."
 End Function  '***** end of Dx_Rvp_None_Found_Text *****
+
+' ============================================================================================
+' ALT-TEXT, LARGE PRINT - Jerry, 12/27/2026. The Alt-Text half of the Prodnotes and Alt-Text button
+' on the VistaType LP tab. The button opens Prodnotes and Alt-Text (438), which offers Prodnotes
+' (425) or Alt-Text (439), and 439 has the same choices as 425 for the pictures' Alt-Text:
+' Review/Edit/Delete Alt-Text (440), Convert All Alt-Text to red or blue box styles (441, the
+' prodnotes' own question, 427, with its words changed) and Delete All Alt-Text.
+'
+' ALT-TEXT IS NOT A PARAGRAPH, and everything that differs from the prodnotes comes from that. It
+' is held inside the picture, so
+'   - it is EDITED IN THE BOX, not in the book: 440 has a place to type;
+'   - CONVERTING IT MOVES IT: the words become a new Box Red or Box Blue paragraph below the
+'     paragraph the picture is in, and the picture's own Alt-Text is emptied (Jerry, 12/27/2026).
+'     So a picture that has been converted is off the list, and Convert All run twice cannot put a
+'     second box in;
+'   - deleting it leaves the picture.
+'
+' Pictures only, in line or floating: not charts, MathType equations or other objects. A picture
+' with no Alt-Text is not listed.
+'
+' ONE Ctrl+Z FOR EACH PRESS, as on 418 and 426: each opens and closes its own undo record.
+' ============================================================================================
+
+' True for an in-line picture: a picture, a linked picture, or an .svg (type 17, which this
+' project's Word library has no name for).
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Alt_Is_Picture(ByVal s As InlineShape) As Boolean
+    On Error Resume Next
+    Lp_Alt_Is_Picture = (Lp_Same_Pic_Is_Picture(s) Or s.Type = 17)
+    If Err.Number <> 0 Then Lp_Alt_Is_Picture = False
+    Err.Clear
+End Function  '***** end of Lp_Alt_Is_Picture *****
+
+' The picture behind one entry in the list: an in-line picture is held as the live Range round it,
+' a floating one as its Shape. Nothing when it has been deleted from the book. Never raises.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Alt_Picture(ByVal h As Object) As Object
+    Dim r As Range
+
+    On Error Resume Next
+    If h Is Nothing Then Exit Function
+    If TypeOf h Is Range Then
+        Set r = h
+        If r.End > r.Start Then
+            If r.InlineShapes.count > 0 Then Set Lp_Alt_Picture = r.InlineShapes(1)
+        End If
+    Else
+        Set Lp_Alt_Picture = h
+    End If
+    Err.Clear
+End Function  '***** end of Lp_Alt_Picture *****
+
+' Where an entry is in the book: the picture itself, or the paragraph a floating one is anchored to.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Alt_Place(ByVal h As Object) As Range
+    If TypeOf h Is Range Then
+        Set Lp_Alt_Place = h
+    Else
+        Set Lp_Alt_Place = h.Anchor
+    End If
+End Function  '***** end of Lp_Alt_Place *****
+
+' An entry's Alt-Text, tidied; "" when there is none or the picture has gone. Never raises.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Alt_Read(ByVal h As Object) As String
+    Dim pic As Object
+    Dim t As String
+
+    On Error Resume Next
+    Set pic = Lp_Alt_Picture(h)
+    If pic Is Nothing Then Exit Function
+    t = pic.AlternativeText
+    If Err.Number <> 0 Then t = ""
+    Err.Clear
+    Lp_Alt_Read = Lp_Alt_Tidy(t)
+End Function  '***** end of Lp_Alt_Read *****
+
+' Puts Alt-Text into an entry's picture. An error is the caller's to report.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Sub Lp_Alt_Write(ByVal h As Object, ByVal words As String)
+    Dim pic As Object
+
+    Set pic = Lp_Alt_Picture(h)
+    If pic Is Nothing Then Exit Sub
+    pic.AlternativeText = Replace(words, vbCr, vbCrLf)
+End Sub  '***** end of Lp_Alt_Write *****
+
+' Alt-Text as paragraphs: every kind of line ending made one paragraph mark, blank lines and the
+' spaces round each line taken out, tabs made spaces. Word's own automatic descriptions have a
+' blank line in the middle, and an empty paragraph would split the box in two. Text in and out,
+' for the test.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Alt_Tidy(ByVal t As String) As String
+    Dim lines() As String
+    Dim i As Long
+    Dim one As String, s As String
+
+    t = Replace(t, vbCrLf, vbCr)
+    t = Replace(t, vbLf, vbCr)
+    t = Replace(t, Chr$(11), vbCr)
+    t = Replace(t, vbTab, " ")
+    lines = Split(t, vbCr)
+    For i = LBound(lines) To UBound(lines)
+        one = Trim$(lines(i))
+        If Len(one) > 0 Then
+            If Len(s) > 0 Then s = s & vbCr
+            s = s & one
+        End If
+    Next i
+    Lp_Alt_Tidy = s
+End Function  '***** end of Lp_Alt_Tidy *****
+
+' The words to print: Word ends the Alt-Text it writes itself with a line saying so - "Description
+' automatically generated", or "AI-generated content may be incorrect." - which is about the words
+' and not the picture, so it does not go into the book. Left alone when it is all there is. Text in
+' and out, for the test.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Alt_Drop_Auto_Line(ByVal words As String) As String
+    Dim cut As Long
+    Dim one As String
+
+    Lp_Alt_Drop_Auto_Line = words
+    cut = InStrRev(words, vbCr)
+    If cut = 0 Then Exit Function
+    one = LCase$(Mid$(words, cut + 1))
+    If one Like "description automatically generated*" Or one Like "ai-generated content may be incorrect*" Then
+        Lp_Alt_Drop_Auto_Line = Left$(words, cut - 1)
+    End If
+End Function  '***** end of Lp_Alt_Drop_Auto_Line *****
+
+' Every picture in the book that has Alt-Text, in the order of the book. In-line pictures come in
+' order already; each floating one is put in where its anchor falls.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Alt_Collect(ByVal doc As Document) As Collection
+    Dim hits As Collection
+    Dim ils As InlineShape
+    Dim shp As Shape
+    Dim i As Long, pos As Long, putAt As Long
+
+    Set hits = New Collection
+    For Each ils In doc.InlineShapes
+        If Lp_Alt_Is_Picture(ils) Then
+            If Len(Lp_Alt_Tidy(ils.AlternativeText)) > 0 Then hits.Add ils.Range.Duplicate
+        End If
+    Next ils
+
+    For Each shp In doc.Shapes
+        If shp.Type = msoPicture Or shp.Type = msoLinkedPicture Or shp.Type = 28 Then  ' 28: an .svg
+            If Len(Lp_Alt_Tidy(shp.AlternativeText)) > 0 Then
+                pos = shp.Anchor.Start
+                putAt = 0
+                For i = 1 To hits.count
+                    If Lp_Alt_Place(hits(i)).Start > pos Then
+                        putAt = i
+                        Exit For
+                    End If
+                Next i
+                If putAt = 0 Then
+                    hits.Add shp
+                Else
+                    hits.Add shp, Before:=putAt
+                End If
+            End If
+        End If
+    Next shp
+    Set Lp_Alt_Collect = hits
+End Function  '***** end of Lp_Alt_Collect *****
+
+' Turns one picture's Alt-Text into box paragraphs below it, and empties the picture's own. Returns
+' the paragraphs put in, Nothing when there was no Alt-Text. The caller holds the undo record.
+'
+' THE WORDS GO IN JUST BEFORE THE MARK that ends the picture's paragraph, with a new mark in front
+' of them, so the new text is the last paragraph and the picture keeps its own. That is what makes
+' it work in a table cell and at the end of the book, where nothing can be put after the last mark.
+' after is given when the box must go below one put in already - a second picture in the same
+' paragraph - so the boxes stay in the order of the pictures.
+'
+' The new text copies the formatting of what it was put beside, so the direct formatting is taken
+' off after the style goes on: a centered picture would otherwise give a centered box, and every
+' character must be the size the box style says. A character style goes first, a hyperlink's or an
+' italics color's, which Font.Reset leaves. The space after is what Normalize Styles gives every
+' paragraph: the font size, or none in a table.
+'
+' A PAGE OR COLUMN BREAK AFTER THE PICTURE in its paragraph stays below the box, in a paragraph of
+' its own, or the words would open the next page. The prefix goes in last (Lp_Rvp_Insert_Prefix),
+' in place of a publisher's "Image description:" as it does for a prodnote.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Alt_To_Box(ByVal h As Object, ByVal st As Style, ByVal boxName As String, _
+                               ByVal after As Range) As Range
+    Dim doc As Document
+    Dim spot As Range, box As Range
+    Dim para As Paragraph
+    Dim words As String, last As String, tail As String
+    Dim at As Long, howMany As Long, i As Long, breakAt As Long
+
+    words = Lp_Alt_Drop_Auto_Line(Lp_Alt_Read(h))
+    If Len(words) = 0 Then Exit Function
+
+    If after Is Nothing Then
+        Set spot = Lp_Alt_Place(h).Paragraphs(1).Range.Duplicate
+    Else
+        Set spot = after.Paragraphs.Last.Range.Duplicate
+    End If
+    Set doc = spot.Document
+    last = Right$(spot.Text, 1)
+    If last = vbCr Or last = Chr$(7) Or last = Chr$(12) Then spot.MoveEnd wdCharacter, -1
+    If after Is Nothing And TypeOf h Is Range Then
+        For i = h.End To spot.End - 1
+            last = doc.Range(i, i + 1).Text
+            If last = Chr$(12) Or last = Chr$(14) Then
+                breakAt = i
+                Exit For
+            End If
+        Next i
+    End If
+    If breakAt > 0 Then
+        spot.SetRange breakAt, breakAt
+        tail = vbCr
+    End If
+    spot.Collapse wdCollapseEnd
+    at = spot.Start + 1                       ' where the words start, after the new mark
+    spot.InsertAfter vbCr & words & tail
+
+    Set box = doc.Range(at, at + Len(words))
+    howMany = box.Paragraphs.count
+    For Each para In box.Paragraphs
+        para.Range.Style = doc.Styles(wdStyleDefaultParagraphFont)
+        para.Style = st
+        para.Range.ParagraphFormat.Reset
+        para.Range.Font.Reset
+        If para.Range.Information(wdWithInTable) Then
+            para.SpaceAfter = 0
+        Else
+            para.SpaceAfter = st.Font.Size
+        End If
+    Next para
+    Lp_Rvp_Insert_Prefix box, boxName
+
+    Set box = doc.Range(at, at).Paragraphs(1).Range
+    If howMany > 1 Then box.MoveEnd wdParagraph, howMany - 1
+    Lp_Alt_Write h, ""
+    Set Lp_Alt_To_Box = box
+End Function  '***** end of Lp_Alt_To_Box *****
+
+' Converts every picture's Alt-Text in the list, inside ONE undo record; returns how many. LAST
+' PICTURE FIRST: each box goes directly below its picture's paragraph, so with two pictures in one
+' paragraph the first one's box lands above the second's. On an error the record is closed and the
+' error handed to the caller. tests/vba/TestAltText.bas runs it on a scratch book.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Alt_Convert_Hits(ByVal hits As Collection, ByVal st As Style, _
+                                     ByVal boxName As String) As Long
+    Dim objUndo As UndoRecord
+    Dim recording As Boolean
+    Dim i As Long, n As Long
+    Dim errNum As Long, errText As String
+
+    On Error GoTo eom
+    Set objUndo = Application.UndoRecord
+    objUndo.StartCustomRecord "Convert All Alt-Text to " & boxName
+    recording = True
+    For i = hits.count To 1 Step -1
+        If Not Lp_Alt_To_Box(hits(i), st, boxName, Nothing) Is Nothing Then n = n + 1
+    Next i
+    objUndo.EndCustomRecord
+    recording = False
+    Lp_Alt_Convert_Hits = n
+    Exit Function
+
+eom:
+    errNum = Err.Number
+    errText = Err.Description
+    On Error Resume Next
+    If recording Then objUndo.EndCustomRecord
+    Err.Clear
+    On Error GoTo 0
+    Err.Raise errNum, "Lp_Alt_Convert_Hits", errText
+End Function  '***** end of Lp_Alt_Convert_Hits *****
+
+' Empties the Alt-Text of every picture in the list, inside ONE undo record; returns how many.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Alt_Delete_Hits(ByVal hits As Collection) As Long
+    Dim objUndo As UndoRecord
+    Dim recording As Boolean
+    Dim i As Long
+    Dim errNum As Long, errText As String
+
+    On Error GoTo eom
+    Set objUndo = Application.UndoRecord
+    objUndo.StartCustomRecord "Delete All Alt-Text"
+    recording = True
+    For i = 1 To hits.count
+        Lp_Alt_Write hits(i), ""
+    Next i
+    objUndo.EndCustomRecord
+    recording = False
+    Lp_Alt_Delete_Hits = hits.count
+    Exit Function
+
+eom:
+    errNum = Err.Number
+    errText = Err.Description
+    On Error Resume Next
+    If recording Then objUndo.EndCustomRecord
+    Err.Clear
+    On Error GoTo 0
+    Err.Raise errNum, "Lp_Alt_Delete_Hits", errText
+End Function  '***** end of Lp_Alt_Delete_Hits *****
+
+' "1 picture" or "1,234 pictures". Number in, for the test.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Alt_How_Many(ByVal n As Long) As String
+    If n = 1 Then
+        Lp_Alt_How_Many = "1 picture"
+    Else
+        Lp_Alt_How_Many = Format(n, "#,##0") & " pictures"
+    End If
+End Function  '***** end of Lp_Alt_How_Many *****
+
+' Message 442, the same words from all three choices on 439.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Sub Lp_Alt_Say_None()
+    Sh_Say "No Alt-Text found." & vbCr & vbCr _
+         & "None of the pictures in this document has Alt-Text.", "VistaType LP (442)"
+End Sub  '***** end of Lp_Alt_Say_None *****
+
+' True when the book has the large print template and the box style; otherwise says so with 135,
+' the words every large print button uses.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Alt_Has_Template(ByVal book As Document, ByVal styleName As String) As Boolean
+    Dim tmplName As String
+
+    On Error Resume Next
+    tmplName = book.AttachedTemplate.Name
+    Err.Clear
+    On Error GoTo 0
+    If StrComp(tmplName, LP_TEMPLATE_FILE, vbTextCompare) = 0 Then
+        If Sh_Style_Exists(book, styleName) Then
+            Lp_Alt_Has_Template = True
+            Exit Function
+        End If
+    End If
+    Sh_Say "VistaType large print template is not attached", "VistaType LP (135)"
+End Function  '***** end of Lp_Alt_Has_Template *****
+
+' Alt-Text (439) - Convert All Alt-Text to red or blue box styles. The template is asked for first
+' (135), then which box, on the prodnotes' own question (427) under the number 441.
+'
+' Author: Jerry Whittaker - jerry@vistatypelp.org
+'
+' Version: 1.0  Date: 12/27/2026
+Public Sub Lp_Convert_All_Alt_Text_To_Box()
+    Dim book As Document
+    Dim hits As Collection
+    Dim keep As Range
+    Dim styleName As String
+    Dim n As Long
+    Dim su_Prev As Boolean
+    Dim placeSaved As Boolean
+    Dim errNum As Long, errText As String
+
+    Application.Run MacroName:="Sh_Is_Doc_Open"
+    Set book = ActiveDocument
+    If Not Lp_Alt_Has_Template(book, LP_RVP_RED) Then Exit Sub
+    ' The review box open behind would go on showing words that are no longer in the picture
+    ' - and closing it brings ITS document forward, which may be another one.
+    If Lp_Alt_IsOn Then Lp_Alt_Finish
+    Sh_Focus_Document book
+
+    su_Prev = Application.ScreenUpdating
+    On Error GoTo eom
+    n = Lp_Alt_Collect(book).count
+    On Error GoTo 0
+    If n = 0 Then
+        Lp_Alt_Say_None
+        Exit Sub
+    End If
+
+    Lp_Cap_Style = ""
+    With Lp_Prodnote_Box_Style_Form
+        .Caption = "Convert All Alt-Text (441)"
+        .QuestionLabel.Caption = "To which style should all Alt-Text be converted?"
+        .Show
+    End With
+    styleName = Lp_Cap_Style
+    Lp_Cap_Style = ""
+    If Dx_Rvp_IsOn And Dx_Rvp_ForLP Then Lp_Rvp_Prefix_Refresh
+    If styleName <> LP_RVP_RED And styleName <> LP_RVP_BLUE Then Exit Sub
+
+    Sh_Save_User_Position
+    placeSaved = True
+    On Error GoTo eom
+    Set keep = Selection.Range.Duplicate       ' moves with the text as the boxes go in
+    Sh_Progress_Open "Convert All Alt-Text"
+    Sh_Progress_Say 10, "Finding the Alt-Text"
+    Sh_Last_Activity = "Convert all Alt-Text: finding the pictures"
+    Set hits = Lp_Alt_Collect(book)
+    Sh_Progress_Say 50, "Converting the Alt-Text to " & styleName & " Style"
+    Sh_Last_Activity = "Convert all Alt-Text: converting to " & styleName
+    Application.ScreenUpdating = False
+    n = Lp_Alt_Convert_Hits(hits, book.Styles(styleName), styleName)
+    Sh_Set_Return_Position keep.Start
+    Application.ScreenUpdating = su_Prev
+    Sh_Last_Activity = ""
+    Sh_Progress_Close
+    On Error GoTo 0
+
+    Sh_Return_User_To_Start_Position
+    Sh_Say "The Alt-Text of " & Lp_Alt_How_Many(n) & " was converted to " & styleName & " Style." _
+         & vbCr & vbCr & "Each one is below its picture, and is no longer in the picture itself." _
+         & vbCr & vbCr & "One press of Ctrl+Z puts it all back.", "VistaType LP (448)"
+    Exit Sub
+
+eom:
+    ' Copied first: Sh_Progress_Close clears Err.
+    errNum = Err.Number
+    errText = Err.Description
+    On Error Resume Next
+    Application.ScreenUpdating = su_Prev
+    Sh_Last_Activity = ""
+    Sh_Progress_Close
+    If placeSaved Then Sh_Return_User_To_Start_Position
+    Err.Clear
+    On Error GoTo 0
+    Sh_Report_Error "Lp_Convert_All_Alt_Text_To_Box", errNum, errText
+End Sub  '***** end of Lp_Convert_All_Alt_Text_To_Box *****
+
+' Alt-Text (439) - Delete All Alt-Text. Asks first (446). The pictures stay. Any book: no template
+' is needed, as for Delete All Prodnotes.
+'
+' Author: Jerry Whittaker - jerry@vistatypelp.org
+'
+' Version: 1.0  Date: 12/27/2026
+Public Sub Lp_Delete_All_Alt_Text()
+    Dim book As Document
+    Dim hits As Collection
+    Dim n As Long
+    Dim errNum As Long, errText As String
+
+    Application.Run MacroName:="Sh_Is_Doc_Open"
+    Set book = ActiveDocument
+    If Lp_Alt_IsOn Then Lp_Alt_Finish
+    Sh_Focus_Document book                     ' closing the box may have brought another forward
+
+    On Error GoTo eom
+    Sh_Last_Activity = "Delete all Alt-Text: finding the pictures"
+    Set hits = Lp_Alt_Collect(book)
+    If hits.count = 0 Then
+        Sh_Last_Activity = ""
+        Lp_Alt_Say_None
+        Exit Sub
+    End If
+    If Not Sh_Ask("Delete the Alt-Text of " & Lp_Alt_How_Many(hits.count) & " in this document?" _
+                & vbCr & vbCr & "The pictures themselves stay.", "VistaType LP (446)") Then
+        Sh_Last_Activity = ""
+        Exit Sub
+    End If
+    Sh_Last_Activity = "Delete all Alt-Text: deleting"
+    n = Lp_Alt_Delete_Hits(hits)
+    Sh_Last_Activity = ""
+    On Error GoTo 0
+    Sh_Say "The Alt-Text of " & Lp_Alt_How_Many(n) & " was deleted." & vbCr & vbCr _
+         & "One press of Ctrl+Z puts it back.", "VistaType LP (447)"
+    Exit Sub
+
+eom:
+    errNum = Err.Number
+    errText = Err.Description
+    On Error Resume Next
+    Sh_Last_Activity = ""
+    Err.Clear
+    On Error GoTo 0
+    Sh_Report_Error "Lp_Delete_All_Alt_Text", errNum, errText
+End Sub  '***** end of Lp_Delete_All_Alt_Text *****
+
+' Alt-Text (439) - Review/Edit/Delete Alt-Text. Opens Review Alt-Text (440), a box that stays open,
+' on any book; only its two Convert buttons need the large print template. Modeled on Review
+' Prodnotes (426), with the Alt-Text shown and edited in the box itself.
+'
+' Author: Jerry Whittaker - jerry@vistatypelp.org
+'
+' Version: 1.0  Date: 12/27/2026
+Public Sub Lp_Review_Alt_Text()
+    Dim book As Document
+    Dim hits As Collection
+    Dim first As Long, i As Long
+    Dim errNum As Long, errText As String
+
+    Application.Run MacroName:="Sh_Is_Doc_Open"
+    If Lp_Alt_IsOn Then
+        If Lp_Alt_Busy Then Exit Sub
+        If ActiveDocument Is Lp_Alt_Doc Then
+            Lp_Alt_Move True, True
+            Exit Sub
+        End If
+        Set book = ActiveDocument              ' first: closing the box brings ITS document forward
+        Lp_Alt_Finish
+        Sh_Focus_Document book
+    End If
+
+    On Error GoTo eom
+    Set book = ActiveDocument
+    Sh_Last_Activity = "Review Alt-Text: finding the pictures"
+    Set hits = Lp_Alt_Collect(book)
+    ' The first at or after the cursor, so opening the box again carries on from there
+    first = 1
+    For i = 1 To hits.count
+        If Lp_Alt_Place(hits(i)).End > Selection.Start Then
+            first = i
+            Exit For
+        End If
+    Next i
+    Sh_Last_Activity = ""
+    On Error GoTo 0
+    If hits.count = 0 Then
+        Lp_Alt_Say_None
+        Exit Sub
+    End If
+
+    Set Lp_Alt_Hits = hits
+    Set Lp_Alt_Boxes = New Collection
+    Set Lp_Alt_Doc = book
+    Lp_Alt_At = 0
+    Lp_Alt_Edited = 0
+    Lp_Alt_Deleted = 0
+    Lp_Alt_Red = 0
+    Lp_Alt_Blue = 0
+    Lp_Alt_Dirty = False
+    Lp_Alt_Refused = False
+    Lp_Alt_Busy = False
+
+    ' The flag goes up BEFORE the box does, and the box joins the list of boxes before it first
+    ' moves the selection - see Lp_Rst_Finish for why the order matters.
+    Lp_Alt_IsOn = True
+    Lp_Alt_BindKeys
+    Lp_Review_Alt_Text_Form.Show vbModeless
+
+    Lp_Alt_Busy = True
+    Sh_Focus_Document Lp_Alt_Doc
+    Lp_Alt_Go first
+    Lp_Alt_Busy = False
+    Sh_Focus_Document Lp_Alt_Doc
+    Exit Sub
+
+eom:
+    errNum = Err.Number
+    errText = Err.Description
+    On Error Resume Next
+    Sh_Last_Activity = ""
+    Err.Clear
+    On Error GoTo 0
+    Sh_Report_Error "Lp_Review_Alt_Text", errNum, errText
+End Sub  '***** end of Lp_Review_Alt_Text *****
+
+' Selects picture n, brings it into view, and shows its Alt-Text in the box. The caller holds
+' Lp_Alt_Busy, so the cursor watch says nothing about the move.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Sub Lp_Alt_Go(ByVal n As Long)
+    Lp_Alt_At = n
+    On Error Resume Next
+    Lp_Alt_Hits(n).Select
+    ActiveWindow.ScrollIntoView Lp_Alt_Place(Lp_Alt_Hits(n)), True
+    Err.Clear
+    On Error GoTo 0
+    Lp_Alt_Show
+End Sub  '***** end of Lp_Alt_Go *****
+
+' Fills the box: which picture it is, the counts, and the Alt-Text. Lp_Alt_Filling keeps the text
+' box's own Change from taking this for the transcriber's typing.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Sub Lp_Alt_Show()
+    If Not Lp_Alt_IsOn Then Exit Sub
+    On Error Resume Next
+    Lp_Alt_Filling = True
+    With Lp_Review_Alt_Text_Form
+        .StepText.Caption = Lp_Alt_Label(Lp_Alt_At, Lp_Alt_Hits.count)
+        .TallyText.Caption = Lp_Alt_Tally(Lp_Alt_Edited, Lp_Alt_Deleted, Lp_Alt_Red, Lp_Alt_Blue)
+        .AltWordsText.Text = Replace(Lp_Alt_Read(Lp_Alt_Hits(Lp_Alt_At)), vbCr, vbCrLf)
+        .AltWordsText.SelStart = 0
+        .Repaint
+    End With
+    Lp_Alt_Filling = False
+    Lp_Alt_Dirty = False
+    Err.Clear
+End Sub  '***** end of Lp_Alt_Show *****
+
+' "Alt-Text 3 of 41". Numbers in, for the test.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Alt_Label(ByVal n As Long, ByVal total As Long) As String
+    Lp_Alt_Label = "Alt-Text " & Format(n, "#,##0") & " of " & Format(total, "#,##0")
+End Function  '***** end of Lp_Alt_Label *****
+
+' The second line on the box. Numbers in, for the test.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Alt_Tally(ByVal edited As Long, ByVal deleted As Long, ByVal red As Long, _
+                              ByVal blue As Long) As String
+    Lp_Alt_Tally = "Edited: " & Format(edited, "#,##0") _
+                 & "     Deleted: " & Format(deleted, "#,##0") _
+                 & "     Box Red: " & Format(red, "#,##0") _
+                 & "     Box Blue: " & Format(blue, "#,##0")
+End Function  '***** end of Lp_Alt_Tally *****
+
+' What the finished and none-left messages say about the run.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Alt_Summary(ByVal edited As Long, ByVal deleted As Long, ByVal red As Long, _
+                                ByVal blue As Long) As String
+    Dim s As String
+
+    s = "Alt-Text edited: " & Format(edited, "#,##0") & vbCr _
+      & "Alt-Text deleted: " & Format(deleted, "#,##0") & vbCr _
+      & "Alt-Text converted to Box Red: " & Format(red, "#,##0") & vbCr _
+      & "Alt-Text converted to Box Blue: " & Format(blue, "#,##0")
+    If edited + deleted + red + blue > 0 Then
+        s = s & vbCr & vbCr & "Each one can be undone with one press of Ctrl+Z."
+    End If
+    Lp_Alt_Summary = s
+End Function  '***** end of Lp_Alt_Summary *****
+
+' What the text box's Change runs: the transcriber has typed, so there is something to save.
+'
+' Version: 1.0  Date: 12/27/2026
+Public Sub Lp_Alt_Typed()
+    If Lp_Alt_IsOn And Not Lp_Alt_Filling Then
+        Lp_Alt_Dirty = True
+        Lp_Alt_Refused = False
+    End If
+End Sub  '***** end of Lp_Alt_Typed *****
+
+' Puts what the transcriber typed into the picture, in its own undo record. Run before anything
+' leaves the picture on screen: Next, Previous, either Convert, Done, F6, and a click on another
+' picture; and before the book is saved or closed (Lp_Alt_Before_Save). A box emptied by hand
+' counts as a delete. Nothing when nothing was typed.
+'
+' False when Word refused - a protected book. What was typed is then still in the box, still
+' unsaved, and the caller stays on this picture, or the typing would be painted over.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Alt_Save_Edit() As Boolean
+    Dim objUndo As UndoRecord
+    Dim recording As Boolean
+    Dim words As String
+    Dim errNum As Long, errText As String
+
+    Lp_Alt_Save_Edit = True
+    If Not Lp_Alt_IsOn Or Not Lp_Alt_Dirty Then Exit Function
+    Lp_Alt_Dirty = False
+    If Not Lp_Rst_Doc_Is_Open(Lp_Alt_Doc) Then Exit Function
+
+    On Error GoTo eom
+    If Lp_Alt_Picture(Lp_Alt_Hits(Lp_Alt_At)) Is Nothing Then Exit Function
+    words = Lp_Alt_Tidy(Lp_Review_Alt_Text_Form.AltWordsText.Text)
+    If words = Lp_Alt_Read(Lp_Alt_Hits(Lp_Alt_At)) Then Exit Function
+    Sh_Last_Activity = "Review Alt-Text: saving an edit"
+    Set objUndo = Application.UndoRecord
+    objUndo.StartCustomRecord "Edit Alt-Text"
+    recording = True
+    Lp_Alt_Write Lp_Alt_Hits(Lp_Alt_At), words
+    objUndo.EndCustomRecord
+    recording = False
+    Sh_Last_Activity = ""
+    If Len(words) = 0 Then
+        Lp_Alt_Deleted = Lp_Alt_Deleted + 1
+    Else
+        Lp_Alt_Edited = Lp_Alt_Edited + 1
+    End If
+    Exit Function
+
+eom:
+    errNum = Err.Number
+    errText = Err.Description
+    On Error Resume Next
+    If recording Then objUndo.EndCustomRecord
+    Sh_Last_Activity = ""
+    Err.Clear
+    On Error GoTo 0
+    Lp_Alt_Dirty = True
+    Lp_Alt_Refused = True
+    Lp_Alt_Save_Edit = False
+    Sh_Report_Error "Lp_Alt_Save_Edit", errNum, errText
+End Function  '***** end of Lp_Alt_Save_Edit *****
+
+' Word's save and close events run this (VtEvents), so a book saved or closed straight from the box
+' has what was typed in it: the ribbon's Save and Word's X need not move the cursor, and nothing
+' else would tell the box. One Boolean while the box is down.
+'
+' Version: 1.0  Date: 12/27/2026
+Public Sub Lp_Alt_Before_Save(ByVal Doc As Document)
+    Dim done As Boolean
+
+    If Not Lp_Alt_IsOn Then Exit Sub
+    If Lp_Alt_Busy Or Lp_Alt_Refused Or Not Lp_Alt_Dirty Then Exit Sub
+    If Doc Is Lp_Alt_Doc Then done = Lp_Alt_Save_Edit()
+End Sub  '***** end of Lp_Alt_Before_Save *****
+
+' What the Next button runs.
+'
+' Version: 1.0  Date: 12/27/2026
+Public Sub Lp_Alt_Next()
+    Lp_Alt_Move True, False
+End Sub  '***** end of Lp_Alt_Next *****
+
+' What the Previous button runs.
+'
+' Version: 1.0  Date: 12/27/2026
+Public Sub Lp_Alt_Previous()
+    Lp_Alt_Move False, False
+End Sub  '***** end of Lp_Alt_Previous *****
+
+' Steps to the next or the previous picture that still has Alt-Text - or, with stayIfLive, shows
+' the one on screen again if it has. When none is left, says so and closes the box.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Sub Lp_Alt_Move(ByVal forward As Boolean, ByVal stayIfLive As Boolean)
+    Dim n As Long, tries As Long, total As Long
+    Dim msg As String
+
+    If Not Lp_Alt_IsOn Then Exit Sub
+    If Lp_Alt_Busy Then Exit Sub
+    Lp_Alt_BindKeys
+    If Not Lp_Alt_Ready() Then Exit Sub
+    If Not Lp_Alt_Save_Edit() Then Exit Sub
+
+    total = Lp_Alt_Hits.count
+    n = Lp_Alt_At
+    If Not stayIfLive Or Len(Lp_Alt_Read(Lp_Alt_Hits(n))) = 0 Then
+        Do While tries < total
+            n = Lp_Locp_Step(n, total, forward)
+            tries = tries + 1
+            If Len(Lp_Alt_Read(Lp_Alt_Hits(n))) > 0 Then Exit Do
+        Loop
+        If Len(Lp_Alt_Read(Lp_Alt_Hits(n))) = 0 Then
+            msg = Lp_Alt_Summary(Lp_Alt_Edited, Lp_Alt_Deleted, Lp_Alt_Red, Lp_Alt_Blue)
+            Lp_Alt_Finish
+            Sh_Say "There is no Alt-Text left to review." & vbCr & vbCr & msg, "VistaType LP (443)"
+            Exit Sub
+        End If
+    End If
+
+    Lp_Alt_Busy = True
+    Sh_Focus_Document Lp_Alt_Doc
+    Lp_Alt_Go n
+    Lp_Alt_Busy = False
+    Sh_Focus_Document Lp_Alt_Doc
+End Sub  '***** end of Lp_Alt_Move *****
+
+' True when the book is still open. When it has been closed, says so and ends the run.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Alt_Ready() As Boolean
+    If Lp_Rst_Doc_Is_Open(Lp_Alt_Doc) Then
+        Lp_Alt_Ready = True
+        Exit Function
+    End If
+    Lp_Alt_Finish
+    Sh_Say "The document this was working in has been closed." & vbCr & vbCr _
+         & "Open the document and choose Review/Edit/Delete Alt-Text again.", "VistaType LP (445)"
+End Function  '***** end of Lp_Alt_Ready *****
+
+' What the Delete This Alt-Text button runs: the picture on screen loses its Alt-Text, in one undo
+' record, and the box moves on. Anything typed and not yet saved goes with it.
+'
+' Version: 1.0  Date: 12/27/2026
+Public Sub Lp_Alt_Delete()
+    Dim objUndo As UndoRecord
+    Dim recording As Boolean
+    Dim errNum As Long, errText As String
+
+    If Not Lp_Alt_IsOn Then Exit Sub
+    If Lp_Alt_Busy Then Exit Sub
+    Lp_Alt_BindKeys
+    If Not Lp_Alt_Ready() Then Exit Sub
+    Lp_Alt_Dirty = False
+    If Len(Lp_Alt_Read(Lp_Alt_Hits(Lp_Alt_At))) = 0 Then
+        Lp_Alt_Move True, False
+        Exit Sub
+    End If
+
+    Lp_Alt_Busy = True
+    Sh_Focus_Document Lp_Alt_Doc
+    On Error GoTo eom
+    Sh_Last_Activity = "Review Alt-Text: deleting"
+    Set objUndo = Application.UndoRecord
+    objUndo.StartCustomRecord "Delete Alt-Text"
+    recording = True
+    Lp_Alt_Write Lp_Alt_Hits(Lp_Alt_At), ""
+    objUndo.EndCustomRecord
+    recording = False
+    Sh_Last_Activity = ""
+    On Error GoTo 0
+    Lp_Alt_Deleted = Lp_Alt_Deleted + 1
+    Lp_Alt_Busy = False
+    Lp_Alt_Move True, False
+    Exit Sub
+
+eom:
+    ' The box is left standing: the transcriber can press again, or Done.
+    errNum = Err.Number
+    errText = Err.Description
+    On Error Resume Next
+    If recording Then objUndo.EndCustomRecord
+    Sh_Last_Activity = ""
+    Lp_Alt_Busy = False
+    Err.Clear
+    On Error GoTo 0
+    Sh_Report_Error "Lp_Alt_Delete", errNum, errText
+End Sub  '***** end of Lp_Alt_Delete *****
+
+' What Convert This to a Box Red Style runs.
+'
+' Version: 1.0  Date: 12/27/2026
+Public Sub Lp_Alt_Box_Red()
+    Lp_Alt_Box_Convert LP_RVP_RED
+End Sub  '***** end of Lp_Alt_Box_Red *****
+
+' What Convert This to a Box Blue Style runs.
+'
+' Version: 1.0  Date: 12/27/2026
+Public Sub Lp_Alt_Box_Blue()
+    Lp_Alt_Box_Convert LP_RVP_BLUE
+End Sub  '***** end of Lp_Alt_Box_Blue *****
+
+' Converts the Alt-Text on screen, as typed, in one undo record, and moves on. Needs the large
+' print template (135), asked of the box's own book.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Sub Lp_Alt_Box_Convert(ByVal styleName As String)
+    Dim objUndo As UndoRecord
+    Dim recording As Boolean
+    Dim box As Range
+    Dim errNum As Long, errText As String
+
+    If Not Lp_Alt_IsOn Then Exit Sub
+    If Lp_Alt_Busy Then Exit Sub
+    Lp_Alt_BindKeys
+    If Not Lp_Alt_Ready() Then Exit Sub
+    If Not Lp_Alt_Has_Template(Lp_Alt_Doc, styleName) Then
+        Sh_Focus_Document Lp_Alt_Doc
+        Exit Sub
+    End If
+    ' WHAT IS ON SCREEN is what is converted: a Ctrl+Z in the book can have put older words back in
+    ' the picture without the box being told.
+    If Lp_Alt_Off_Screen() Then Lp_Alt_Dirty = True
+    If Not Lp_Alt_Save_Edit() Then Exit Sub
+    If Len(Lp_Alt_Read(Lp_Alt_Hits(Lp_Alt_At))) = 0 Then
+        Lp_Alt_Move True, False
+        Exit Sub
+    End If
+
+    Lp_Alt_Busy = True
+    Sh_Focus_Document Lp_Alt_Doc
+    On Error GoTo eom
+    Sh_Last_Activity = "Review Alt-Text: converting to " & styleName
+    Set objUndo = Application.UndoRecord
+    objUndo.StartCustomRecord "Convert Alt-Text to " & styleName
+    recording = True
+    Set box = Lp_Alt_To_Box(Lp_Alt_Hits(Lp_Alt_At), Lp_Alt_Doc.Styles(styleName), styleName, _
+                            Lp_Alt_Earlier_Box(Lp_Alt_At))
+    objUndo.EndCustomRecord
+    recording = False
+    Sh_Last_Activity = ""
+    Lp_Alt_Note_Box Lp_Alt_At, box
+    On Error GoTo 0
+
+    If styleName = LP_RVP_RED Then
+        Lp_Alt_Red = Lp_Alt_Red + 1
+    Else
+        Lp_Alt_Blue = Lp_Alt_Blue + 1
+    End If
+    Lp_Alt_Busy = False
+    Lp_Alt_Move True, False
+    Exit Sub
+
+eom:
+    errNum = Err.Number
+    errText = Err.Description
+    On Error Resume Next
+    If recording Then objUndo.EndCustomRecord
+    Sh_Last_Activity = ""
+    Lp_Alt_Busy = False
+    Err.Clear
+    On Error GoTo 0
+    Sh_Report_Error "Lp_Alt_Box_Convert", errNum, errText
+End Sub  '***** end of Lp_Alt_Box_Convert *****
+
+' True when the picture's Alt-Text is not what the box shows.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Alt_Off_Screen() As Boolean
+    On Error Resume Next
+    Lp_Alt_Off_Screen = (Lp_Alt_Tidy(Lp_Review_Alt_Text_Form.AltWordsText.Text) _
+                         <> Lp_Alt_Read(Lp_Alt_Hits(Lp_Alt_At)))
+    Err.Clear
+End Function  '***** end of Lp_Alt_Off_Screen *****
+
+' Remembers where picture n's box went, for Lp_Alt_Earlier_Box. The old one goes first: a convert
+' taken back with Ctrl+Z and done again has another.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Sub Lp_Alt_Note_Box(ByVal n As Long, ByVal box As Range)
+    On Error Resume Next
+    Lp_Alt_Boxes.Remove CStr(n)
+    Err.Clear
+    If Not box Is Nothing Then Lp_Alt_Boxes.Add box, CStr(n)
+    Err.Clear
+End Sub  '***** end of Lp_Alt_Note_Box *****
+
+' The box of an earlier picture in the SAME paragraph as picture n, so n's goes below it and the
+' boxes read in the order of the pictures. Nothing when there is none: n's goes directly below the
+' picture. A box taken back with Ctrl+Z, or deleted, has collapsed and does not count.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Alt_Earlier_Box(ByVal n As Long) As Range
+    Dim i As Long, paraAt As Long
+    Dim box As Range
+
+    On Error Resume Next
+    paraAt = Lp_Alt_Place(Lp_Alt_Hits(n)).Paragraphs(1).Range.Start
+    For i = n - 1 To 1 Step -1
+        If Lp_Alt_Place(Lp_Alt_Hits(i)).Paragraphs(1).Range.Start <> paraAt Then Exit For
+        Set box = Nothing
+        Set box = Lp_Alt_Boxes(CStr(i))
+        Err.Clear
+        If Not box Is Nothing Then
+            If box.End > box.Start Then
+                Set Lp_Alt_Earlier_Box = box
+                Exit For
+            End If
+        End If
+    Next i
+    Err.Clear
+End Function  '***** end of Lp_Alt_Earlier_Box *****
+
+' What the Done button and the title bar's X run: saves what was typed, closes the box and says
+' what was done. When Word refused the save, asks (449) before what was typed is lost.
+'
+' Version: 1.0  Date: 12/27/2026
+Public Sub Lp_Alt_Done()
+    Dim msg As String
+
+    If Lp_Alt_Busy Then Exit Sub
+    If Not Lp_Alt_Save_Edit() Then
+        If Not Sh_Ask("What you typed could not be saved in the picture." & vbCr & vbCr _
+                    & "Close this box anyway? What you typed will be lost.", "VistaType LP (449)") Then Exit Sub
+        Lp_Alt_Dirty = False
+    End If
+    msg = Lp_Alt_Summary(Lp_Alt_Edited, Lp_Alt_Deleted, Lp_Alt_Red, Lp_Alt_Blue)
+    Lp_Alt_Finish
+    Sh_Say "Review Alt-Text is finished." & vbCr & vbCr & msg, "VistaType LP (444)"
+End Sub  '***** end of Lp_Alt_Done *****
+
+' The one way out, in the order Lp_Rst_Finish sets out: what was typed saved, the flag down, the
+' box hidden before it is unloaded, the picture let go, and the list of boxes left LAST.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Sub Lp_Alt_Finish()
+    Dim backTo As Document
+    Dim done As Boolean
+
+    done = Lp_Alt_Save_Edit()                  ' the box closes whatever the answer
+    Set backTo = Lp_Alt_Doc
+    On Error Resume Next
+    Lp_Alt_IsOn = False
+    Lp_Alt_Busy = False
+    Lp_Alt_Dirty = False
+    Lp_Alt_Refused = False
+    Lp_Review_Alt_Text_Form.Hide
+    Unload Lp_Review_Alt_Text_Form
+    Set Lp_Alt_Hits = Nothing
+    Set Lp_Alt_Boxes = Nothing
+    Set Lp_Alt_Doc = Nothing
+    Lp_Alt_At = 0
+    If Lp_Rst_Doc_Is_Open(backTo) Then
+        ' The picture is let go, so the next keystroke does not type over it
+        Sh_Focus_Document backTo
+        If Selection.Type = wdSelectionInlineShape Or Selection.Type = wdSelectionShape Then
+            Selection.Collapse wdCollapseEnd
+        End If
+    End If
+    Lp_Alt_UnbindKeys
+    Err.Clear
+    On Error GoTo 0
+End Sub  '***** end of Lp_Alt_Finish *****
+
+' True when h is the picture selected. A floating one is told by its name, its anchor and its
+' Alt-Text together: Word does not keep names unique, and a publisher's file can have "Picture 1"
+' many times over.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Function Lp_Alt_Is_Selected(ByVal h As Object, ByVal Sel As Selection) As Boolean
+    Dim s As Object
+
+    On Error Resume Next
+    If TypeOf h Is Range Then
+        If Sel.Type = wdSelectionInlineShape Then Lp_Alt_Is_Selected = (h.Start = Sel.Start And h.End > h.Start)
+    ElseIf Sel.Type = wdSelectionShape Then
+        Set s = Sel.ShapeRange(1)
+        If Err.Number = 0 Then
+            If s.Name = h.Name And s.AlternativeText = h.AlternativeText Then
+                Lp_Alt_Is_Selected = (s.Anchor.Start = h.Anchor.Start)
+            End If
+        End If
+    End If
+    If Err.Number <> 0 Then Lp_Alt_Is_Selected = False
+    Err.Clear
+End Function  '***** end of Lp_Alt_Is_Selected *****
+
+' Word's selection event runs this on every cursor movement (VtEvents); the first test is one
+' Boolean while the box is down. When the transcriber clicks another picture on the list, the box
+' follows, so the buttons act on the picture that is selected. The box works on the whole book, so
+' there is no out-of-range message.
+'
+' Version: 1.0  Date: 12/27/2026
+Public Sub Lp_Alt_Watch_Cursor(ByVal Sel As Selection)
+    Dim i As Long, n As Long
+
+    If Not Lp_Alt_IsOn Then Exit Sub
+    If Lp_Alt_Busy Or Dx_Rvp_Busy Or Sh_Eqr_Busy Or Lp_Rst_Busy Or Lp_Tocb_Busy Or Lp_Locp_Busy Then Exit Sub
+    ' Word refused the last save and has said so: once, not at every cursor movement
+    If Lp_Alt_Refused Then Exit Sub
+
+    On Error Resume Next
+    If Not (Sel.Document Is Lp_Alt_Doc) Then Exit Sub
+    If Err.Number <> 0 Then Exit Sub
+    ' The transcriber has left the box for the book: what was typed goes into the picture now, so a
+    ' save of the book has it
+    If Lp_Alt_Dirty Then
+        If Not Lp_Alt_Save_Edit() Then Exit Sub
+        Lp_Alt_Show
+    ElseIf Lp_Alt_Off_Screen() Then
+        Lp_Alt_Show                            ' Ctrl+Z in the book changed the picture on screen
+    End If
+    ' ONLY THE NEWEST BOX FOLLOWS THE CURSOR - see Sh_Box_Opened. Saving, above, is for any.
+    If Sh_Box_On_Top() <> "lalt" Then Exit Sub
+    ' Positions start again at 0 in every header, footnote and text box
+    If Sel.StoryType <> wdMainTextStory Then Exit Sub
+    ' A picture has to be selected: typing in the book costs these few tests and no more
+    If Sel.Type <> wdSelectionShape And Sel.Type <> wdSelectionInlineShape Then Exit Sub
+    If Err.Number <> 0 Then Exit Sub
+    ' The one on screen first: Next onto a picture whose twin comes earlier must not jump back
+    If Lp_Alt_Is_Selected(Lp_Alt_Hits(Lp_Alt_At), Sel) Then Exit Sub
+    For i = 1 To Lp_Alt_Hits.count
+        If Lp_Alt_Is_Selected(Lp_Alt_Hits(i), Sel) Then
+            n = i
+            Exit For
+        End If
+    Next i
+    If n = 0 Then Exit Sub
+    If Len(Lp_Alt_Read(Lp_Alt_Hits(n))) = 0 Then Exit Sub
+    On Error GoTo 0
+    Lp_Alt_At = n
+    Lp_Alt_Show
+End Sub  '***** end of Lp_Alt_Watch_Cursor *****
+
+' F6, Shift+F6 and the box's Alt keys (Sh_Box_Opened, ShNonModalMessage).
+'
+' Version: 1.0  Date: 12/27/2026
+Private Sub Lp_Alt_BindKeys()
+    Sh_Box_Opened "lalt"
+End Sub  '***** end of Lp_Alt_BindKeys *****
+
+' Version: 1.0  Date: 12/27/2026
+Private Sub Lp_Alt_UnbindKeys()
+    Sh_Box_Closed "lalt"
+End Sub  '***** end of Lp_Alt_UnbindKeys *****
+
+' What F6 runs while the box is up and the book has the keyboard. Fired with the box down, it
+' leaves the list.
+'
+' Version: 1.0  Date: 12/27/2026
+Public Sub Lp_Alt_ToggleFocus()
+    On Error Resume Next
+    If Not Lp_Alt_IsOn Then
+        Sh_Box_Closed "lalt"
+        Exit Sub
+    End If
+    Sh_Focus_Modeless_Form LP_ALT_TITLE
+    Err.Clear
+End Sub  '***** end of Lp_Alt_ToggleFocus *****
+
+' The other half, from every control's KeyDown on the box: what was typed is saved, and the
+' keyboard goes to the book.
+'
+' Version: 1.0  Date: 12/27/2026
+Public Sub Lp_Alt_KeyToDocument()
+    If Lp_Alt_Ready() Then
+        If Not Lp_Alt_Save_Edit() Then Exit Sub
+        Sh_Focus_Document Lp_Alt_Doc
+    End If
+End Sub  '***** end of Lp_Alt_KeyToDocument *****
+
+' The box's Alt keys from the book (Sh_Box_AltKeys): Next, Previous, Delete This Alt-Text, Convert
+' This to a Box Red Style, Convert This to a Box Blue Style, Done; and Alt-Text (T), Box Red
+' Prefix (E) and Box Blue Prefix (L), which put the keyboard in that text box.
+'
+' Version: 1.0  Date: 12/27/2026
+Public Sub Lp_Alt_AltKey(ByVal key As String)
+    If Not Lp_Alt_IsOn Then
+        Sh_Box_Closed "lalt"
+        Exit Sub
+    End If
+
+    Select Case UCase$(key)
+        Case "N"
+            Lp_Alt_Next
+        Case "P"
+            Lp_Alt_Previous
+        Case "D"
+            Lp_Alt_Delete
+        Case "R"
+            Lp_Alt_Box_Red
+        Case "B"
+            Lp_Alt_Box_Blue
+        Case "O"
+            Lp_Alt_Done
+        Case "T"
+            Lp_Alt_Text_Focus Lp_Review_Alt_Text_Form.AltWordsText
+        Case "E"
+            Lp_Alt_Text_Focus Lp_Review_Alt_Text_Form.BoxRedPrefixText
+        Case "L"
+            Lp_Alt_Text_Focus Lp_Review_Alt_Text_Form.BoxBluePrefixText
+    End Select
+End Sub  '***** end of Lp_Alt_AltKey *****
+
+' The keyboard goes into the box, to one of its text boxes, with the cursor at the start. The text
+' is NOT selected, unlike 426's prefixes: Alt-Text can be long, and one key would wipe it.
+'
+' Version: 1.0  Date: 12/27/2026
+Private Sub Lp_Alt_Text_Focus(ByVal box As Object)
+    On Error Resume Next
+    Sh_Focus_Modeless_Form LP_ALT_TITLE
+    box.SetFocus
+    box.SelStart = 0
+    box.SelLength = 0
+    Err.Clear
+End Sub  '***** end of Lp_Alt_Text_Focus *****
 
 Sub Lp_RemoveHeadAndFoot()
 

@@ -66,7 +66,7 @@ def test_prodnote_review_replaces_delete_prodnotes_on_the_lp_file_cleanup_group(
         "btn_Lp_File_Fix_Sequence", "btn_Lp_Selected_File_CleanUp", NEW_ID,
         "btn_Lp_Equation_Review_Menu_Starter"]  # Equation Review, last (Jerry, 12/6/2026)
     b = button(group, NEW_ID)
-    assert 'label="Prodnote Review"' in b
+    assert 'label="Prodnotes and Alt-Text"' in b  # Prodnote Review until 12/27/2026 (Jerry)
     assert f'tag="{STARTER}"' in b
     assert 'onAction="RibbonAction"' in b
 

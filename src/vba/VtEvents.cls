@@ -27,7 +27,13 @@ Private Sub App_NewDocument(ByVal Doc As Document)
 End Sub
 
 Private Sub App_DocumentBeforeClose(ByVal Doc As Document, Cancel As Boolean)
+    Lp_Alt_Before_Save Doc
     Sh_HandleDocumentClosing Doc
+End Sub
+
+' Review Alt-Text (440) puts what is typed in it into the picture before the save, 12/27/2026.
+Private Sub App_DocumentBeforeSave(ByVal Doc As Document, SaveAsUI As Boolean, Cancel As Boolean)
+    Lp_Alt_Before_Save Doc
 End Sub
 
 ' Raised every time a document window becomes the active one - clicking another window,
@@ -53,12 +59,14 @@ End Sub
 ' test while its box is down. Locate This Picture (404) too, from 11/1/2026 - Lp_Locp_Watch_Cursor.
 ' And Review Prodnotes (418), from 11/7/2026 - Dx_Rvp_Watch_Cursor, which has the box follow the
 ' prodnote the cursor is put in. And Review Equations (432), from 12/6/2026 - Sh_Eqr_Watch_Cursor,
-' which makes an equation the cursor is put in the current one.
+' which makes an equation the cursor is put in the current one. And Review Alt-Text (440), from
+' 12/27/2026 - Lp_Alt_Watch_Cursor, which has the box follow the picture that is clicked.
 Private Sub App_WindowSelectionChange(ByVal Sel As Selection)
     Sh_HandleDocumentActivated
     Lp_Tocb_Watch_Cursor Sel
     Lp_Rst_Watch_Cursor Sel
     Lp_Locp_Watch_Cursor Sel
     Dx_Rvp_Watch_Cursor Sel
+    Lp_Alt_Watch_Cursor Sel
     Sh_Eqr_Watch_Cursor Sel
 End Sub

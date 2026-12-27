@@ -54,6 +54,11 @@ catches every error as a failure. The same run found a real fault before it ship
 Range that holds the book's last paragraph mark raises 4608. Since 11/7/2026 it also covers the
 large print box (426): a second scratch book with its own Box Red and Box Blue styles.
 
+**`TestAltText.bas`** (Alt-Text on the large print tab, 12/27/2026) uses the same kind of scratch
+book with real pictures in it, in line and floating, from a small .bmp it writes in `%TEMP%`. Two things measured with it:
+`Content.Text` set to text that starts with `Chr$(12)` never comes back, so put a page break in with
+`InsertBreak`; and `Document.Undo` on a hidden book is only a fair test under `Run-VbaTests.ps1`.
+
 **`TestPgTags.bas`** ($pg tags never italic or underlined, 11/26/2026) uses the same kind of
 hidden scratch book, with its own "Italics Red" character style, and runs the two Range-based
 steps of `Sh_Color_Dollar_PG_Red` on it. It never touches the Selection.

@@ -63,10 +63,11 @@
       <group id="grp_mso_c1_1C1CE543" label="File Cleanup" autoScale="true">
         <button id="btn_Lp_File_Fix_Sequence" label="Full File Cleanup" imageMso="FormatPainter" onAction="RibbonAction" tag="Lp_File_Fix_Sequence"/>
         <button id="btn_Lp_Selected_File_CleanUp" label="Selection Cleanup" imageMso="SelectRecord" onAction="RibbonAction" tag="Lp_Selected_File_CleanUp"/>
-        <!-- Prodnote Review (425), Jerry 11/7/2026: one button opening a large print menu form, with
+        <!-- Prodnotes and Alt-Text (438), Jerry 12/27/2026: asks Prodnotes (425) or Alt-Text (439). Was
+             Prodnote Review (425), 11/7/2026: one button opening a large print menu form, with
              the braille Prodnotes and Alt-Text icon. Delete Prodnotes was here until then; its id
              is kept on the retired tab below for toolbars that name it. -->
-        <button id="btn_Lp_Prodnotes_Menu_Starter" label="Prodnote Review" screentip="Prodnote Review" supertip="Large print documents. Opens Prodnote Review (425), for working through the prodnotes in the book." imageMso="PictureInsertFromFile" onAction="RibbonAction" tag="Lp_Prodnotes_Menu_Starter"/>
+        <button id="btn_Lp_Prodnotes_Menu_Starter" label="Prodnotes and Alt-Text" screentip="Prodnotes and Alt-Text" supertip="Large print documents. Review, edit, delete or convert the prodnotes in the document, or the Alt-Text of its pictures." imageMso="PictureInsertFromFile" onAction="RibbonAction" tag="Lp_Prodnotes_Menu_Starter"/>
         <!-- Equation Review (431), Jerry 12/6/2026: the last button in File Cleanup on both tabs. -->
         <button id="btn_Lp_Equation_Review_Menu_Starter" label="Equation Review" screentip="Equation Review" supertip="Opens Equation Review (431), for stepping through the equations in the document: all of them, the MathType ones or the OMML ones." imageMso="EquationInsertGallery" onAction="RibbonAction" tag="Lp_Equation_Review_Menu_Starter"/>
       </group>
@@ -120,7 +121,7 @@
          Delete Prodnotes and Prodnote to TN on the Braille Macros tab, 11/6/2026 (Jerry): both are on
          the Prodnotes and Alt-Text (417) menu form now.
          Delete Prodnotes on the VistaType LP tab (btn_Sh_Delete_Prodnote_Paragraphs), 11/7/2026 (Jerry):
-         replaced by Prodnote Review, which opens Prodnote Review (425). -->
+         replaced by Prodnotes and Alt-Text (Prodnote Review until 12/27/2026). -->
     <tab id="tab_VT_Retired_Buttons" label="VistaType LP Retired Buttons" visible="false">
       <group id="grp_vt_retired_buttons" label=" " autoScale="true">
           <button id="btn_Lp_Compress_Linear_Math" label="Compress Linear Math" imageMso="HorizontalSpacingDecrease" onAction="RibbonAction" tag="Lp_Compress_Linear_Math"/>

@@ -31,6 +31,7 @@ X_CLEARS_THE_ANSWER = {
     "DN_Equations_Form": "Sh_GP_String_3",
     "Dx_UEB_EBAE_Fill_In_YN_Form": None,
     "Lp_Prodnote_Box_Style_Form": "Lp_Cap_Style",   # 427, 11/8/2026
+    "Lp_Prodnotes_Or_Alt_Text_Form": "Lp_Pat_Choice",   # 438, 12/27/2026
     # 424, 11/24/2026: only Okay sets the Lp_Pref_Chosen publics, so a plain close is Cancel
     "Lp_Spacing_Italics_Form": None,
     # 429, 11/26/2026: a read-only note; Okay and the X only close it

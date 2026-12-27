@@ -29,6 +29,7 @@ Private Sub UserForm_Initialize()
 ' The text lives here rather than in the form's binary layout file so that it can be read and
 ' edited as text, in the VBE or in src/forms.
 '
+' Version: 1.6  Date: 12/27/2026 - the large print button is Prodnotes and Alt-Text now
 ' Version: 1.5  Date: 11/11/2026 - note replaced with Jerry's new text: one paragraph each for
 '                                large print (Prodnote Review) and braille (Prodnotes and Alt-Text)
 ' Version: 1.4  Date: 11/7/2026 - the braille paragraph sent the reader to Prodnote to TN and
@@ -70,8 +71,8 @@ Private Sub UserForm_Initialize()
       & "found in the text of the book."
 
     m = m & vbCrLf & vbCrLf _
-      & "FOR LARGE PRINT, the prodnote tools can be accessed by selecting the ""Prodnote Review"" " _
-      & "icon in the ""File Cleanup"" group on the VistaType LP tab ribbon. The tools provide the " _
+      & "FOR LARGE PRINT, the prodnote tools can be accessed by selecting the ""Prodnotes and Alt-Text"" " _
+      & "icon in the ""File Cleanup"" group on the VistaType LP tab ribbon, then Prodnotes. The tools provide the " _
       & "ability to review, edit, and delete prodnotes or to convert each or all prodnotes into " _
       & "Box Red or Box Blue styles."
 

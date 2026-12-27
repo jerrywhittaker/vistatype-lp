@@ -78,6 +78,10 @@ Public Sub VtRunAllTests()
     Set Suite = TestReviewProdnotes_Suite()
     Reporter.ListenTo Suite
 
+    Reporter.Trace "building Alt-Text on the large print tab"
+    Set Suite = TestAltText_Suite()
+    Reporter.ListenTo Suite
+
     Reporter.Trace "building Boxes that stay open share F6"
     Set Suite = TestModelessBoxes_Suite()
     Reporter.ListenTo Suite
