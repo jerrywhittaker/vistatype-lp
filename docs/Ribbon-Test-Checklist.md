@@ -200,6 +200,7 @@ somewhere else on purpose:
                   Ctrl+Z takes both back; with no LP template, **LP message VistaType LP (135)**
             - [ ] a box touching a red caption stays a box of its own; Default Paragraph Font does not
                   appear in the Styles pane
+            - [ ] the picture's paragraph has Keep with next on, so picture and box share a page
         - [ ] Convert All Alt-Text to red or blue box styles (Alt+A) - with no LP template, **LP message
               VistaType LP (135)**; otherwise **LP user form Convert All Alt-Text (441)**, then **LP message
               VistaType LP (448)**

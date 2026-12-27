@@ -28,6 +28,7 @@ Attribute VB_Name = "LPandBrlMacros"
 '           - LP  - 12/27/2026 - An Alt-Text box never joins a caption or another box it touches (Lp_Alt_Apart),
 '           - LP  - 12/27/2026 - and converting Alt-Text or a prodnote no longer makes Default Paragraph Font appear
 '           - LP  - 12/27/2026 - in the Styles pane (Lp_Plain_Hide).
+'           - LP  - 12/27/2026 - A picture whose Alt-Text went into a box is kept with the next paragraph.
 '           - Sh  - 12/21/2026 - DOCUMENT SETTINGS HAS NO KEYBOARD SHORTCUT (Jerry, issue #67): BANA's
 '           - Sh  - 12/21/2026 - braille template gives Ctrl+Alt+Shift+I to its Italian style, and an
 '           - Sh  - 12/21/2026 - attached template beats the add-in, so in a braille book the key marked
@@ -27288,6 +27289,8 @@ Private Function Lp_Alt_To_Box(ByVal h As Object, ByVal st As Style, ByVal boxNa
     If howMany > 1 Then box.MoveEnd wdParagraph, howMany - 1
     box.ParagraphFormat.RightIndent = Lp_Alt_Apart(st.ParagraphFormat.RightIndent, _
                                                    Lp_Alt_Beside(box, False), Lp_Alt_Beside(box, True))
+    ' The picture and its box stay on the same page (Jerry, 12/27/2026)
+    Lp_Alt_Place(h).Paragraphs(1).KeepWithNext = True
     Lp_Plain_Hide doc, wasHidden
     Lp_Alt_Write h, ""
     Set Lp_Alt_To_Box = box
