@@ -21,11 +21,12 @@ def _code(repo_root, name):
 
 
 def test_report_error_cleans_the_description_and_the_log_line(repo_root):
-    code = _code(repo_root, "Sh_Report_Error")
-    for var in ("errText", "logLine"):
+    # The log line is built by Sh_Write_Error_Log from 12/28/2026 (issue #58).
+    for var, sub in (("errText", "Sh_Report_Error"), ("logLine", "Sh_Write_Error_Log")):
+        code = _code(repo_root, sub)
         assert any(re.search(rf"\b{var}\s*=\s*Sh_One_Log_Line\(\s*{var}\s*\)", c, re.IGNORECASE)
                    for c in code), (
-            f"Sh_Report_Error must pass {var} through Sh_One_Log_Line - a description ending in "
+            f"{sub} must pass {var} through Sh_One_Log_Line - a description ending in "
             f"CR LF NUL splits its log entry and wipes the one before it (issue #24).")
 
 
@@ -82,6 +83,9 @@ def test_log_is_never_emptied_before_it_is_written(repo_root):
 def test_report_error_knows_when_the_log_was_not_written(repo_root):
     # The old Err.Number test after the call never saw a failure: an error handled under
     # Resume Next inside the sub is cleared when the sub exits.
-    code = _code(repo_root, "Sh_Report_Error")
+    code = _code(repo_root, "Sh_Write_Error_Log")
     assert any(re.search(r"If\s+Not\s+Sh_Log_Newest_First\(", c, re.IGNORECASE) for c in code), (
-        "Sh_Report_Error must use Sh_Log_Newest_First's answer to tell whether the log was written.")
+        "Sh_Write_Error_Log must use Sh_Log_Newest_First's answer to tell whether the log was written.")
+    assert any(re.search(r"logPath\s*=\s*Sh_Write_Error_Log\(", c, re.IGNORECASE)
+               for c in _code(repo_root, "Sh_Report_Error")), (
+        "Sh_Report_Error must take the log's path from Sh_Write_Error_Log.")

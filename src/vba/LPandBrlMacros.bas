@@ -18,7 +18,12 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
-' Notes:    - Sh  - 12/28/2026 - REVIEW PRODNOTES (418, 426) AND REVIEW EQUATIONS (432), chosen from
+' Notes:    - DN  - 12/28/2026 - A SAVE THAT FAILS DURING THE CONVERSION SAYS WHAT IS AND IS NOT SAVED
+'           - DN  - 12/28/2026 - (issue #58): a full disk stopped the second save with 5460 and 240 said
+'           - DN  - 12/28/2026 - nothing had been saved. The first save failing is 450 now, the second 451,
+'           - DN  - 12/28/2026 - each with the free space and what to do; 240 after a save says the book is
+'           - DN  - 12/28/2026 - saved. The log line is written by Sh_Write_Error_Log. TESTS.
+'           - Sh  - 12/28/2026 - REVIEW PRODNOTES (418, 426) AND REVIEW EQUATIONS (432), chosen from
 '           - Sh  - 12/28/2026 - another document while the box was up, reopened on the old document
 '           - Sh  - 12/28/2026 - (issue #69): closing the box brings its own document forward, and only
 '           - Sh  - 12/28/2026 - then was the document in front read. It is read first now. TEST.
@@ -40188,11 +40193,13 @@ End Function   '*** end of Sh_Ask ***
 '               An MSForms description ended in CR LF NUL and split its log entry (issue #24).
 ' Version: 1.2  Date: 10/7/2026 - asks Sh_Log_Newest_First whether the log was written (#25).
 '
+' Version: 1.3  Date: 12/28/2026 - savedNote: what to say in place of "Nothing has been saved" when
+'               the macro had saved the document before it failed. The log line is written by
+'               Sh_Write_Error_Log (issue #58).
 Public Sub Sh_Report_Error(ByVal macroName As String, ByVal errNumber As Long, _
-                           ByVal errText As String)
+                           ByVal errText As String, Optional ByVal savedNote As String = "")
     Dim atStep As String
     Dim logPath As String
-    Dim logLine As String
     Dim saidTo As String
 
     ' NOTHING IN HERE MAY RAISE. This runs on a path that has already gone wrong, and a second
@@ -40232,26 +40239,12 @@ Public Sub Sh_Report_Error(ByVal macroName As String, ByVal errNumber As Long, _
     ' The log is what makes a telephone call worth having: it survives the call, it survives a
     ' reinstall, and three lines a week apart say a fault is not a one-off - which nothing in
     ' this project could answer before.
-    logPath = Sh_Error_Log_File()
-    If logPath <> "" Then
-        logLine = Format$(Now, "yyyy-mm-dd hh:nn:ss") & "  v" & VT_VERSION & _
-                  "  " & macroName & "  err " & CStr(errNumber) & " """ & errText & """"
-        If atStep <> "" Then logLine = logLine & "  step """ & atStep & """"
-        logLine = logLine & "  " & Sh_Error_Context()
-        logLine = Sh_One_Log_Line(logLine)     ' the step and the context too: one entry, one line
+    logPath = Sh_Write_Error_Log(macroName, errNumber, errText, atStep)
 
-        ' A Function since issue #25. The Err.Number test that used to follow the call never saw
-        ' a failure: an error handled under Resume Next inside the sub is cleared when it exits,
-        ' so the user was told "written to a log file" even when it was not.
-        If Not Sh_Log_Newest_First(logPath, logLine) Then
-            logPath = ""       ' could not write it, so do not send the user looking for it
-        End If
-        Err.Clear
-    End If
-
+    If savedNote = "" Then savedNote = "Nothing has been saved. Ctrl+Z may put the document back; " _
+           & "if it looks wrong, close it without saving."
     saidTo = "VistaType LP has encountered an error." & vbCr & vbCr _
-           & "Nothing has been saved. Ctrl+Z may put the document back; if it looks wrong, " _
-           & "close it without saving." & vbCr & vbCr _
+           & savedNote & vbCr & vbCr _
            & "Version:  " & VT_VERSION & vbCr _
            & "What failed:  " & macroName & vbCr
     If atStep <> "" Then saidTo = saidTo & "Where:  " & atStep & vbCr
@@ -40291,6 +40284,130 @@ Public Sub Sh_Report_Error(ByVal macroName As String, ByVal errNumber As Long, _
 
     On Error GoTo 0
 End Sub   '*** end of Sh_Report_Error ***
+
+' One line in the error log for a failure. Answers the log's path, or "" when it could not be
+' written - so nobody is sent looking for it. Never raises.
+'
+' Author: Jerry Whittaker -  jerry@vistatypelp.org
+'
+' Version: 1.0  Date: 12/28/2026 - out of Sh_Report_Error, so 450 and 451 log too (issue #58)
+'
+Private Function Sh_Write_Error_Log(ByVal macroName As String, ByVal errNumber As Long, _
+                                    ByVal errText As String, ByVal atStep As String) As String
+    Dim logPath As String
+    Dim logLine As String
+
+    On Error Resume Next
+    logPath = Sh_Error_Log_File()
+    If logPath <> "" Then
+        logLine = Format$(Now, "yyyy-mm-dd hh:nn:ss") & "  v" & VT_VERSION & _
+                  "  " & macroName & "  err " & CStr(errNumber) & " """ & errText & """"
+        If atStep <> "" Then logLine = logLine & "  step """ & atStep & """"
+        logLine = logLine & "  " & Sh_Error_Context()
+        logLine = Sh_One_Log_Line(logLine)     ' the step and the context too: one entry, one line
+
+        ' A Function since issue #25. The Err.Number test that used to follow the call never saw
+        ' a failure: an error handled under Resume Next inside the sub is cleared when it exits,
+        ' so the user was told "written to a log file" even when it was not.
+        If Not Sh_Log_Newest_First(logPath, logLine) Then
+            logPath = ""       ' could not write it, so do not send the user looking for it
+        End If
+        Err.Clear
+    End If
+    Sh_Write_Error_Log = logPath
+    On Error GoTo 0
+End Function   '*** end of Sh_Write_Error_Log ***
+
+' A size for the user: 312 gives "312 MB", 1536 gives "1.5 GB".
+'
+' Version: 1.0  Date: 12/28/2026
+Private Function Sh_MB_Words(ByVal mb As Double) As String
+    If mb >= 1024 Then
+        Sh_MB_Words = Format$(mb / 1024, "0.0") & " GB"
+    Else
+        Sh_MB_Words = Format$(mb, "0") & " MB"
+    End If
+End Function   '*** end of Sh_MB_Words ***
+
+' Free space, in MB, on the drive a path is on, and the drive's name. -1 when Word's path is not a
+' drive (a book opened from OneDrive has a web address) or it cannot be read. Never raises.
+'
+' Version: 1.0  Date: 12/28/2026
+Private Function Sh_Free_MB(ByVal onPath As String, ByRef driveName As String) As Double
+    Dim fso As Object
+
+    Sh_Free_MB = -1
+    driveName = ""
+    On Error Resume Next
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    driveName = fso.GetDriveName(onPath)
+    If driveName <> "" Then Sh_Free_MB = fso.GetDrive(driveName).AvailableSpace / 1048576#
+    If Err.Number <> 0 Then
+        Sh_Free_MB = -1
+        driveName = ""
+    End If
+    Err.Clear
+    On Error GoTo 0
+End Function   '*** end of Sh_Free_MB ***
+
+' The words of 450 (again = False: the converted book could not be saved at all) and 451 (again =
+' True: it was saved, and the save after Format Equations failed). Issue #58: a full disk stopped
+' the second save with 5460, "A file error has occurred", and 240 said nothing had been saved.
+'
+' Word writes a whole new copy of a book before it lets go of the old one, so the drive needs as
+' much room again as the book takes, and a quarter more to be safe. Below that a full disk is called
+' the likely cause; otherwise it is only offered. Word's own words are given either way.
+' bookMB = 0: size not known. freeMB = -1: free space not known. notFormatted: MathType could not
+' format the equations, so 451 must not say that it did. forBraille: MathType's sizes first.
+'
+' Version: 1.0  Date: 12/28/2026
+Private Function Sh_Save_Failed_Text(ByVal again As Boolean, ByVal bookName As String, _
+                                     ByVal driveName As String, ByVal freeMB As Double, _
+                                     ByVal bookMB As Double, ByVal errText As String, _
+                                     ByVal toFormat As Boolean, ByVal notFormatted As Boolean, _
+                                     ByVal forBraille As Boolean) As String
+    Dim t As String, need As Double, where As String, fmt As String
+
+    fmt = "click Format Equations on the MathType tab"
+    If forBraille Then fmt = "set MathType's sizes to Factory Settings (in MathType: Size, then Define), then " & fmt
+
+    If Not again Then
+        t = "The converted book has not been saved yet, but it is not lost. It is open in Word. Do not close it."
+    ElseIf notFormatted Then
+        t = "The converted book is safe. It was saved as " & bookName & "." & vbCr & vbCr & _
+            "MathType could not format the equations, and Word could not save the book a second time."
+    Else
+        t = "The converted book is safe. It was saved as " & bookName & " before MathType formatted the equations." & vbCr & vbCr & _
+            "Word could not save it again with the equations formatted."
+    End If
+    t = t & vbCr & vbCr & "Word gave this reason: " & errText & vbCr & vbCr
+
+    need = bookMB * 1.25
+    where = "the drive you are saving to"
+    If driveName <> "" Then where = "drive " & driveName
+    If bookMB > 0 And freeMB >= 0 And freeMB < need Then
+        t = t & "The cause is most likely a full disk. Drive " & driveName & " has " & Sh_MB_Words(freeMB) & _
+            " free, and this book needs about " & Sh_MB_Words(need) & " to be saved."
+    Else
+        t = t & "A full disk can cause this."
+        If freeMB >= 0 Then t = t & " Drive " & driveName & " has " & Sh_MB_Words(freeMB) & " free."
+    End If
+
+    t = t & vbCr & vbCr & "What to do:" & vbCr & _
+        "1. Leave the book open in Word." & vbCr & _
+        "2. Make room on " & where & ": delete or move files you do not need, then empty the Recycle Bin." & vbCr
+    If Not again Then
+        t = t & "3. Click in the book, press Ctrl+S and save it as a Word document (.docx)."
+        If toFormat Then t = t & vbCr & "4. To format the equations, " & fmt & ". Then save the book again."
+    ElseIf notFormatted Then
+        t = t & "3. To format the equations, " & fmt & "." & vbCr & _
+            "4. Click in the book and press Ctrl+S."
+    Else
+        t = t & "3. Click in the book and press Ctrl+S." & vbCr & vbCr & _
+            "If you close the book without saving it, only the formatting is lost. Open the saved book, then " & fmt & "."
+    End If
+    Sh_Save_Failed_Text = t
+End Function   '*** end of Sh_Save_Failed_Text ***
 
 ' The log, NEWEST FIRST and at most VT_ERROR_LOG_MAX lines. Jerry's call, 8/26/2026.
 '
@@ -42966,6 +43083,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
 '
 ' Automatically converts an .xml (NIMAS or DAISY) file into a Word Document with reference pages tagged with $pg
 '
+' Version: 4.9  Date: 12/28/2026 - A SAVE THAT FAILS SAYS SO (issue #58): 450 when the first save fails, 451 when the save after Format Equations does, in place of 240 and its "Nothing has been saved"
 ' Version: 4.8  Date: 12/18/2026 - .svg equation pictures are made into PNGs by Word before MathType equations go in, so those equations are no longer blank and a braille book of them skips Format Equations as a JPEG book does; 437 and the factory settings stay for any equation still blank (Sh_MathML_Put_In, Sh_Svg_Stand_Ins; Jerry)
 ' Version: 4.7  Date: 12/16/2026 - a braille book with MathType equations that are empty on the page (no picture, or one Word cannot use, such as .svg) is now formatted by MathType after the save, with MathType's factory settings; message 437 says so in place of 295 (Jerry)
 ' Version: 4.6  Date: 12/14/2026 - a note at the top of the book when equations have a square root sign typed as a symbol in front of a number (Jerry)
@@ -43041,6 +43159,11 @@ Sub Sh_Convert_XML_File_To_Word_Document()
     Dim errNum As Long, errText As String, bookGone As Boolean
     Dim mtFormat As Boolean, saveDeclined As Boolean, saveLine As String
     Dim lpNote As String, mtSkip As Boolean
+    ' How far the saves have got, for ConvertFailed (issue #58): 0 not saved, 1 the first save under
+    ' way, 2 saved, 3 the save after Format Equations under way, 4 saved again.
+    Dim saveStage As Long
+    Dim driveName As String, freeMB As Double, bookMB As Double
+    Dim mtFailed As Boolean    ' MathType could not format the equations
 
     ' EVERY route out of here from this point on goes through ConvertFailed (Jerry, 9/17/2026).
     ' Until today this macro had no handler at all, so a failure anywhere in it reached the
@@ -43734,7 +43857,10 @@ SaveTheFile:
             doc.Activate
 
             ' 3. Execute the save on the SAME dialog object so the typed name is used
+            saveStage = 1
             dlgSaveAs.Execute
+            ' Not measured whether .Execute always raises when Word cannot write the file. No path = not saved.
+            If doc.Path <> "" Then saveStage = 2
 
             ' 4. Keep the message up for a brief moment so they see it finish
             Sh_PauseSeconds 1
@@ -43746,7 +43872,9 @@ SaveTheFile:
         Sh_Spin_DoEvents
         Sh_PauseSeconds 0.5   'brief tick so the status form paints
 
+        saveStage = 1
         doc.Save
+        saveStage = 2
     End If
 
 FormatTheEquations:
@@ -43835,6 +43963,9 @@ FormatTheEquations:
             End If
         End If
 
+        ' Save As declined, then Ctrl+S pressed while 402 waited: the book is saved after all.
+        If saveStage < 2 And doc.Path <> "" Then saveStage = 2
+
         ' THE BAR'S HOME BECOMES THE BOOK from here on (Jerry, 10/27/2026). The bar was opened over
         ' the document in front at the start - the blank Document1, often - and every
         ' Sh_Progress_Show and the Sh_Progress_Close bring THAT document forward and give the bar
@@ -43866,6 +43997,7 @@ FormatTheEquations:
             ' Braille gets MathType's standard Times New Roman 12 point, not the transcriber's own
             ' MathType settings, which may be set for large print (Jerry, 10/22/2026).
             If Not Sh_MathType_Format_Equations(finalDoc, (Sh_GP_String_2 = "BRL")) Then
+                mtFailed = True
                 If mathNote <> "" Then mathNote = mathNote & vbCr & vbCr
                 mathNote = mathNote & "MathType could not be reached to format the equations, " & _
                            Sh_MathML_Still_Shows(Sh_Math_MT_Count, Sh_Math_MT_Blank) & " To finish them, open the MathType tab and " & _
@@ -43884,11 +44016,13 @@ FormatTheEquations:
         Application.Options.CheckSpellingAsYouType = spell_Prev
         Application.Options.Pagination = pag_Prev
 
+        If saveStage = 2 And Not mtSkip Then saveStage = 3
         If doc.Path <> "" And Not mtSkip Then
             Sh_Progress_Say 96, "Saving the book again, with the equations formatted."
             Sh_Spin_DoEvents
             doc.Save
         End If
+        If saveStage = 3 Then saveStage = 4
 
         ' Format Equations leaves the screen off (Sh_MathType_Format_Equations switches it off
         ' after MathType). Back on and painted before the bar closes and the book comes forward,
@@ -44047,6 +44181,32 @@ ConvertFailed:
                "If the book was saved, open the saved book. If not, run the conversion again and " & _
                "leave the book open until the progress bar has gone.", _
                "VistaType LP (403)"
+        Exit Sub
+    End If
+    ' A SAVE THAT FAILED (issue #58) gets its own message, with what is and is not on disk and what
+    ' to do, not 240 - its "Nothing has been saved. Ctrl+Z may put the document back" was wrong
+    ' both times. It goes in the error log as 240's do.
+    If (saveStage = 1 Or saveStage = 3) And Not finalDoc Is Nothing Then
+        errText = Sh_One_Log_Line(errText)
+        Sh_Write_Error_Log "Sh_Convert_XML_File_To_Word_Document", errNum, errText, Sh_Last_Activity
+        Sh_Last_Activity = ""
+        On Error Resume Next
+        If saveStage = 3 Then bookMB = FileLen(finalDoc.FullName) / 1048576#
+        ' -1 and no name on a first save: which drive was picked in Save As is not known here, and
+        ' naming another one would send the user to make room in the wrong place.
+        freeMB = Sh_Free_MB(finalDoc.Path, driveName)
+        Err.Clear
+        On Error GoTo 0
+        Sh_Say Sh_Save_Failed_Text(saveStage = 3, finalDoc.Name, driveName, freeMB, bookMB, errText, _
+                                   mtFormat, mtFailed, (Sh_GP_String_2 = "BRL")), _
+               IIf(saveStage = 3, "VistaType LP (451)", "VistaType LP (450)")
+        Exit Sub
+    End If
+    ' Anything else that failed after a save: 240, without saying that nothing has been saved.
+    If saveStage >= 2 Then
+        Sh_Report_Error "Sh_Convert_XML_File_To_Word_Document", errNum, errText, _
+            "The converted book was saved before this happened. If the book on the screen looks wrong, " & _
+            "close it without saving and open the saved book."
         Exit Sub
     End If
     Sh_Report_Error "Sh_Convert_XML_File_To_Word_Document", errNum, errText

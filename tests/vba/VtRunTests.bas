@@ -182,6 +182,10 @@ Public Sub VtRunAllTests()
     Set Suite = TestImportPageNumTabs_Suite()
     Reporter.ListenTo Suite
 
+    Reporter.Trace "building A save that fails during the conversion (issue #58)"
+    Set Suite = TestSaveFailed_Suite()
+    Reporter.ListenTo Suite
+
     Reporter.Trace "building Equation Review"
     Set Suite = TestEquationReview_Suite()
     Reporter.ListenTo Suite
