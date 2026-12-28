@@ -22,6 +22,7 @@ Attribute VB_Name = "LPandBrlMacros"
 '           - Sh  - 12/28/2026 - another document while the box was up, reopened on the old document
 '           - Sh  - 12/28/2026 - (issue #69): closing the box brings its own document forward, and only
 '           - Sh  - 12/28/2026 - then was the document in front read. It is read first now. TEST.
+'           - LP  - 12/28/2026 - LOCATE THIS PICTURE (404) had the same fault (issue #70), same cure. TEST.
 '           - LP  - 12/27/2026 - PRODNOTES AND ALT-TEXT ON THE LARGE PRINT TAB (Jerry): the File Cleanup
 '           - LP  - 12/27/2026 - button Prodnote Review is now Prodnotes and Alt-Text, as on the braille tab.
 '           - LP  - 12/27/2026 - It asks Prodnotes or Alt-Text (438). Prodnotes opens Prodnote Review (425)
@@ -31118,6 +31119,8 @@ End Function   '***** end of Lp_Same_Pic_Count *****
 '
 ' Author: Jerry Whittaker - jerry@vistatypelp.org
 '
+' Version: 1.2  Date: 12/28/2026 - chosen from another document with the box up, it looks in that
+'                               document, not in the old one (issue #70)
 ' Version: 1.1  Date: 11/1/2026 - from review: choosing the button with the box up reads the
 '                               clipboard again instead of bringing back the old list; a floating
 '                               picture on the clipboard gets 413, not "no picture" (405)
@@ -31142,7 +31145,9 @@ Public Sub Lp_Locate_Picture()
     ' One list of copies at a time, so nobody has to tell which one Next walks.
     If Lp_Locp_IsOn Then
         If Lp_Locp_Busy Then Exit Sub
+        Set book = ActiveDocument              ' first: closing the box brings ITS document forward
         Lp_Locp_Finish
+        Sh_Focus_Document book
     End If
 
     ' WHERE TO LOOK: the selection, or the whole book when nothing is selected - a placed cursor,
