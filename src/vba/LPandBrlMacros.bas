@@ -18,7 +18,11 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
-' Notes:    - LP  - 12/27/2026 - PRODNOTES AND ALT-TEXT ON THE LARGE PRINT TAB (Jerry): the File Cleanup
+' Notes:    - Sh  - 12/28/2026 - REVIEW PRODNOTES (418, 426) AND REVIEW EQUATIONS (432), chosen from
+'           - Sh  - 12/28/2026 - another document while the box was up, reopened on the old document
+'           - Sh  - 12/28/2026 - (issue #69): closing the box brings its own document forward, and only
+'           - Sh  - 12/28/2026 - then was the document in front read. It is read first now. TEST.
+'           - LP  - 12/27/2026 - PRODNOTES AND ALT-TEXT ON THE LARGE PRINT TAB (Jerry): the File Cleanup
 '           - LP  - 12/27/2026 - button Prodnote Review is now Prodnotes and Alt-Text, as on the braille tab.
 '           - LP  - 12/27/2026 - It asks Prodnotes or Alt-Text (438). Prodnotes opens Prodnote Review (425)
 '           - LP  - 12/27/2026 - as before. Alt-Text opens Alt-Text Review (439): Review/Edit/Delete Alt-Text
@@ -25716,6 +25720,8 @@ End Sub  '***** end of Lp_Review_Prodnotes *****
 ' Opens the box - Review Prodnotes (418), or with forLP the large print one (426) - on the book in
 ' front, or brings it back. One run at a time: opening the other box ends the run in this one.
 '
+' Version: 1.3  Date: 12/28/2026 - chosen from another document with the box up, it opens on that
+'                                document, not on the old one (issue #69)
 ' Version: 1.2  Date: 12/6/2026 - the large print box (426) titles its messages VistaType LP on any
 '                                book, now that it opens without the large print template
 ' Version: 1.1  Date: 11/8/2026 - the words of 419 are Dx_Rvp_None_Found_Text, shared with Convert
@@ -25738,7 +25744,9 @@ Private Sub Dx_Rvp_Open(ByVal forLP As Boolean)
             Dx_Rvp_Move True, True
             Exit Sub
         End If
+        Set book = ActiveDocument              ' first: closing the box brings ITS document forward
         Dx_Rvp_Finish
+        Sh_Focus_Document book
     End If
 
     Set book = ActiveDocument
@@ -31747,6 +31755,8 @@ End Function  '***** end of Sh_Eqr_Label *****
 ' opening again carries on where the transcriber was. Already up: on the same book and kind it is
 ' brought back where it was; otherwise the old run ends and this one starts.
 '
+' Version: 1.1  Date: 12/28/2026 - chosen from another document with the box up, it opens on that
+'                                document, not on the old one (issue #69)
 ' Version: 1.0  Date: 12/6/2026
 Private Sub Sh_Eqr_Open(ByVal kind As Long)
     Dim book As Document
@@ -31761,7 +31771,9 @@ Private Sub Sh_Eqr_Open(ByVal kind As Long)
             Sh_Eqr_Move True, True
             Exit Sub
         End If
+        Set book = ActiveDocument              ' first: closing the box brings ITS document forward
         Sh_Eqr_Finish
+        Sh_Focus_Document book
     End If
 
     Set book = ActiveDocument
