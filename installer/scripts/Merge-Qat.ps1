@@ -308,17 +308,43 @@ function Remove-OurTabs($doc, $tabsNode) {
     return $removed
 }
 
+# The add-in buttons VistaType LP itself puts on a toolbar: those in the templates handed in, and
+# those the last install's manifest says it wrote (which covers one since dropped from a template).
+function Get-OurToolbarNames([string]$target, $items) {
+    $names = @()
+    foreach ($it in $items) {
+        $idQ = $it.GetAttribute("idQ"); if (-not $idQ) { continue }
+        $p, $l = Split-IdQ $idQ
+        if ($p -eq "x1") { $names += $l }
+    }
+    $man = "$target.vtqatmanifest"
+    if (Test-Path -LiteralPath $man) {
+        foreach ($line in (Get-Content -LiteralPath $man -Encoding UTF8)) {
+            if ($line -match '^item=[^|]*\|.*LPandBRL\.dotm\|([^|]+)$') { $names += $Matches[1] }
+        }
+    }
+    return $names
+}
+
 # --- the entries a previous VistaType install laid down, for Mine/Restore to take back out ---
-function Remove-OurEntries($doc, $shared, $fullItems) {
+function Remove-OurEntries($doc, $shared, $fullItems, $ourNames) {
     $removed = 0
     $existing = Get-Elements $shared
 
-    # 1) Anything whose namespace is the add-in itself is unambiguously ours.
+    # 1) An add-in button is ours only if an install puts it there. Any other one the transcriber
+    #    added by hand (right-click, Add to Quick Access Toolbar), and it stays where they put it
+    #    (issue #51: every one used to be removed, on every reinstall). One that points at some
+    #    other copy of the add-in does nothing any more, so it goes as before.
     foreach ($c in $existing) {
         $idQ = $c.GetAttribute("idQ"); if (-not $idQ) { continue }
         $p, $l = Split-IdQ $idQ
         $uri = Resolve-Uri $doc $p
-        if ($uri -and $uri -like "*LPandBRL.dotm") { [void]$shared.RemoveChild($c); $removed++ }
+        if (-not $uri -or $uri -notlike "*LPandBRL.dotm") { continue }
+        if ($uri -eq $DotmPath -and $ourNames -notcontains $l) {
+            Write-Log "  kept a VistaType LP button the user added: $l"
+            continue
+        }
+        [void]$shared.RemoveChild($c); $removed++
     }
 
     # 2) The built-in Word entries the curated toolbar imposes are indistinguishable from a
@@ -454,10 +480,11 @@ function Apply-One([string]$Target) {
         if ($FullTemplate -and (Test-Path -LiteralPath $FullTemplate)) {
             $fullItems = (Load-Template $FullTemplate).Items
         }
-        $stripped = Remove-OurEntries $doc $shared $fullItems
+        $icons = Load-Template $IconsTemplate
+        $ourNames = Get-OurToolbarNames $Target (@($fullItems) + @($icons.Items) | Where-Object { $_ })
+        $stripped = Remove-OurEntries $doc $shared $fullItems $ourNames
         if ($stripped -gt 0) { Write-Log "  removed $stripped entry(ies) left by a previous VistaType install" }
 
-        $icons = Load-Template $IconsTemplate
         $have = @{}
         foreach ($c in (Get-Elements $shared)) {
             $idQ = $c.GetAttribute("idQ"); if (-not $idQ) { continue }

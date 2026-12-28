@@ -9,7 +9,9 @@ installed, silently discarding every icon -- and every ribbon customization -- t
 added in the months since. An uninstaller has no business undoing work that was never ours.
 
 So instead:
-  * Merge-Qat wrote a manifest of exactly what it put there. Remove exactly that.
+  * Merge-Qat wrote a manifest of exactly what it put there. Remove exactly that, and any other
+    button pointing at LPandBRL.dotm: the user added it by hand, and reinstalls keep it (issue
+    #51), but with the add-in gone it does nothing.
   * No manifest (installed by 3.0.32 or earlier)? Fall back to identifying our entries by
     namespace: their idQ prefix resolves to the path of LPandBRL.dotm.
   * If removing our entries would leave the toolbar EMPTY, VistaType had replaced it whole
@@ -90,6 +92,14 @@ function Shared-Of($doc) {
     $ns = New-Object System.Xml.XmlNamespaceManager($doc.NameTable)
     $ns.AddNamespace("mso", $MSO)
     return $doc.SelectSingleNode("//mso:qat/mso:sharedControls", $ns)
+}
+
+# Does this toolbar entry point at the add-in?
+function Test-AddInEntry($doc, $el) {
+    $idQ = $el.GetAttribute("idQ"); if (-not $idQ) { return $false }
+    $p, $l = Split-IdQ $idQ
+    $uri = Resolve-Uri $doc $p
+    return [bool]($uri -and $uri -like "*LPandBRL.dotm")
 }
 
 # --- take VistaType's tabs off the user's ribbon ---
@@ -184,22 +194,16 @@ function Clean-One([string]$Target) {
 
     $removed = 0
     foreach ($c in (Get-Elements $shared)) {
-        $isOurs = $false
-        if ($ourKeys.Count -gt 0) {
+        # A button pointing at the add-in goes whether or not the manifest lists it.
+        $isOurs = Test-AddInEntry $doc $c
+        if ($isOurs) {
+        } elseif ($ourKeys.Count -gt 0) {
             $k = Key $doc $c
             if ($k -and $ourKeys.ContainsKey($k)) { $isOurs = $true }
         } else {
-            # Fallback: our controls are the ones whose namespace IS the add-in, plus the
-            # legacy VT_ markers from an older scheme.
+            # No manifest: the legacy VT_ markers from an older scheme are ours as well.
             $idQ = $c.GetAttribute("idQ")
-            if ($idQ) {
-                $isOurs = ($idQ -like "x1:VT_*" -or $idQ -like "msox:VT_*")
-                if (-not $isOurs) {
-                    $p, $l = Split-IdQ $idQ
-                    $uri = Resolve-Uri $doc $p
-                    if ($uri -and $uri -like "*LPandBRL.dotm") { $isOurs = $true }
-                }
-            }
+            if ($idQ) { $isOurs = ($idQ -like "x1:VT_*" -or $idQ -like "msox:VT_*") }
         }
         if ($isOurs) { [void]$shared.RemoveChild($c); $removed++ }
     }
@@ -233,6 +237,7 @@ function Clean-One([string]$Target) {
             foreach ($c in (Get-Elements $bakShared)) {
                 $k = Key $bakDoc $c
                 if ($k -and $keptKeys.ContainsKey($k)) { continue }   # already there
+                if (Test-AddInEntry $bakDoc $c) { continue }          # does nothing without the add-in
                 # Carry across the namespace declaration this entry's prefix depends on,
                 # or its idQ would dangle in the live document.
                 $idQ = $c.GetAttribute("idQ")

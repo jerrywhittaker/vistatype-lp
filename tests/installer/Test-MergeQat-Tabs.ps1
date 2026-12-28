@@ -23,6 +23,11 @@ Cases:
      add-in's buttons, come through two installs, a Restore and an uninstall unchanged.
      Remove-Qat.ps1 and the two qat-*.officeUI files must be beside Merge-Qat.ps1
      (they are, in an unzipped Script Install).
+  6. Issue #51 (12/28/2026): a VistaType LP button the user added to the toolbar by hand stays, in
+     its place, through reinstalls in Mine and through Restore when it is in the saved toolbar;
+     the eight VistaType LP icons are there once each, after it; a button an earlier install wrote
+     and one pointing at another copy of the add-in still go. An uninstall takes the hand-added
+     button off and leaves the user's own toolbar. The same files as case 5.
 #>
 param(
     [Parameter(Mandatory=$true)][string]$MergeScript,
@@ -174,6 +179,86 @@ try {
         -IconsTemplate $icons -TabsTemplate $TabsTemplate -TargetPaths $c5 | Out-Null
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir "Remove-Qat.ps1") -TargetPaths $c5 | Out-Null
     Check-Accents "uninstall" $c5
+
+    # ---- 6. issue #51: VistaType LP buttons the user put on the toolbar by hand ---------------
+    $dotm = Join-Path $root "Microsoft\Word\STARTUP\LPandBRL.dotm"
+    $iconNames = @([regex]::Matches([IO.File]::ReadAllText($icons), 'idQ="x1:(btn_[^"]+)"') | ForEach-Object { $_.Groups[1].Value })
+    function Invoke-Qat($mode, $target) {
+        & powershell -NoProfile -ExecutionPolicy Bypass -File $MergeScript -Mode $mode -Tabs Install -FullTemplate $full `
+            -IconsTemplate $icons -TabsTemplate $TabsTemplate -TargetPaths $target | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Merge-Qat.ps1 -Mode $mode exited $LASTEXITCODE" }
+    }
+    # The visible toolbar as short names, in order: "mso:Bold", "vt:btn_...", separators left out.
+    function Read-Bar($path) {
+        $r = Read-Ribbon $path
+        foreach ($c in $r.Doc.SelectNodes("//mso:sharedControls/mso:control", $r.Ns)) {
+            $p, $l = $c.GetAttribute("idQ").Split(":")
+            if ($p -eq "mso") { "mso:$l" }
+            elseif ($r.Doc.DocumentElement.GetNamespaceOfPrefix($p) -eq $dotm) { "vt:$l" }
+            else { "other:$l" }
+        }
+    }
+    function Same($a, $b) { return ((@($a) -join ",") -ceq (@($b) -join ",")) }
+    $theirs = @("mso:Bold", "vt:btn_Dx_Delete_Prodnotes_TEST", "mso:Italic")
+    $wantBar = $theirs + @($iconNames | ForEach-Object { "vt:$_" })
+    $handBar = '<mso:customUI xmlns:mso="' + $MSO + '" xmlns:x1="' + $dotm + '" xmlns:x4="C:\Old\LPandBRL.dotm"><mso:ribbon>' +
+        '<mso:qat><mso:sharedControls><mso:control idQ="mso:Bold" visible="true"/>' +
+        '<mso:control idQ="x1:btn_Dx_Delete_Prodnotes_TEST" visible="true"/>' +
+        '<mso:control idQ="x4:btn_Old_Copy_TEST" visible="true"/>' +
+        '<mso:control idQ="mso:Italic" visible="true"/></mso:sharedControls></mso:qat></mso:ribbon></mso:customUI>'
+
+    Check "6 #51: the icons file holds 8 VistaType LP icons" ($iconNames.Count -eq 8)
+    $c6 = New-Case "hand-added" $handBar
+    Invoke-Qat "Mine" $c6
+    Check "6 #51: Mine: their button kept in its place, dead one gone, icons after" (Same (Read-Bar $c6) $wantBar)
+    Invoke-Qat "Mine" $c6
+    Check "6 #51: Mine again: nothing lost, nothing doubled" (Same (Read-Bar $c6) $wantBar)
+    # An icon an earlier install wrote and no template has any more: its manifest line says so.
+    $t = [IO.File]::ReadAllText($c6).Replace("btn_Dx_Delete_Prodnotes_TEST", "btn_Retired_TEST")
+    [IO.File]::WriteAllText($c6, $t, (New-Object Text.UTF8Encoding $false))
+    Add-Content -LiteralPath "$c6.vtqatmanifest" -Value "item=control|$dotm|btn_Retired_TEST" -Encoding UTF8
+    Invoke-Qat "Mine" $c6
+    Check "6 #51: Mine: a retired icon VistaType LP wrote still goes" (Same (Read-Bar $c6) (@("mso:Bold", "mso:Italic") + @($iconNames | ForEach-Object { "vt:$_" })))
+
+    # Standard toolbar, a button added to it by hand, then "keep mine".
+    $c7 = New-Case "hand-added-vista" $empty
+    Invoke-Qat "Vista" $c7
+    $r = Read-Ribbon $c7
+    $bar = $r.Doc.SelectSingleNode("//mso:sharedControls", $r.Ns)
+    $el = $r.Doc.CreateElement("mso", "control", $MSO)
+    $pfx7 = $r.Doc.DocumentElement.GetPrefixOfNamespace($dotm)
+    $el.SetAttribute("idQ", "${pfx7}:btn_Dx_Delete_Prodnotes_TEST"); $el.SetAttribute("visible", "true")
+    [void]$bar.AppendChild($el); $r.Doc.Save($c7)
+    Invoke-Qat "Mine" $c7
+    Check "6 #51: standard toolbar then Mine: standard one out, their button kept" (Same (Read-Bar $c7) (@("vt:btn_Dx_Delete_Prodnotes_TEST") + @($iconNames | ForEach-Object { "vt:$_" })))
+
+    $c8 = New-Case "hand-added-restore" $handBar
+    Invoke-Qat "Vista" $c8
+    Invoke-Qat "Restore" $c8
+    Check "6 #51: Restore: the saved toolbar back with their button in it" (Same (Read-Bar $c8) $wantBar)
+
+    # Uninstall: the add-in is gone, so a button for it goes too, and their own toolbar is left.
+    function Invoke-Remove($target) {
+        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir "Remove-Qat.ps1") -TargetPaths $target | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "Remove-Qat.ps1 exited $LASTEXITCODE" }
+    }
+    Invoke-Remove $c8
+    Check "6 #51: uninstall after Restore: only their Word buttons left" (Same (Read-Bar $c8) @("mso:Bold", "mso:Italic"))
+    # Standard toolbar over a saved one, a button added by hand, Mine, uninstall: the saved one back.
+    $c9 = New-Case "hand-added-uninstall" ($handBar -replace '<mso:control idQ="x[14]:[^>]*/>', '')
+    Invoke-Qat "Vista" $c9
+    $r = Read-Ribbon $c9
+    $el = $r.Doc.CreateElement("mso", "control", $MSO)
+    $el.SetAttribute("idQ", $r.Doc.DocumentElement.GetPrefixOfNamespace($dotm) + ":btn_Dx_Delete_Prodnotes_TEST"); $el.SetAttribute("visible", "true")
+    [void]$r.Doc.SelectSingleNode("//mso:sharedControls", $r.Ns).AppendChild($el); $r.Doc.Save($c9)
+    Invoke-Qat "Mine" $c9
+    Invoke-Remove $c9
+    Check "6 #51: uninstall after standard, then Mine: the saved toolbar back" (Same (Read-Bar $c9) @("mso:Bold", "mso:Italic"))
+    # A saved toolbar holding a button for the add-in: put back without it.
+    $c10 = New-Case "saved-has-button" $handBar
+    Invoke-Qat "Vista" $c10
+    Invoke-Remove $c10
+    Check "6 #51: uninstall after standard: no dead button from the saved toolbar" (Same (Read-Bar $c10) @("mso:Bold", "mso:Italic"))
 }
 finally {
     Remove-Item -Recurse -Force $root -ErrorAction SilentlyContinue
