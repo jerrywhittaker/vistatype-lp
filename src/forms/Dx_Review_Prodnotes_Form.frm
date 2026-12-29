@@ -17,8 +17,8 @@ Attribute VB_Exposed = False
 '
 ' Version: 1.0  Date: 11/7/2026
 '
-' Review Prodnotes (418), opened by the Review/Edit/Delete Prodnotes button on Prodnotes and
-' Alt-Text (417) - Jerry, 11/7/2026. It stays open - shown with .Show vbModeless by
+' Review Prodnotes (418), opened by the Review/Edit/Delete Prodnotes button on Prodnote
+' Review (417) - Jerry, 11/7/2026. It stays open - shown with .Show vbModeless by
 ' Dx_Review_Prodnotes - so the transcriber can read and edit each prodnote in the book between
 ' presses. Every button calls a macro in LPandBrlMacros; nothing here touches the book.
 '

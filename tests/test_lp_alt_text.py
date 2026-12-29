@@ -46,7 +46,7 @@ def test_both_converts_ask_for_the_template_first(repo_root):
     """Jerry: an error message if the LP template is not attached."""
     assert "VistaType LP (135)" in code(repo_root, "Lp_Alt_Has_Template")
     whole = code(repo_root, "Lp_Convert_All_Alt_Text_To_Box")
-    assert whole.index("Lp_Alt_Has_Template") < whole.index("Lp_Alt_Collect") < whole.index(".Show")
+    assert whole.index("Lp_Alt_Has_Template") < whole.index(".Show") < whole.index("Lp_Alt_Convert_Whole")
     one = code(repo_root, "Lp_Alt_Box_Convert")
     assert one.index("Lp_Alt_Has_Template") < one.index("Lp_Alt_To_Box")
 
@@ -78,9 +78,10 @@ def test_typed_alt_text_is_saved_before_the_picture_is_left(repo_root):
 
 def test_the_whole_book_jobs_close_the_review_box(repo_root):
     """Left open, 440 would go on showing words the pictures no longer have."""
-    for name in ("Lp_Convert_All_Alt_Text_To_Box", "Lp_Delete_All_Alt_Text"):
+    for name in ("Lp_Convert_All_Alt_Text_To_Box", "Dx_Convert_All_Alt_Text_To_TN", "Lp_Alt_Delete_All"):
         body = code(repo_root, name)
-        assert body.index("If Lp_Alt_IsOn Then Lp_Alt_Finish") < body.index("Lp_Alt_Collect"), name
+        looks = "Lp_Alt_Convert_Whole" if name.startswith("Lp_Convert") else "Lp_Alt_Collect"
+        assert body.index("If Lp_Alt_IsOn Then Lp_Alt_Finish") < body.index(looks), name
 
 
 def test_a_refused_save_stays_on_the_picture(repo_root):
@@ -103,10 +104,13 @@ def test_saving_or_closing_the_document_saves_what_was_typed(repo_root):
 
 def test_the_document_in_front_stays_in_front(repo_root):
     """Closing the review box brings its own document forward, which may be another one."""
-    for name in ("Lp_Convert_All_Alt_Text_To_Box", "Lp_Delete_All_Alt_Text", "Lp_Review_Alt_Text"):
+    for name in ("Lp_Convert_All_Alt_Text_To_Box", "Dx_Convert_All_Alt_Text_To_TN", "Lp_Alt_Delete_All",
+                 "Lp_Alt_Open"):
         body = code(repo_root, name)
         assert body.index("Set book = ActiveDocument") < body.index("Lp_Alt_Finish") \
-            < body.index("Sh_Focus_Document book") < body.index("Lp_Alt_Collect"), name
+            < body.index("Sh_Focus_Document book"), name
+        looks = "Lp_Alt_Convert_Whole" if name.startswith("Lp_Convert") else "Lp_Alt_Collect"
+        assert body.index("Sh_Focus_Document book") < body.index(looks), name
 
 
 def test_a_click_is_matched_to_the_right_picture(repo_root):
@@ -117,14 +121,14 @@ def test_a_click_is_matched_to_the_right_picture(repo_root):
 
 
 def test_delete_all_asks_first(repo_root):
-    body = code(repo_root, "Lp_Delete_All_Alt_Text")
+    body = code(repo_root, "Lp_Alt_Delete_All")
     assert body.index("Sh_Ask(") < body.index("Lp_Alt_Delete_Hits")
 
 
 def test_the_cursor_watch_is_wired_and_only_the_newest_box_watches(repo_root):
     events = (repo_root / "src" / "vba" / "VtEvents.cls").read_bytes().decode("latin-1")
     assert re.search(r"^\s*Lp_Alt_Watch_Cursor Sel\s*$", events, re.M)
-    assert 'Sh_Box_On_Top() <> "lalt"' in code(repo_root, "Lp_Alt_Watch_Cursor")
+    assert 'Sh_Box_On_Top() <> IIf(Lp_Alt_ForBrl, "dalt", "lalt")' in code(repo_root, "Lp_Alt_Watch_Cursor")
 
 
 def test_note_361_names_the_button(repo_root):

@@ -9,8 +9,8 @@
        3.0.363: "clicking the Braille Macros tab did nothing."
        DO NOT TRY IT AGAIN. Anything that has to happen when a transcriber reaches for the
        braille tools belongs in Dx_Is_BANA_Template_Attached, which the braille buttons
-       run first (the Prodnotes and Alt-Text menu form, 417, does not: its macros check for
-       themselves, and three of the four work on any book). -->
+       run first (Prodnotes and Alt-Text, 452, does not: the macros on its two menus check for
+       themselves, and most of them work on any book). -->
   <ribbon>
     <tabs>
     <tab id="tab_Braille_Macros" label="Braille Macros" insertBeforeMso="TabInsert" getVisible="VtTabVisible">
@@ -20,7 +20,8 @@
       <group id="grp_mso_c1_18AD7D7A" label="File Cleanup" autoScale="true">
         <button id="btn_Dx_File_Fix_Sequence" label="Full File Cleanup" imageMso="FormatPainter" onAction="RibbonAction" tag="Dx_File_Fix_Sequence"/>
         <button id="btn_Dx_Selected_File_CleanUp" label="Selection Clean Up" imageMso="SelectRecord" onAction="RibbonAction" tag="Dx_Selected_File_CleanUp"/>
-        <!-- Prodnotes and Alt-Text (417), Jerry 11/6/2026: one button opening a braille menu form.
+        <!-- Prodnotes and Alt-Text (452), Jerry 12/29/2026: asks Prodnotes (417) or Alt-Text (453). Was
+             the 417 menu alone, 11/6/2026: one button opening a braille menu form.
              Delete Prodnotes and Prodnote to TN were on this group until then; their ids are kept on
              the retired tab below for toolbars that name them. -->
         <button id="btn_Dx_Prodnotes_Alt_Text_Menu_Starter" label="Prodnotes and Alt-Text" imageMso="PictureInsertFromFile" onAction="RibbonAction" tag="Dx_Prodnotes_Alt_Text_Menu_Starter"/>
@@ -119,7 +120,7 @@
          button (btn_Dx_Compress_Linear_Math), 10/6/2026 (Jerry): no braille cleanup runs it, so that
          button is the only way to compress math in a braille file.
          Delete Prodnotes and Prodnote to TN on the Braille Macros tab, 11/6/2026 (Jerry): both are on
-         the Prodnotes and Alt-Text (417) menu form now.
+         the Prodnote Review (417) menu form now, opened by Prodnotes and Alt-Text (452).
          Delete Prodnotes on the VistaType LP tab (btn_Sh_Delete_Prodnote_Paragraphs), 11/7/2026 (Jerry):
          replaced by Prodnotes and Alt-Text (Prodnote Review until 12/27/2026). -->
     <tab id="tab_VT_Retired_Buttons" label="VistaType LP Retired Buttons" visible="false">

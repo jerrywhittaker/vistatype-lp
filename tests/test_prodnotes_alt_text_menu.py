@@ -1,9 +1,9 @@
-"""Prodnotes and Alt-Text (417), the braille menu form - Jerry, 11/6/2026.
+"""Prodnote Review (417), the braille menu form - Jerry, 11/6/2026.
 
-One button in the braille File Cleanup group opens it. Its four buttons run Delete Prodnotes,
-Prodnote to TN, and large print's Resize Throughout Pictures in a Selected Range and Locate the
-Picture in the Clipboard - all four through the bridge, because the picture tools open boxes
-that stay open and cannot paint while this modal menu's handler is running. The two prodnote
+Prodnotes on Prodnotes and Alt-Text (452) opens it, from one button in the braille File Cleanup
+group. The two picture tools it had are only on large print's 344 from 12/29/2026
+(test_dx_alt_text.py). Every button goes through the bridge, because Review Prodnotes (418) stays
+open and cannot paint while this modal menu's handler is running. The two prodnote
 buttons that used to be on the ribbon keep their ids on the hidden retired tab, so a toolbar
 that names one still draws a working button.
 """
@@ -29,9 +29,7 @@ def test_each_button_runs_its_macro_through_the_bridge(repo_root):
     code = form_code(repo_root)
     for button, macro in [("ReviewProdnotes", "Dx_Review_Prodnotes"),
                           ("DeleteProdnotesButton", "Sh_Delete_Prodnote_Paragraphs"),
-                          ("ProdnoteToTNButton", "Dx_Change_Prodnotes_To_Transcriber_Notes"),
-                          ("SamePictureRangeButton", "Lp_Resize_Pictures_In_Range"),
-                          ("LocatePictureButton", "Lp_Locate_Picture")]:
+                          ("ProdnoteToTNButton", "Dx_Change_Prodnotes_To_Transcriber_Notes")]:
         handler = re.search(rf"Private Sub {button}_Click\(\)\r\n(.*?)End Sub", code, re.S)
         assert handler, f"{button} has no Click handler"
         assert f'Run_After_Menu "{macro}"' in handler.group(1)
@@ -44,7 +42,7 @@ def test_each_button_runs_its_macro_through_the_bridge(repo_root):
 
 def test_the_form_has_its_number_and_cancel(repo_root):
     code = form_code(repo_root)
-    assert 'Caption         =   "Prodnotes and Alt-Text (417)"' in code
+    assert 'Caption         =   "Prodnote Review (417)"' in code
     assert "Private Sub Cmd_Cancel_Click()\r\n    Unload Me\r\nEnd Sub" in code
 
 

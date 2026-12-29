@@ -1,7 +1,7 @@
 VERSION 5.00
 Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} Dx_Prodnotes_Alt_Text_Menu_Form 
-   Caption         =   "Prodnotes and Alt-Text (417)"
-   ClientHeight    =   5310
+   Caption         =   "Prodnote Review (417)"
+   ClientHeight    =   3510
    ClientLeft      =   120
    ClientTop       =   465
    ClientWidth     =   5805
@@ -14,9 +14,15 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 
-' Dx_Prodnotes_Alt_Text_Menu_Form - Prodnotes and Alt-Text (417), braille File Cleanup group
-' Opened by Dx_Prodnotes_Alt_Text_Menu_Starter.
+' Dx_Prodnotes_Alt_Text_Menu_Form - Prodnote Review (417), braille File Cleanup group
+' Opened by Dx_Prodnotes_Alt_Text_Menu_Starter, from Prodnotes on Prodnotes and Alt-Text (452).
 '
+' Version: 1.6  Date: 12/29/2026 - Jerry: Convert All is the middle button and Delete All the
+'                                 bottom one, as on large print's 425. Layout only.
+' Version: 1.5  Date: 12/29/2026 - Jerry: prodnotes only, as large print's Prodnote Review (425).
+'                                 Titled Prodnote Review (it was Prodnotes and Alt-Text); Resize
+'                                 Throughout Pictures and Locate the Picture are only on large
+'                                 print's 344 now; the form is shorter. The name is from before.
 ' Version: 1.4  Date: 11/7/2026 - Review/Edit/Delete Prodnotes runs Dx_Review_Prodnotes, which
 '                                 opens Review Prodnotes (418). Code only; Jerry's layout is
 '                                 untouched.
@@ -40,14 +46,14 @@ Attribute VB_Exposed = False
 '                                 macros as the buttons on the large-print Background and Picture
 '                                 Tools (344). Alt+D, Alt+T, Alt+R, Alt+L, Alt+C.
 '
-' EVERY BUTTON GOES THROUGH THE BRIDGE. This menu is modal, and the two picture tools open boxes
-' that stay open, which cannot paint or be clicked while a modal form's handler is still running.
+' EVERY BUTTON GOES THROUGH THE BRIDGE. This menu is modal, and Review Prodnotes (418) stays open,
+' which cannot paint or be clicked while a modal form's handler is still running.
 ' So the macro is named in Sh_BridgeTargetMacro and started by Application.OnTime once the menu
-' has gone, as Background and Picture Tools (344) does. The prodnote macros go the same way so
-' that all four start alike, with nothing of this menu still on screen.
+' has gone, as Background and Picture Tools (344) does. All three go the same way, so that they
+' start alike, with nothing of this menu still on screen.
 '
 ' The menu checks no template: each macro checks what it needs itself. Prodnote to TN asks for
-' the BANA template (394); Delete Prodnotes and the two picture tools work on any book. Review
+' the BANA template (394); Delete Prodnotes works on any book. Review
 ' Prodnotes works on any book too, and asks for the BANA template only when Convert This to TN
 ' Style is pressed.
 
@@ -68,14 +74,6 @@ End Sub
 
 Private Sub ProdnoteToTNButton_Click()
     Run_After_Menu "Dx_Change_Prodnotes_To_Transcriber_Notes"
-End Sub
-
-Private Sub SamePictureRangeButton_Click()
-    Run_After_Menu "Lp_Resize_Pictures_In_Range"
-End Sub
-
-Private Sub LocatePictureButton_Click()
-    Run_After_Menu "Lp_Locate_Picture"
 End Sub
 
 Private Sub Cmd_Cancel_Click()

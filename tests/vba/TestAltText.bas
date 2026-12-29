@@ -3,6 +3,8 @@ Attribute VB_Name = "TestAltText"
 '@uses Lp_Alt_Label
 '@uses Lp_Alt_Drop_Auto_Line
 '@uses Lp_Alt_Tally
+'@uses Dx_Alt_Tally
+'@uses Dx_Alt_Summary
 '@uses Lp_Alt_Summary
 '@uses Lp_Alt_How_Many
 '@uses Lp_Alt_Collect
@@ -23,6 +25,7 @@ Attribute VB_Name = "TestAltText"
 ' The scratch book is the same exception TestReviewProdnotes makes (README.md): Visible:=False, no
 ' Selection, no table, no template. The picture is a small .bmp the test writes in %TEMP%.
 '
+' Version: 1.1  Date: 12/29/2026 - braille: Alt-Text to TranscriberNote (453, 454)
 ' Version: 1.0  Date: 12/27/2026
 '
 Option Explicit
@@ -66,6 +69,14 @@ Public Function TestAltText_Suite() As TestSuite
     TestAltText_In_A_Book Suite.Test("in a scratch book: pictures listed, converted, deleted, one undo each")
 
     TestAltText_Breaks_And_Styles Suite.Test("in a scratch book: a page break stays below the box, and no character style comes along")
+
+    With Suite.Test("the braille box says TN Style")
+        .IsEqual Dx_Alt_Tally(4, 2, 1200), "Edited: 4     Deleted: 2     TN Style: 1,200"
+        .IsEqual InStr(Dx_Alt_Summary(0, 0, 0), "Ctrl+Z"), 0
+        .IsEqual (InStr(Dx_Alt_Summary(0, 0, 1), "Ctrl+Z") > 0), True
+    End With
+
+    TestAltText_To_TN Suite.Test("in a scratch book: Alt-Text to TranscriberNote, with nothing of large print's")
 
     Set TestAltText_Suite = Suite
 End Function
@@ -150,6 +161,60 @@ Private Sub TestAltText_Breaks_And_Styles(ByVal T As TestCase)
     T.IsEqual d.Styles(wdStyleDefaultParagraphFont).Visibility, True, "Default Paragraph Font stays out of the Styles pane"
     Lp_Rvp_Insert_Prefix d.Paragraphs(d.Paragraphs.count).Range, "Box Red"
     T.IsEqual d.Styles(wdStyleDefaultParagraphFont).Visibility, True, "nor does a prodnote's prefix show it"
+
+    d.Close SaveChanges:=False
+    Kill bmp
+    Exit Sub
+
+Failed:
+    T.Fail "VBA error " & Err.Number & " while " & stage & " - " & Err.Description
+    On Error Resume Next
+    If Not d Is Nothing Then d.Close SaveChanges:=False
+    Kill bmp
+    Err.Clear
+End Sub
+
+' 1 a centered picture  2 the last paragraph, a picture
+Private Sub TestAltText_To_TN(ByVal T As TestCase)
+    Dim d As Document
+    Dim stTN As Style
+    Dim hits As Collection
+    Dim bmp As String, stage As String, before As String
+
+    On Error GoTo Failed
+    stage = "making the scratch book"
+    bmp = TestAlt_Bmp()
+    Set d = Documents.Add(Visible:=False)
+    Set stTN = d.Styles.Add("TranscriberNote", wdStyleTypeParagraph)
+    stTN.Font.Size = 11
+    stTN.ParagraphFormat.SpaceAfter = 3
+    stTN.ParagraphFormat.RightIndent = 0
+    d.Content.Text = vbCr
+    d.Paragraphs(1).Alignment = wdAlignParagraphCenter
+    TestAlt_Add d, bmp, d.Paragraphs(2).Range.Start, "A dog."
+    TestAlt_Add d, bmp, 0, "Image description: A cat." & vbCrLf & vbCrLf & "On a mat."
+    before = d.Content.Text
+
+    stage = "converting"
+    Set hits = Lp_Alt_Collect(d)
+    T.IsEqual Lp_Alt_Convert_Hits(hits, stTN, "TranscriberNote"), 2
+    T.IsEqual d.Paragraphs.count, 5
+    T.IsEqual TestAlt_Para(d, 2), "Image description: A cat.", "no prefix, and the words as they were"
+    T.IsEqual TestAlt_Para(d, 3), "On a mat."
+    T.IsEqual TestAlt_Para(d, 5), "A dog.", "at the end of the book too"
+    T.IsEqual d.Paragraphs(2).Style.NameLocal, "TranscriberNote"
+    T.IsEqual d.Paragraphs(3).Style.NameLocal, "TranscriberNote"
+    T.IsEqual d.Paragraphs(5).Style.NameLocal, "TranscriberNote"
+    T.IsEqual d.Paragraphs(2).SpaceAfter, 3, "the style's own space after"
+    T.IsEqual d.Paragraphs(2).RightIndent, 0, "and its own indent"
+    T.IsEqual d.Paragraphs(2).Alignment, wdAlignParagraphLeft, "not the picture's centering"
+    T.IsEqual d.Paragraphs(2).Range.Font.Bold, False
+    T.IsEqual d.Paragraphs(1).KeepWithNext, False, "the picture's paragraph is untouched"
+    T.IsEqual d.InlineShapes.count, 2, "the pictures stay"
+    T.IsEqual Lp_Alt_Collect(d).count, 0, "and have no Alt-Text"
+    d.Undo 1
+    T.IsEqual d.Content.Text, before, "one undo takes the notes out"
+    T.IsEqual Lp_Alt_Collect(d).count, 2, "and puts the Alt-Text back"
 
     d.Close SaveChanges:=False
     Kill bmp
@@ -262,10 +327,12 @@ Private Sub TestAltText_In_A_Book(ByVal T As TestCase)
     T.IsEqual hits.count, 2
     before = d.Content.Text
     T.IsEqual Lp_Alt_Delete_Hits(hits), 2
+    T.IsEqual Lp_Alt_Collect(d, True).count, 0, "nor when only the first is looked for"
     T.IsEqual Lp_Alt_Collect(d).count, 0, "no Alt-Text is left"
     T.IsEqual d.Content.Text, before, "the book itself is untouched"
     d.Undo 1
     T.IsEqual Lp_Alt_Collect(d).count, 2, "one undo puts it back"
+    T.IsEqual Lp_Alt_Collect(d, True).count, 1, "looking for the first stops at one"
 
     d.Close SaveChanges:=False
     Kill bmp

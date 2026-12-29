@@ -18,7 +18,18 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
-' Notes:    - Sh  - 12/28/2026 - THE AUTOCORRECT SWITCH WAITS UNTIL THE CURSOR IS IN ENGLISH TEXT, AND ONLY
+' Notes:    - Sh  - 12/29/2026 - PRODNOTES AND ALT-TEXT (438, 452) LOOKS BEFORE IT OPENS A MENU (Jerry): the
+'           - Sh  - 12/29/2026 - Prodnotes button says 419 when there are none, the Alt-Text button 442, and the
+'           - Sh  - 12/29/2026 - box stays for the other choice. New Sh_Pat_Has_Any. Convert All Prodnotes (427),
+'           - Sh  - 12/29/2026 - Convert All Alt-Text (441, 456) and Delete All Alt-Text (446) no longer look. TESTS.
+'           - BRL - 12/29/2026 - PRODNOTES AND ALT-TEXT ON THE BRAILLE TAB, as on the large print one (Jerry):
+'           - BRL - 12/29/2026 - the button asks Prodnotes or Alt-Text (452). Prodnotes opens 417, now titled
+'           - BRL - 12/29/2026 - Prodnote Review. Alt-Text opens Alt-Text Review (453): Review/Edit/Delete
+'           - BRL - 12/29/2026 - Alt-Text (454, a box that stays open), Convert All Alt-Text to TN Style, Delete
+'           - BRL - 12/29/2026 - All Alt-Text. 417's two picture tools are only on 344 now. Converting moves the
+'           - BRL - 12/29/2026 - words out of the picture into a TranscriberNote paragraph below it, and needs the
+'           - BRL - 12/29/2026 - BANA template (394). The engine is large print's, Lp_Alt_*. TESTS.
+'           - Sh  - 12/28/2026 - THE AUTOCORRECT SWITCH WAITS UNTIL THE CURSOR IS IN ENGLISH TEXT, AND ONLY
 '           - Sh  - 12/28/2026 - EVER USES THE ENGLISH LIST (issue #57). Word keeps a list for each language, and
 '           - Sh  - 12/28/2026 - AutoCorrect.Entries is the one for the language at the cursor (measured).
 '           - Sh  - 12/28/2026 - A switch with the cursor in Italian saved the Italian list - 18
@@ -3752,7 +3763,7 @@ Private Const LP_RVP_BLUE_PREFIX As String = "Note:"
 ' LP_RVP_RED or LP_RVP_BLUE on Okay, "" on Cancel and on the red X.
 Public Lp_Cap_Style As String
 
-' PRODNOTES AND ALT-TEXT (438) - Jerry, 12/27/2026. What the ribbon button's first box answers:
+' PRODNOTES AND ALT-TEXT (438, and 452 for braille) - Jerry, 12/27/2026. What the ribbon button's first box answers:
 ' "Prodnotes", "Alt-Text", or "" on Cancel and on the red X.
 Public Lp_Pat_Choice As String
 
@@ -3768,12 +3779,20 @@ Private Lp_Alt_Edited As Long         ' what was done in this run
 Private Lp_Alt_Deleted As Long
 Private Lp_Alt_Red As Long
 Private Lp_Alt_Blue As Long
+Private Lp_Alt_TN As Long             ' converted to TranscriberNote in this run (454)
+' THE BRAILLE BOX, Review Alt-Text (454) - Jerry, 12/29/2026. The same engine runs it: one run at a
+' time, of one box or the other. Set on every opening and NOT cleared by Lp_Alt_Finish, so the list
+' of boxes is left under the name the box joined it with.
+Private Lp_Alt_ForBrl As Boolean      ' the box up is 454, not 440
 Private Lp_Alt_Dirty As Boolean       ' the transcriber has typed and it is not in the picture yet
 Private Lp_Alt_Refused As Boolean          ' Word refused the last save of what was typed, and has said so
 Private Lp_Alt_Filling As Boolean     ' the box is being filled, so its Change is not typing
 ' The box's window title, for F6 - it must be the form's WHOLE caption, and
 ' tests/test_form_caption_constants_match.py holds the two together.
 Private Const LP_ALT_TITLE As String = "Review Alt-Text (440)"
+Private Const DX_ALT_TITLE As String = "Review Alt-Text (454)"
+' The style braille Alt-Text is converted to, by its name in the BANA templates
+Private Const DX_ALT_TN As String = "TranscriberNote"
 
 ' TABLE AND TOC TOOLS - THE TOC BOX (354), which stays open - Jerry, 9/22/2026. The same idea as
 ' 375 above: the TOC range is taken once into a LIVE Range and held until Done, so the transcriber
@@ -24336,20 +24355,77 @@ Sub Lp_Keep_With_Next_Para()
     Sh_Keep_Cursor_In_View
 End Sub
 
+' The two buttons on Prodnotes and Alt-Text (438, or 452 with forBrl): True when the book has any of
+' what was pressed, "Prodnotes" or "Alt-Text". When it has none this says so (419 or 442) and the
+' box stays up, so the other can be chosen. It is the one place the menus' macros rely on.
+'
+' Alt-Text typed in Review Alt-Text (440, 454) and not yet in its picture is put there first, or an
+' emptied one would still be counted. If Word refuses it, it has said so, and nothing opens.
+'
+' Version: 1.0  Date: 12/29/2026 - new (Jerry)
+'
+Public Function Sh_Pat_Has_Any(ByVal choice As String, ByVal forBrl As Boolean) As Boolean
+    Dim errNum As Long, errText As String
+
+    On Error GoTo eom
+    If choice = "Prodnotes" Then
+        Sh_Last_Activity = "Prodnotes and Alt-Text: looking for prodnotes"
+        Sh_Pat_Has_Any = Sh_Document_Has_Prodnotes(ActiveDocument)
+    Else
+        If Lp_Alt_IsOn Then
+            If Not Lp_Alt_Save_Edit() Then Exit Function
+        End If
+        Sh_Last_Activity = "Prodnotes and Alt-Text: looking for Alt-Text"
+        Sh_Pat_Has_Any = (Lp_Alt_Collect(ActiveDocument, True).count > 0)
+    End If
+    Sh_Last_Activity = ""
+    On Error GoTo 0
+    If Sh_Pat_Has_Any Then Exit Function
+
+    If choice = "Prodnotes" Then
+        Sh_Say Dx_Rvp_None_Found_Text(), IIf(forBrl, "Braille Macros (419)", "VistaType LP (419)")
+    Else
+        Lp_Alt_Say_None forBrl
+    End If
+    Exit Function
+
+eom:
+    errNum = Err.Number
+    errText = Err.Description
+    On Error Resume Next
+    Sh_Last_Activity = ""
+    Err.Clear
+    On Error GoTo 0
+    Sh_Report_Error "Sh_Pat_Has_Any", errNum, errText
+End Function  '***** end of Sh_Pat_Has_Any *****
+
 Sub Dx_Prodnotes_Alt_Text_Menu_Starter()
 '
-' Opens Prodnotes and Alt-Text (417), from the braille File Cleanup group.
+' Prodnotes and Alt-Text, on the braille File Cleanup group. Asks which on Prodnotes and Alt-Text
+' (452), then opens Prodnote Review (417) or Alt-Text Review (453). The first box is gone before
+' the second opens. Cancel and the red X leave no answer, and nothing opens.
 '
-' No template check here: each of the four macros on the menu checks what it needs itself, and
-' only Prodnote to TN needs the BANA template. Checking it here would stop Delete Prodnotes and
-' the two picture tools on a book that does not need it.
+' No template check: each macro on the two menus checks what it needs itself, and only the converts
+' to TN Style need the BANA template. Checking it here would stop the rest on a book without it.
 '
+' Version: 1.1  Date: 12/29/2026 - asks Prodnotes or Alt-Text first, as large print does (Jerry)
 ' Version: 1.0  Date: 11/6/2026 - new (Jerry)
 '
     Application.Run MacroName:="Sh_Is_Doc_Open"
-    Unload Dx_Prodnotes_Alt_Text_Menu_Form
-    Dx_Prodnotes_Alt_Text_Menu_Form.Show
-    Unload Dx_Prodnotes_Alt_Text_Menu_Form
+    Lp_Pat_Choice = ""
+    Unload Dx_Prodnotes_Or_Alt_Text_Form
+    Dx_Prodnotes_Or_Alt_Text_Form.Show
+    Unload Dx_Prodnotes_Or_Alt_Text_Form
+    Select Case Lp_Pat_Choice
+        Case "Prodnotes"
+            Unload Dx_Prodnotes_Alt_Text_Menu_Form
+            Dx_Prodnotes_Alt_Text_Menu_Form.Show
+            Unload Dx_Prodnotes_Alt_Text_Menu_Form
+        Case "Alt-Text"
+            Unload Dx_Alt_Text_Menu_Form
+            Dx_Alt_Text_Menu_Form.Show
+            Unload Dx_Alt_Text_Menu_Form
+    End Select
 End Sub
 
 Sub Lp_Prodnotes_Menu_Starter()
@@ -25698,7 +25774,7 @@ End Sub   '*** end of Dx_Change_Prodnotes_To_Transcriber_Notes macro ***
 ' inside an undo record (docs/Undo-Audit.md).
 ' ============================================================================================
 
-' Prodnotes and Alt-Text (417) - Review/Edit/Delete Prodnotes
+' Prodnote Review (417) - Review/Edit/Delete Prodnotes
 '
 ' Works on any book, large print or braille. Only Convert This to TN Style needs the BANA
 ' template, and it asks for it as Convert All Prodnotes to TN Style does (394).
@@ -25736,6 +25812,7 @@ End Sub  '***** end of Lp_Review_Prodnotes *****
 ' Opens the box - Review Prodnotes (418), or with forLP the large print one (426) - on the book in
 ' front, or brings it back. One run at a time: opening the other box ends the run in this one.
 '
+' Version: 1.4  Date: 12/29/2026 - looks through the book once, not twice: 438 and 452 have looked
 ' Version: 1.3  Date: 12/28/2026 - chosen from another document with the box up, it opens on that
 '                                document, not on the old one (issue #69)
 ' Version: 1.2  Date: 12/6/2026 - the large print box (426) titles its messages VistaType LP on any
@@ -25772,17 +25849,14 @@ Private Sub Dx_Rvp_Open(ByVal forLP As Boolean)
 
     On Error GoTo eom
     Sh_Last_Activity = "Review prodnotes: finding the prodnotes"
-    If Sh_Document_Has_Prodnotes(book) Then
-        Set hits = Dx_Rvp_Collect(book)
-    Else
-        Set hits = New Collection
-    End If
+    Set hits = Dx_Rvp_Collect(book)
     ' The first prodnote at or after the cursor, so closing the box and opening it again carries on
     ' where the transcriber was; from the top of the book that is the first one.
     first = Dx_Rvp_First_From(hits, Selection.Start)
     Sh_Last_Activity = ""
     On Error GoTo 0
 
+    ' 438 and 452 have looked, but they count an EMPTY Prodnote paragraph and the list does not
     If hits.count = 0 Then
         Sh_Say Dx_Rvp_None_Found_Text(), IIf(isLP, "VistaType LP (419)", "Braille Macros (419)")
         Exit Sub
@@ -26902,6 +26976,7 @@ End Sub  '***** end of Lp_Rvp_Prefix_Focus *****
 ' the cursor's saved spot - a character count - is moved on by the prefixes put in before it
 ' (Lp_Cap_Prefix_Shift). And 426, if it is open behind, is shown the prefixes as 427 left them.
 '
+' Version: 1.2  Date: 12/29/2026 - no look for prodnotes: the Prodnotes button on 438 does it (Jerry)
 ' Version: 1.1  Date: 11/8/2026 - the prefixes: the cursor comes back to the same text, and 426 is
 '                                shown the prefixes as 427 left them
 ' Version: 1.0  Date: 11/8/2026
@@ -26921,11 +26996,6 @@ Public Sub Lp_Convert_All_Prodnotes_To_Box()
     End If
 
     Set book = ActiveDocument
-    If Not Sh_Document_Has_Prodnotes(book) Then
-        Sh_Say Dx_Rvp_None_Found_Text(), "VistaType LP (419)"
-        Exit Sub
-    End If
-
     ' The question. Cancel and the red X leave no answer, and nothing changes.
     Lp_Cap_Style = ""
     Lp_Prodnote_Box_Style_Form.Show
@@ -27052,7 +27122,8 @@ Private Function Lp_Cap_Summary(ByVal n As Long, ByVal styleName As String) As S
     Lp_Cap_Summary = s
 End Function  '***** end of Lp_Cap_Summary *****
 
-' The words of 419, for Review Prodnotes (418 and 426) and Convert All Prodnotes to LP Style.
+' The words of 419, for Prodnotes and Alt-Text (438 and 452), Review Prodnotes (418 and 426) and
+' Delete All Prodnotes.
 '
 ' Version: 1.0  Date: 11/8/2026
 Private Function Dx_Rvp_None_Found_Text() As String
@@ -27198,20 +27269,24 @@ Private Function Lp_Alt_Drop_Auto_Line(ByVal words As String) As String
 End Function  '***** end of Lp_Alt_Drop_Auto_Line *****
 
 ' Every picture in the book that has Alt-Text, in the order of the book. In-line pictures come in
-' order already; each floating one is put in where its anchor falls.
+' order already; each floating one is put in where its anchor falls. firstOnly stops at the first
+' one found, for the question "are there any?" (Sh_Pat_Has_Any).
 '
+' Version: 1.1  Date: 12/29/2026 - firstOnly
 ' Version: 1.0  Date: 12/27/2026
-Private Function Lp_Alt_Collect(ByVal doc As Document) As Collection
+Private Function Lp_Alt_Collect(ByVal doc As Document, Optional ByVal firstOnly As Boolean = False) As Collection
     Dim hits As Collection
     Dim ils As InlineShape
     Dim shp As Shape
     Dim i As Long, pos As Long, putAt As Long
 
     Set hits = New Collection
+    Set Lp_Alt_Collect = hits
     For Each ils In doc.InlineShapes
         If Lp_Alt_Is_Picture(ils) Then
             If Len(Lp_Alt_Tidy(ils.AlternativeText)) > 0 Then hits.Add ils.Range.Duplicate
         End If
+        If firstOnly And hits.count > 0 Then Exit Function
     Next ils
 
     For Each shp In doc.Shapes
@@ -27232,8 +27307,8 @@ Private Function Lp_Alt_Collect(ByVal doc As Document) As Collection
                 End If
             End If
         End If
+        If firstOnly And hits.count > 0 Then Exit Function
     Next shp
-    Set Lp_Alt_Collect = hits
 End Function  '***** end of Lp_Alt_Collect *****
 
 ' Turns one picture's Alt-Text into box paragraphs below it, and empties the picture's own. Returns
@@ -27255,6 +27330,12 @@ End Function  '***** end of Lp_Alt_Collect *****
 ' its own, or the words would open the next page. The prefix goes in last (Lp_Rvp_Insert_Prefix),
 ' in place of a publisher's "Image description:" as it does for a prodnote.
 '
+' A BRAILLE TRANSCRIBER NOTE (12/29/2026) is the words in the style and nothing more: no prefix, no
+' space after, no indent of its own, and no Keep with next on the picture. Those are for a box on a
+' large print page; in a braille file they are direct formatting that DBT would have to read.
+'
+' Version: 1.1  Date: 12/29/2026 - boxName DX_ALT_TN, for braille: the TranscriberNote style as the
+'                                BANA template has it, and none of the large print extras
 ' Version: 1.0  Date: 12/27/2026
 Private Function Lp_Alt_To_Box(ByVal h As Object, ByVal st As Style, ByVal boxName As String, _
                                ByVal after As Range) As Range
@@ -27301,20 +27382,24 @@ Private Function Lp_Alt_To_Box(ByVal h As Object, ByVal st As Style, ByVal boxNa
         para.Style = st
         para.Range.ParagraphFormat.Reset
         para.Range.Font.Reset
-        If para.Range.Information(wdWithInTable) Then
-            para.SpaceAfter = 0
-        Else
-            para.SpaceAfter = st.Font.Size
+        If boxName <> DX_ALT_TN Then
+            If para.Range.Information(wdWithInTable) Then
+                para.SpaceAfter = 0
+            Else
+                para.SpaceAfter = st.Font.Size
+            End If
         End If
     Next para
-    Lp_Rvp_Insert_Prefix box, boxName
+    If boxName <> DX_ALT_TN Then Lp_Rvp_Insert_Prefix box, boxName
 
     Set box = doc.Range(at, at).Paragraphs(1).Range
     If howMany > 1 Then box.MoveEnd wdParagraph, howMany - 1
-    box.ParagraphFormat.RightIndent = Lp_Alt_Apart(st.ParagraphFormat.RightIndent, _
-                                                   Lp_Alt_Beside(box, False), Lp_Alt_Beside(box, True))
-    ' The picture and its box stay on the same page (Jerry, 12/27/2026)
-    Lp_Alt_Place(h).Paragraphs(1).KeepWithNext = True
+    If boxName <> DX_ALT_TN Then
+        box.ParagraphFormat.RightIndent = Lp_Alt_Apart(st.ParagraphFormat.RightIndent, _
+                                                       Lp_Alt_Beside(box, False), Lp_Alt_Beside(box, True))
+        ' The picture and its box stay on the same page (Jerry, 12/27/2026)
+        Lp_Alt_Place(h).Paragraphs(1).KeepWithNext = True
+    End If
     Lp_Plain_Hide doc, wasHidden
     Lp_Alt_Write h, ""
     Set Lp_Alt_To_Box = box
@@ -27465,12 +27550,14 @@ Private Function Lp_Alt_How_Many(ByVal n As Long) As String
     End If
 End Function  '***** end of Lp_Alt_How_Many *****
 
-' Message 442, the same words from all three choices on 439.
+' Message 442: the Alt-Text button on 438 and 452, and the review box when it finds none.
 '
+' Version: 1.1  Date: 12/29/2026 - forBrl, for the braille tab
 ' Version: 1.0  Date: 12/27/2026
-Private Sub Lp_Alt_Say_None()
+Private Sub Lp_Alt_Say_None(ByVal forBrl As Boolean)
     Sh_Say "No Alt-Text found." & vbCr & vbCr _
-         & "None of the pictures in this document has Alt-Text.", "VistaType LP (442)"
+         & "None of the pictures in this document has Alt-Text.", _
+           IIf(forBrl, "Braille Macros (442)", "VistaType LP (442)")
 End Sub  '***** end of Lp_Alt_Say_None *****
 
 ' True when the book has the large print template and the box style; otherwise says so with 135,
@@ -27493,21 +27580,74 @@ Private Function Lp_Alt_Has_Template(ByVal book As Document, ByVal styleName As 
     Sh_Say "VistaType large print template is not attached", "VistaType LP (135)"
 End Function  '***** end of Lp_Alt_Has_Template *****
 
+' True when the book has a BANA template and the TranscriberNote style; otherwise says so, with 394,
+' the words every braille button uses, or with 455 when the template has no such style.
+'
+' Version: 1.0  Date: 12/29/2026
+Private Function Dx_Alt_Has_Template(ByVal book As Document) As Boolean
+    Dim tmplName As String
+
+    On Error Resume Next
+    tmplName = book.AttachedTemplate.Name
+    Err.Clear
+    On Error GoTo 0
+    If Not Dx_Rvp_Is_BANA_Name(tmplName) Then
+        Sh_Say "The BANA template is not attached.", "Braille Macros (394)"
+        Exit Function
+    End If
+    If Not Sh_Style_Exists(book, DX_ALT_TN) Then
+        Sh_Say "This document has no TranscriberNote style, so the Alt-Text cannot be converted." _
+             & vbCr & vbCr & "Attach a BANA Braille template that has the TranscriberNote style, " _
+             & "then try again.", "Braille Macros (455)"
+        Exit Function
+    End If
+    Dx_Alt_Has_Template = True
+End Function  '***** end of Dx_Alt_Has_Template *****
+
+' Alt-Text (453) - Convert All Alt-Text to TN Style. The BANA template is asked for first (394),
+' then a yes or no (456), as Convert All Prodnotes to TN Style asks. No choice of style: a braille
+' book has the one.
+'
+' Author: Jerry Whittaker - jerry@vistatypelp.org
+'
+' Version: 1.0  Date: 12/29/2026
+Public Sub Dx_Convert_All_Alt_Text_To_TN()
+    Dim book As Document
+    Dim n As Long
+    Dim errNum As Long, errText As String
+
+    Application.Run MacroName:="Sh_Is_Doc_Open"
+    Set book = ActiveDocument
+    If Not Dx_Alt_Has_Template(book) Then Exit Sub
+    If Lp_Alt_IsOn Then Lp_Alt_Finish
+    Sh_Focus_Document book                     ' closing the box may have brought another forward
+
+    On Error GoTo eom
+    n = Lp_Alt_Collect(book).count
+    On Error GoTo 0
+    If Not Sh_Ask("Change the Alt-Text of " & Lp_Alt_How_Many(n) & " into Transcriber Notes?" _
+                & vbCr & vbCr & "Each note goes below its picture, and the Alt-Text is taken out of " _
+                & "the picture itself.", "Braille Macros (456)") Then Exit Sub
+    Lp_Alt_Convert_Whole book, DX_ALT_TN, True
+    Exit Sub
+
+eom:
+    errNum = Err.Number
+    errText = Err.Description
+    Sh_Report_Error "Dx_Convert_All_Alt_Text_To_TN", errNum, errText
+End Sub  '***** end of Dx_Convert_All_Alt_Text_To_TN *****
+
 ' Alt-Text (439) - Convert All Alt-Text to red or blue box styles. The template is asked for first
 ' (135), then which box, on the prodnotes' own question (427) under the number 441.
 '
 ' Author: Jerry Whittaker - jerry@vistatypelp.org
 '
+' Version: 1.2  Date: 12/29/2026 - no look for Alt-Text: the Alt-Text button on 438 does it (Jerry)
+' Version: 1.1  Date: 12/29/2026 - the converting is Lp_Alt_Convert_Whole, shared with braille
 ' Version: 1.0  Date: 12/27/2026
 Public Sub Lp_Convert_All_Alt_Text_To_Box()
     Dim book As Document
-    Dim hits As Collection
-    Dim keep As Range
     Dim styleName As String
-    Dim n As Long
-    Dim su_Prev As Boolean
-    Dim placeSaved As Boolean
-    Dim errNum As Long, errText As String
 
     Application.Run MacroName:="Sh_Is_Doc_Open"
     Set book = ActiveDocument
@@ -27516,15 +27656,6 @@ Public Sub Lp_Convert_All_Alt_Text_To_Box()
     ' - and closing it brings ITS document forward, which may be another one.
     If Lp_Alt_IsOn Then Lp_Alt_Finish
     Sh_Focus_Document book
-
-    su_Prev = Application.ScreenUpdating
-    On Error GoTo eom
-    n = Lp_Alt_Collect(book).count
-    On Error GoTo 0
-    If n = 0 Then
-        Lp_Alt_Say_None
-        Exit Sub
-    End If
 
     Lp_Cap_Style = ""
     With Lp_Prodnote_Box_Style_Form
@@ -27537,6 +27668,24 @@ Public Sub Lp_Convert_All_Alt_Text_To_Box()
     If Dx_Rvp_IsOn And Dx_Rvp_ForLP Then Lp_Rvp_Prefix_Refresh
     If styleName <> LP_RVP_RED And styleName <> LP_RVP_BLUE Then Exit Sub
 
+    Lp_Alt_Convert_Whole book, styleName, False
+End Sub  '***** end of Lp_Convert_All_Alt_Text_To_Box *****
+
+' Converts the Alt-Text of every picture in the book to styleName, with the progress bar, puts the
+' cursor back and says how many (448). The callers have checked the template and asked.
+'
+' Version: 1.0  Date: 12/29/2026 - out of Lp_Convert_All_Alt_Text_To_Box, for braille to share
+Private Sub Lp_Alt_Convert_Whole(ByVal book As Document, ByVal styleName As String, ByVal forBrl As Boolean)
+    Dim hits As Collection
+    Dim keep As Range
+    Dim shown As String
+    Dim n As Long
+    Dim su_Prev As Boolean
+    Dim placeSaved As Boolean
+    Dim errNum As Long, errText As String
+
+    shown = IIf(forBrl, "TN", styleName)
+    su_Prev = Application.ScreenUpdating
     Sh_Save_User_Position
     placeSaved = True
     On Error GoTo eom
@@ -27545,7 +27694,7 @@ Public Sub Lp_Convert_All_Alt_Text_To_Box()
     Sh_Progress_Say 10, "Finding the Alt-Text"
     Sh_Last_Activity = "Convert all Alt-Text: finding the pictures"
     Set hits = Lp_Alt_Collect(book)
-    Sh_Progress_Say 50, "Converting the Alt-Text to " & styleName & " Style"
+    Sh_Progress_Say 50, "Converting the Alt-Text to " & shown & " Style"
     Sh_Last_Activity = "Convert all Alt-Text: converting to " & styleName
     Application.ScreenUpdating = False
     n = Lp_Alt_Convert_Hits(hits, book.Styles(styleName), styleName)
@@ -27556,9 +27705,10 @@ Public Sub Lp_Convert_All_Alt_Text_To_Box()
     On Error GoTo 0
 
     Sh_Return_User_To_Start_Position
-    Sh_Say "The Alt-Text of " & Lp_Alt_How_Many(n) & " was converted to " & styleName & " Style." _
+    Sh_Say "The Alt-Text of " & Lp_Alt_How_Many(n) & " was converted to " & shown & " Style." _
          & vbCr & vbCr & "Each one is below its picture, and is no longer in the picture itself." _
-         & vbCr & vbCr & "One press of Ctrl+Z puts it all back.", "VistaType LP (448)"
+         & vbCr & vbCr & "One press of Ctrl+Z puts it all back.", _
+           IIf(forBrl, "Braille Macros (448)", "VistaType LP (448)")
     Exit Sub
 
 eom:
@@ -27572,16 +27722,31 @@ eom:
     If placeSaved Then Sh_Return_User_To_Start_Position
     Err.Clear
     On Error GoTo 0
-    Sh_Report_Error "Lp_Convert_All_Alt_Text_To_Box", errNum, errText
-End Sub  '***** end of Lp_Convert_All_Alt_Text_To_Box *****
+    Sh_Report_Error IIf(forBrl, "Dx_Convert_All_Alt_Text_To_TN", "Lp_Convert_All_Alt_Text_To_Box"), errNum, errText
+End Sub  '***** end of Lp_Alt_Convert_Whole *****
 
 ' Alt-Text (439) - Delete All Alt-Text. Asks first (446). The pictures stay. Any book: no template
 ' is needed, as for Delete All Prodnotes.
 '
 ' Author: Jerry Whittaker - jerry@vistatypelp.org
 '
+' Version: 1.1  Date: 12/29/2026 - the work is Lp_Alt_Delete_All, shared with braille
 ' Version: 1.0  Date: 12/27/2026
 Public Sub Lp_Delete_All_Alt_Text()
+    Lp_Alt_Delete_All False
+End Sub  '***** end of Lp_Delete_All_Alt_Text *****
+
+' Alt-Text (453) - Delete All Alt-Text, on the braille tab.
+'
+' Version: 1.0  Date: 12/29/2026
+Public Sub Dx_Delete_All_Alt_Text()
+    Lp_Alt_Delete_All True
+End Sub  '***** end of Dx_Delete_All_Alt_Text *****
+
+' What both run; forBrl titles the messages Braille Macros.
+'
+' Version: 1.0  Date: 12/29/2026 - the body of Lp_Delete_All_Alt_Text 1.0
+Private Sub Lp_Alt_Delete_All(ByVal forBrl As Boolean)
     Dim book As Document
     Dim hits As Collection
     Dim n As Long
@@ -27595,13 +27760,9 @@ Public Sub Lp_Delete_All_Alt_Text()
     On Error GoTo eom
     Sh_Last_Activity = "Delete all Alt-Text: finding the pictures"
     Set hits = Lp_Alt_Collect(book)
-    If hits.count = 0 Then
-        Sh_Last_Activity = ""
-        Lp_Alt_Say_None
-        Exit Sub
-    End If
     If Not Sh_Ask("Delete the Alt-Text of " & Lp_Alt_How_Many(hits.count) & " in this document?" _
-                & vbCr & vbCr & "The pictures themselves stay.", "VistaType LP (446)") Then
+                & vbCr & vbCr & "The pictures themselves stay.", _
+                  IIf(forBrl, "Braille Macros (446)", "VistaType LP (446)")) Then
         Sh_Last_Activity = ""
         Exit Sub
     End If
@@ -27610,7 +27771,8 @@ Public Sub Lp_Delete_All_Alt_Text()
     Sh_Last_Activity = ""
     On Error GoTo 0
     Sh_Say "The Alt-Text of " & Lp_Alt_How_Many(n) & " was deleted." & vbCr & vbCr _
-         & "One press of Ctrl+Z puts it back.", "VistaType LP (447)"
+         & "One press of Ctrl+Z puts it back.", _
+           IIf(forBrl, "Braille Macros (447)", "VistaType LP (447)")
     Exit Sub
 
 eom:
@@ -27620,8 +27782,8 @@ eom:
     Sh_Last_Activity = ""
     Err.Clear
     On Error GoTo 0
-    Sh_Report_Error "Lp_Delete_All_Alt_Text", errNum, errText
-End Sub  '***** end of Lp_Delete_All_Alt_Text *****
+    Sh_Report_Error IIf(forBrl, "Dx_Delete_All_Alt_Text", "Lp_Delete_All_Alt_Text"), errNum, errText
+End Sub  '***** end of Lp_Alt_Delete_All *****
 
 ' Alt-Text (439) - Review/Edit/Delete Alt-Text. Opens Review Alt-Text (440), a box that stays open,
 ' on any book; only its two Convert buttons need the large print template. Modeled on Review
@@ -27629,8 +27791,28 @@ End Sub  '***** end of Lp_Delete_All_Alt_Text *****
 '
 ' Author: Jerry Whittaker - jerry@vistatypelp.org
 '
+' Version: 1.1  Date: 12/29/2026 - the opening is Lp_Alt_Open, shared with the braille box (454)
 ' Version: 1.0  Date: 12/27/2026
 Public Sub Lp_Review_Alt_Text()
+    Lp_Alt_Open False
+End Sub  '***** end of Lp_Review_Alt_Text *****
+
+' Alt-Text (453) - Review/Edit/Delete Alt-Text. The braille box, Review Alt-Text (454) - Jerry,
+' 12/29/2026: as 440, with Convert This to TN Style in place of the two box styles. Opens on any
+' book; only the convert needs the BANA template.
+'
+' Author: Jerry Whittaker - jerry@vistatypelp.org
+'
+' Version: 1.0  Date: 12/29/2026
+Public Sub Dx_Review_Alt_Text()
+    Lp_Alt_Open True
+End Sub  '***** end of Dx_Review_Alt_Text *****
+
+' Opens the box - Review Alt-Text (440), or with forBrl the braille one (454) - on the book in
+' front, or brings it back. One run at a time: opening the other box ends the run in this one.
+'
+' Version: 1.0  Date: 12/29/2026 - the body of Lp_Review_Alt_Text 1.0, with forBrl for 454
+Private Sub Lp_Alt_Open(ByVal forBrl As Boolean)
     Dim book As Document
     Dim hits As Collection
     Dim first As Long, i As Long
@@ -27639,10 +27821,13 @@ Public Sub Lp_Review_Alt_Text()
     Application.Run MacroName:="Sh_Is_Doc_Open"
     If Lp_Alt_IsOn Then
         If Lp_Alt_Busy Then Exit Sub
-        If ActiveDocument Is Lp_Alt_Doc Then
+        If ActiveDocument Is Lp_Alt_Doc And Lp_Alt_ForBrl = forBrl Then
+            If forBrl Then Dx_Rvp_Print_Layout Lp_Alt_Doc
             Lp_Alt_Move True, True
             Exit Sub
         End If
+        ' Word refused what was typed and has said so: the box stays, or the words would be lost
+        If Not Lp_Alt_Save_Edit() Then Exit Sub
         Set book = ActiveDocument              ' first: closing the box brings ITS document forward
         Lp_Alt_Finish
         Sh_Focus_Document book
@@ -27663,7 +27848,7 @@ Public Sub Lp_Review_Alt_Text()
     Sh_Last_Activity = ""
     On Error GoTo 0
     If hits.count = 0 Then
-        Lp_Alt_Say_None
+        Lp_Alt_Say_None forBrl
         Exit Sub
     End If
 
@@ -27675,15 +27860,24 @@ Public Sub Lp_Review_Alt_Text()
     Lp_Alt_Deleted = 0
     Lp_Alt_Red = 0
     Lp_Alt_Blue = 0
+    Lp_Alt_TN = 0
+    Lp_Alt_ForBrl = forBrl
     Lp_Alt_Dirty = False
     Lp_Alt_Refused = False
     Lp_Alt_Busy = False
+
+    ' Draft view does not show a floating picture; only a book with a BANA template is changed
+    If forBrl Then Dx_Rvp_Print_Layout book
 
     ' The flag goes up BEFORE the box does, and the box joins the list of boxes before it first
     ' moves the selection - see Lp_Rst_Finish for why the order matters.
     Lp_Alt_IsOn = True
     Lp_Alt_BindKeys
-    Lp_Review_Alt_Text_Form.Show vbModeless
+    If forBrl Then
+        Dx_Review_Alt_Text_Form.Show vbModeless
+    Else
+        Lp_Review_Alt_Text_Form.Show vbModeless
+    End If
 
     Lp_Alt_Busy = True
     Sh_Focus_Document Lp_Alt_Doc
@@ -27699,8 +27893,19 @@ eom:
     Sh_Last_Activity = ""
     Err.Clear
     On Error GoTo 0
-    Sh_Report_Error "Lp_Review_Alt_Text", errNum, errText
-End Sub  '***** end of Lp_Review_Alt_Text *****
+    Sh_Report_Error IIf(forBrl, "Dx_Review_Alt_Text", "Lp_Review_Alt_Text"), errNum, errText
+End Sub  '***** end of Lp_Alt_Open *****
+
+' The box that is up. Its controls have the same names on both.
+'
+' Version: 1.0  Date: 12/29/2026
+Private Function Lp_Alt_Box() As Object
+    If Lp_Alt_ForBrl Then
+        Set Lp_Alt_Box = Dx_Review_Alt_Text_Form
+    Else
+        Set Lp_Alt_Box = Lp_Review_Alt_Text_Form
+    End If
+End Function  '***** end of Lp_Alt_Box *****
 
 ' Selects picture n, brings it into view, and shows its Alt-Text in the box. The caller holds
 ' Lp_Alt_Busy, so the cursor watch says nothing about the move.
@@ -27724,9 +27929,9 @@ Private Sub Lp_Alt_Show()
     If Not Lp_Alt_IsOn Then Exit Sub
     On Error Resume Next
     Lp_Alt_Filling = True
-    With Lp_Review_Alt_Text_Form
+    With Lp_Alt_Box()
         .StepText.Caption = Lp_Alt_Label(Lp_Alt_At, Lp_Alt_Hits.count)
-        .TallyText.Caption = Lp_Alt_Tally(Lp_Alt_Edited, Lp_Alt_Deleted, Lp_Alt_Red, Lp_Alt_Blue)
+        .TallyText.Caption = Lp_Alt_Run_Tally()
         .AltWordsText.Text = Replace(Lp_Alt_Read(Lp_Alt_Hits(Lp_Alt_At)), vbCr, vbCrLf)
         .AltWordsText.SelStart = 0
         .Repaint
@@ -27771,6 +27976,49 @@ Private Function Lp_Alt_Summary(ByVal edited As Long, ByVal deleted As Long, ByV
     Lp_Alt_Summary = s
 End Function  '***** end of Lp_Alt_Summary *****
 
+' The braille box's second line, and what its finished and none-left messages say. Numbers in, for
+' the test.
+'
+' Version: 1.0  Date: 12/29/2026
+Private Function Dx_Alt_Tally(ByVal edited As Long, ByVal deleted As Long, ByVal converted As Long) As String
+    Dx_Alt_Tally = "Edited: " & Format(edited, "#,##0") _
+                 & "     Deleted: " & Format(deleted, "#,##0") _
+                 & "     TN Style: " & Format(converted, "#,##0")
+End Function  '***** end of Dx_Alt_Tally *****
+
+' Version: 1.0  Date: 12/29/2026
+Private Function Dx_Alt_Summary(ByVal edited As Long, ByVal deleted As Long, ByVal converted As Long) As String
+    Dim s As String
+
+    s = "Alt-Text edited: " & Format(edited, "#,##0") & vbCr _
+      & "Alt-Text deleted: " & Format(deleted, "#,##0") & vbCr _
+      & "Alt-Text converted to TN Style: " & Format(converted, "#,##0")
+    If edited + deleted + converted > 0 Then
+        s = s & vbCr & vbCr & "Each one can be undone with one press of Ctrl+Z."
+    End If
+    Dx_Alt_Summary = s
+End Function  '***** end of Dx_Alt_Summary *****
+
+' This run's counts, in the words of the box that is up.
+'
+' Version: 1.0  Date: 12/29/2026
+Private Function Lp_Alt_Run_Tally() As String
+    If Lp_Alt_ForBrl Then
+        Lp_Alt_Run_Tally = Dx_Alt_Tally(Lp_Alt_Edited, Lp_Alt_Deleted, Lp_Alt_TN)
+    Else
+        Lp_Alt_Run_Tally = Lp_Alt_Tally(Lp_Alt_Edited, Lp_Alt_Deleted, Lp_Alt_Red, Lp_Alt_Blue)
+    End If
+End Function  '***** end of Lp_Alt_Run_Tally *****
+
+' Version: 1.0  Date: 12/29/2026
+Private Function Lp_Alt_Run_Summary() As String
+    If Lp_Alt_ForBrl Then
+        Lp_Alt_Run_Summary = Dx_Alt_Summary(Lp_Alt_Edited, Lp_Alt_Deleted, Lp_Alt_TN)
+    Else
+        Lp_Alt_Run_Summary = Lp_Alt_Summary(Lp_Alt_Edited, Lp_Alt_Deleted, Lp_Alt_Red, Lp_Alt_Blue)
+    End If
+End Function  '***** end of Lp_Alt_Run_Summary *****
+
 ' What the text box's Change runs: the transcriber has typed, so there is something to save.
 '
 ' Version: 1.0  Date: 12/27/2026
@@ -27803,7 +28051,7 @@ Private Function Lp_Alt_Save_Edit() As Boolean
 
     On Error GoTo eom
     If Lp_Alt_Picture(Lp_Alt_Hits(Lp_Alt_At)) Is Nothing Then Exit Function
-    words = Lp_Alt_Tidy(Lp_Review_Alt_Text_Form.AltWordsText.Text)
+    words = Lp_Alt_Tidy(Lp_Alt_Box().AltWordsText.Text)
     If words = Lp_Alt_Read(Lp_Alt_Hits(Lp_Alt_At)) Then Exit Function
     Sh_Last_Activity = "Review Alt-Text: saving an edit"
     Set objUndo = Application.UndoRecord
@@ -27884,9 +28132,10 @@ Private Sub Lp_Alt_Move(ByVal forward As Boolean, ByVal stayIfLive As Boolean)
             If Len(Lp_Alt_Read(Lp_Alt_Hits(n))) > 0 Then Exit Do
         Loop
         If Len(Lp_Alt_Read(Lp_Alt_Hits(n))) = 0 Then
-            msg = Lp_Alt_Summary(Lp_Alt_Edited, Lp_Alt_Deleted, Lp_Alt_Red, Lp_Alt_Blue)
+            msg = Lp_Alt_Run_Summary()
             Lp_Alt_Finish
-            Sh_Say "There is no Alt-Text left to review." & vbCr & vbCr & msg, "VistaType LP (443)"
+            Sh_Say "There is no Alt-Text left to review." & vbCr & vbCr & msg, _
+                   IIf(Lp_Alt_ForBrl, "Braille Macros (443)", "VistaType LP (443)")
             Exit Sub
         End If
     End If
@@ -27908,7 +28157,8 @@ Private Function Lp_Alt_Ready() As Boolean
     End If
     Lp_Alt_Finish
     Sh_Say "The document this was working in has been closed." & vbCr & vbCr _
-         & "Open the document and choose Review/Edit/Delete Alt-Text again.", "VistaType LP (445)"
+         & "Open the document and choose Review/Edit/Delete Alt-Text again.", _
+           IIf(Lp_Alt_ForBrl, "Braille Macros (445)", "VistaType LP (445)")
 End Function  '***** end of Lp_Alt_Ready *****
 
 ' What the Delete This Alt-Text button runs: the picture on screen loses its Alt-Text, in one undo
@@ -27974,21 +28224,35 @@ Public Sub Lp_Alt_Box_Blue()
     Lp_Alt_Box_Convert LP_RVP_BLUE
 End Sub  '***** end of Lp_Alt_Box_Blue *****
 
-' Converts the Alt-Text on screen, as typed, in one undo record, and moves on. Needs the large
-' print template (135), asked of the box's own book.
+' What Convert This to TN Style runs, on the braille box (454).
 '
+' Version: 1.0  Date: 12/29/2026
+Public Sub Dx_Alt_Convert()
+    Lp_Alt_Box_Convert DX_ALT_TN
+End Sub  '***** end of Dx_Alt_Convert *****
+
+' Converts the Alt-Text on screen, as typed, in one undo record, and moves on. Needs the large
+' print template (135), or the BANA one for a transcriber note (394), asked of the box's own book.
+'
+' Version: 1.1  Date: 12/29/2026 - DX_ALT_TN, from the braille box
 ' Version: 1.0  Date: 12/27/2026
 Private Sub Lp_Alt_Box_Convert(ByVal styleName As String)
     Dim objUndo As UndoRecord
     Dim recording As Boolean
     Dim box As Range
+    Dim ready As Boolean
     Dim errNum As Long, errText As String
 
     If Not Lp_Alt_IsOn Then Exit Sub
     If Lp_Alt_Busy Then Exit Sub
     Lp_Alt_BindKeys
     If Not Lp_Alt_Ready() Then Exit Sub
-    If Not Lp_Alt_Has_Template(Lp_Alt_Doc, styleName) Then
+    If styleName = DX_ALT_TN Then
+        ready = Dx_Alt_Has_Template(Lp_Alt_Doc)
+    Else
+        ready = Lp_Alt_Has_Template(Lp_Alt_Doc, styleName)
+    End If
+    If Not ready Then
         Sh_Focus_Document Lp_Alt_Doc
         Exit Sub
     End If
@@ -28016,7 +28280,9 @@ Private Sub Lp_Alt_Box_Convert(ByVal styleName As String)
     Lp_Alt_Note_Box Lp_Alt_At, box
     On Error GoTo 0
 
-    If styleName = LP_RVP_RED Then
+    If styleName = DX_ALT_TN Then
+        Lp_Alt_TN = Lp_Alt_TN + 1
+    ElseIf styleName = LP_RVP_RED Then
         Lp_Alt_Red = Lp_Alt_Red + 1
     Else
         Lp_Alt_Blue = Lp_Alt_Blue + 1
@@ -28042,7 +28308,7 @@ End Sub  '***** end of Lp_Alt_Box_Convert *****
 ' Version: 1.0  Date: 12/27/2026
 Private Function Lp_Alt_Off_Screen() As Boolean
     On Error Resume Next
-    Lp_Alt_Off_Screen = (Lp_Alt_Tidy(Lp_Review_Alt_Text_Form.AltWordsText.Text) _
+    Lp_Alt_Off_Screen = (Lp_Alt_Tidy(Lp_Alt_Box().AltWordsText.Text) _
                          <> Lp_Alt_Read(Lp_Alt_Hits(Lp_Alt_At)))
     Err.Clear
 End Function  '***** end of Lp_Alt_Off_Screen *****
@@ -28095,12 +28361,14 @@ Public Sub Lp_Alt_Done()
     If Lp_Alt_Busy Then Exit Sub
     If Not Lp_Alt_Save_Edit() Then
         If Not Sh_Ask("What you typed could not be saved in the picture." & vbCr & vbCr _
-                    & "Close this box anyway? What you typed will be lost.", "VistaType LP (449)") Then Exit Sub
+                    & "Close this box anyway? What you typed will be lost.", _
+                      IIf(Lp_Alt_ForBrl, "Braille Macros (449)", "VistaType LP (449)")) Then Exit Sub
         Lp_Alt_Dirty = False
     End If
-    msg = Lp_Alt_Summary(Lp_Alt_Edited, Lp_Alt_Deleted, Lp_Alt_Red, Lp_Alt_Blue)
+    msg = Lp_Alt_Run_Summary()
     Lp_Alt_Finish
-    Sh_Say "Review Alt-Text is finished." & vbCr & vbCr & msg, "VistaType LP (444)"
+    Sh_Say "Review Alt-Text is finished." & vbCr & vbCr & msg, _
+           IIf(Lp_Alt_ForBrl, "Braille Macros (444)", "VistaType LP (444)")
 End Sub  '***** end of Lp_Alt_Done *****
 
 ' The one way out, in the order Lp_Rst_Finish sets out: what was typed saved, the flag down, the
@@ -28118,8 +28386,13 @@ Private Sub Lp_Alt_Finish()
     Lp_Alt_Busy = False
     Lp_Alt_Dirty = False
     Lp_Alt_Refused = False
-    Lp_Review_Alt_Text_Form.Hide
-    Unload Lp_Review_Alt_Text_Form
+    If Lp_Alt_ForBrl Then
+        Dx_Review_Alt_Text_Form.Hide
+        Unload Dx_Review_Alt_Text_Form
+    Else
+        Lp_Review_Alt_Text_Form.Hide
+        Unload Lp_Review_Alt_Text_Form
+    End If
     Set Lp_Alt_Hits = Nothing
     Set Lp_Alt_Boxes = Nothing
     Set Lp_Alt_Doc = Nothing
@@ -28185,7 +28458,7 @@ Public Sub Lp_Alt_Watch_Cursor(ByVal Sel As Selection)
         Lp_Alt_Show                            ' Ctrl+Z in the book changed the picture on screen
     End If
     ' ONLY THE NEWEST BOX FOLLOWS THE CURSOR - see Sh_Box_Opened. Saving, above, is for any.
-    If Sh_Box_On_Top() <> "lalt" Then Exit Sub
+    If Sh_Box_On_Top() <> IIf(Lp_Alt_ForBrl, "dalt", "lalt") Then Exit Sub
     ' Positions start again at 0 in every header, footnote and text box
     If Sel.StoryType <> wdMainTextStory Then Exit Sub
     ' A picture has to be selected: typing in the book costs these few tests and no more
@@ -28210,12 +28483,20 @@ End Sub  '***** end of Lp_Alt_Watch_Cursor *****
 '
 ' Version: 1.0  Date: 12/27/2026
 Private Sub Lp_Alt_BindKeys()
-    Sh_Box_Opened "lalt"
+    If Lp_Alt_ForBrl Then
+        Sh_Box_Opened "dalt"
+    Else
+        Sh_Box_Opened "lalt"
+    End If
 End Sub  '***** end of Lp_Alt_BindKeys *****
 
 ' Version: 1.0  Date: 12/27/2026
 Private Sub Lp_Alt_UnbindKeys()
-    Sh_Box_Closed "lalt"
+    If Lp_Alt_ForBrl Then
+        Sh_Box_Closed "dalt"
+    Else
+        Sh_Box_Closed "lalt"
+    End If
 End Sub  '***** end of Lp_Alt_UnbindKeys *****
 
 ' What F6 runs while the box is up and the book has the keyboard. Fired with the box down, it
@@ -28224,7 +28505,7 @@ End Sub  '***** end of Lp_Alt_UnbindKeys *****
 ' Version: 1.0  Date: 12/27/2026
 Public Sub Lp_Alt_ToggleFocus()
     On Error Resume Next
-    If Not Lp_Alt_IsOn Then
+    If Not Lp_Alt_IsOn Or Lp_Alt_ForBrl Then
         Sh_Box_Closed "lalt"
         Exit Sub
     End If
@@ -28249,7 +28530,7 @@ End Sub  '***** end of Lp_Alt_KeyToDocument *****
 '
 ' Version: 1.0  Date: 12/27/2026
 Public Sub Lp_Alt_AltKey(ByVal key As String)
-    If Not Lp_Alt_IsOn Then
+    If Not Lp_Alt_IsOn Or Lp_Alt_ForBrl Then
         Sh_Box_Closed "lalt"
         Exit Sub
     End If
@@ -28276,13 +28557,50 @@ Public Sub Lp_Alt_AltKey(ByVal key As String)
     End Select
 End Sub  '***** end of Lp_Alt_AltKey *****
 
+' The braille box's F6, and its Alt keys from the book: Next, Previous, Delete This Alt-Text, Convert
+' This to TN Style (T, as on 418), Done, and Alt-Text (A), which goes to the place to type.
+'
+' Version: 1.0  Date: 12/29/2026
+Public Sub Dx_Alt_ToggleFocus()
+    On Error Resume Next
+    If Not Lp_Alt_IsOn Or Not Lp_Alt_ForBrl Then
+        Sh_Box_Closed "dalt"
+        Exit Sub
+    End If
+    Sh_Focus_Modeless_Form DX_ALT_TITLE
+    Err.Clear
+End Sub  '***** end of Dx_Alt_ToggleFocus *****
+
+' Version: 1.0  Date: 12/29/2026
+Public Sub Dx_Alt_AltKey(ByVal key As String)
+    If Not Lp_Alt_IsOn Or Not Lp_Alt_ForBrl Then
+        Sh_Box_Closed "dalt"
+        Exit Sub
+    End If
+
+    Select Case UCase$(key)
+        Case "N"
+            Lp_Alt_Next
+        Case "P"
+            Lp_Alt_Previous
+        Case "D"
+            Lp_Alt_Delete
+        Case "T"
+            Dx_Alt_Convert
+        Case "O"
+            Lp_Alt_Done
+        Case "A"
+            Lp_Alt_Text_Focus Dx_Review_Alt_Text_Form.AltWordsText
+    End Select
+End Sub  '***** end of Dx_Alt_AltKey *****
+
 ' The keyboard goes into the box, to one of its text boxes, with the cursor at the start. The text
 ' is NOT selected, unlike 426's prefixes: Alt-Text can be long, and one key would wipe it.
 '
 ' Version: 1.0  Date: 12/27/2026
 Private Sub Lp_Alt_Text_Focus(ByVal box As Object)
     On Error Resume Next
-    Sh_Focus_Modeless_Form LP_ALT_TITLE
+    Sh_Focus_Modeless_Form IIf(Lp_Alt_ForBrl, DX_ALT_TITLE, LP_ALT_TITLE)
     box.SetFocus
     box.SelStart = 0
     box.SelLength = 0

@@ -21,14 +21,20 @@ Attribute VB_Exposed = False
 ' starter opens Prodnote Review (425) or Alt-Text Review (439) once this box has gone. Cancel and
 ' the red X leave no answer, and nothing opens.
 '
+' Each button looks first (Sh_Pat_Has_Any). With none in the book it says so, 419 or 442, and this
+' box stays up, so the other can be chosen; the macros on the two menus then need not look.
+'
+' Version: 1.1  Date: 12/29/2026 - the two buttons look before they answer (Jerry)
 ' Version: 1.0  Date: 12/27/2026
 
 Private Sub ProdnotesButton_Click()
+    If Not Sh_Pat_Has_Any("Prodnotes", False) Then Exit Sub
     Lp_Pat_Choice = "Prodnotes"
     Unload Me
 End Sub
 
 Private Sub AltTextButton_Click()
+    If Not Sh_Pat_Has_Any("Alt-Text", False) Then Exit Sub
     Lp_Pat_Choice = "Alt-Text"
     Unload Me
 End Sub

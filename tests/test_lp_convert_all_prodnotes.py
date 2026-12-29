@@ -56,11 +56,11 @@ def test_the_lp_template_is_checked_before_anything_else(repo_root):
     assert not any(re.fullmatch(r"End", c) for c in body)
 
 
-def test_no_prodnotes_says_419_before_the_question(repo_root):
+def test_no_prodnotes_is_438s_to_say(repo_root):
+    """Jerry, 12/29/2026: the Prodnotes button on 438 looks (test_prodnotes_or_alt_text_looks_first.py)."""
     text = "\n".join(_body(_code(repo_root)[START]))
-    say = text.index('Sh_Say Dx_Rvp_None_Found_Text(), "VistaType LP (419)"')
-    assert text.index("If Not Sh_Document_Has_Prodnotes(book) Then") < say < text.index(f"{FORM}.Show")
-    # the same words as Review Prodnotes' 419, from one place
+    assert "Sh_Document_Has_Prodnotes" not in text and "None_Found" not in text
+    # Review Prodnotes keeps its 419: its list leaves out empty Prodnote paragraphs, 438 counts them
     opener = "\n".join(procedures(module_text(repo_root))["Dx_Rvp_Open"])
     assert 'Sh_Say Dx_Rvp_None_Found_Text(), IIf(isLP, "VistaType LP (419)", "Braille Macros (419)")' in opener
 
@@ -153,7 +153,7 @@ def test_every_message_is_numbered_and_goes_through_sh_say(repo_root):
     everything = "\n".join("\n".join(v) for v in _code(repo_root).values())
     assert "MsgBox" not in everything
     says = re.findall(r"^\s*Sh_Say .*$", everything, re.M)
-    assert [re.search(r'\((\d{3})\)"', s).group(1) for s in says] == ["135", "419", "428"]
+    assert [re.search(r'\((\d{3})\)"', s).group(1) for s in says] == ["135", "428"]
     assert 'Sh_Say Lp_Cap_Summary(n, styleName), "VistaType LP (428)"' in everything
 
 

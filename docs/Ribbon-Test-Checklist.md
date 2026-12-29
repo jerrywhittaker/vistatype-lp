@@ -65,13 +65,28 @@ somewhere else on purpose:
 - [ ] **Selection Clean Up**  `Dx_Selected_File_CleanUp`  -- **RETURNS YOU**
   - opens dialog **Dx Selected Cleanup Form**: Okay
 - [ ] **Prodnotes and Alt-Text**  `Dx_Prodnotes_Alt_Text_Menu_Starter`  (11/6/2026)
-  - opens dialog **Braille user form Prodnotes and Alt-Text (417)**
-    - [ ] Delete Prodnotes (Alt+D)  `Sh_Delete_Prodnote_Paragraphs`
-    - [ ] Prodnote to TN (Alt+T)  `Dx_Change_Prodnotes_To_Transcriber_Notes`  -- **RETURNS YOU**
-    - [ ] Resize Throughout Pictures in a Selected Range (Alt+R)  `Lp_Resize_Pictures_In_Range`
-          -- the same as on LP user form Background and Picture Tools (344)
-    - [ ] Locate the Picture in the Clipboard (Alt+L)  `Lp_Locate_Picture`  -- the same as on LP
-          user form Background and Picture Tools (344)
+  - asks on **Braille user form Prodnotes and Alt-Text (452)**: Prodnotes (Alt+P), Alt-Text (Alt+A),
+    Cancel (Alt+C) (12/29/2026)
+    - [ ] with no prodnotes, Prodnotes gives **Braille message Braille Macros (419)**; with no
+          Alt-Text, Alt-Text gives **Braille message Braille Macros (442)**; 452 stays up after each
+  - Prodnotes opens dialog **Braille user form Prodnote Review (417)**
+    - [ ] Review/Edit/Delete Prodnotes (Alt+R) - opens **Braille user form Review Prodnotes (418)**
+    - [ ] Convert All Prodnotes to TN Style (Alt+A)  `Dx_Change_Prodnotes_To_Transcriber_Notes`  -- **RETURNS YOU**
+    - [ ] Delete All Prodnotes (Alt+D)  `Sh_Delete_Prodnote_Paragraphs`
+    - [ ] Cancel (Alt+C)
+  - Alt-Text opens dialog **Braille user form Alt-Text Review (453)**
+    - [ ] Review/Edit/Delete Alt-Text (Alt+R) - opens **Braille user form Review Alt-Text (454)**
+        - [ ] the picture is selected and its Alt-Text shows in the box; Alt+A goes to it from the book
+        - [ ] typing there and pressing Next, Done or F6 changes the picture's own Alt-Text
+        - [ ] Convert This to TN Style (Alt+T) puts a TranscriberNote paragraph below the picture and
+              empties the picture's Alt-Text; one Ctrl+Z takes both back; with no BANA template,
+              **Braille message Braille Macros (394)**
+    - [ ] Convert All Alt-Text to TN Style (Alt+A) - with no BANA template, **Braille message Braille
+          Macros (394)**; otherwise asks **Braille message Braille Macros (456)**, then **Braille message
+          Braille Macros (448)**
+    - [ ] Delete All Alt-Text (Alt+D) - asks **Braille message Braille Macros (446)**, then **Braille
+          message Braille Macros (447)**; the pictures stay
+    - [ ] Cancel (Alt+C)
 - [ ] **Equation Review**  `Dx_Equation_Review_Menu_Starter`  (12/6/2026; the last button in File Cleanup)
   - on a document with no equations: **Braille Macros message (435)** "There are no equations in this
     document." and nothing opens
@@ -178,6 +193,8 @@ somewhere else on purpose:
 - [ ] **Prodnotes and Alt-Text** &nbsp;`Lp_Prodnotes_Menu_Starter`  (Prodnote Review until 12/27/2026)
     - same name and icon as the braille **Prodnotes and Alt-Text** button
     - asks on **LP user form Prodnotes and Alt-Text (438)**: Prodnotes (Alt+P), Alt-Text (Alt+A), Cancel (Alt+C)
+    - [ ] with no prodnotes, Prodnotes gives **LP message VistaType LP (419)**; with no Alt-Text,
+          Alt-Text gives **LP message VistaType LP (442)**; 438 stays up after each (12/29/2026)
     - Prodnotes opens dialog **LP user form Prodnote Review (425)**, buttons top to bottom (11/8/2026):
         - [ ] Review/Edit/Delete Prodnotes (Alt+R) - opens **LP user form Review Prodnotes (426)**
             - [ ] Box Red Prefix (Alt+E) shows "Description:", Box Blue Prefix (Alt+L) shows "Note:"
@@ -190,8 +207,7 @@ somewhere else on purpose:
         - [ ] Delete All Prodnotes (Alt+D) - asks **LP message VistaType LP (229)**, Yes/No, then deletes
               every prodnote, table cells too, and says how many on **LP message VistaType LP (230)**
         - [ ] Cancel (Alt+C)
-    - Alt-Text opens dialog **LP user form Alt-Text Review (439)**; a document whose pictures have none
-      gives **LP message VistaType LP (442)** from each of the three (12/27/2026):
+    - Alt-Text opens dialog **LP user form Alt-Text Review (439)** (12/27/2026):
         - [ ] Review/Edit/Delete Alt-Text (Alt+R) - opens **LP user form Review Alt-Text (440)**
             - [ ] the picture is selected and its Alt-Text shows in the box; Alt+T goes to it from the book
             - [ ] typing there and pressing Next, Done or F6 changes the picture's own Alt-Text

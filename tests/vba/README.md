@@ -54,7 +54,7 @@ catches every error as a failure. The same run found a real fault before it ship
 Range that holds the book's last paragraph mark raises 4608. Since 11/7/2026 it also covers the
 large print box (426): a second scratch book with its own Box Red and Box Blue styles.
 
-**`TestAltText.bas`** (Alt-Text on the large print tab, 12/27/2026) uses the same kind of scratch
+**`TestAltText.bas`** (Alt-Text on the large print tab, 12/27/2026, and on the braille tab, 12/29/2026) uses the same kind of scratch
 book with real pictures in it, in line and floating, from a small .bmp it writes in `%TEMP%`. Two things measured with it:
 `Content.Text` set to text that starts with `Chr$(12)` never comes back, so put a page break in with
 `InsertBreak`; and `Document.Undo` on a hidden book is only a fair test under `Run-VbaTests.ps1`.

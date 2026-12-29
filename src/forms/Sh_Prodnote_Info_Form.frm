@@ -29,6 +29,7 @@ Private Sub UserForm_Initialize()
 ' The text lives here rather than in the form's binary layout file so that it can be read and
 ' edited as text, in the VBE or in src/forms.
 '
+' Version: 1.7  Date: 12/29/2026 - braille asks Prodnotes or Alt-Text now, as large print does
 ' Version: 1.6  Date: 12/27/2026 - the large print button is Prodnotes and Alt-Text now
 ' Version: 1.5  Date: 11/11/2026 - note replaced with Jerry's new text: one paragraph each for
 '                                large print (Prodnote Review) and braille (Prodnotes and Alt-Text)
@@ -78,7 +79,7 @@ Private Sub UserForm_Initialize()
 
     m = m & vbCrLf & vbCrLf _
       & "FOR BRAILLE, the prodnote tools can be accessed by selecting the ""Prodnotes and Alt-Text"" " _
-      & "icon in the ""File Cleanup"" group on the ""Braille Macros"" tab ribbon. The tools provide " _
+      & "icon in the ""File Cleanup"" group on the ""Braille Macros"" tab ribbon, then Prodnotes. The tools provide " _
       & "the ability to review, edit, and delete prodnotes or to convert prodnotes to a transcriber " _
       & "note (TN)."
 

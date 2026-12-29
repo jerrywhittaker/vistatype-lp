@@ -788,7 +788,7 @@ Public Sub Sh_Box_Closed(ByVal who As String)
     End If
 End Sub  '***** end of Sh_Box_Closed *****
 
-' Which box has F6 and watches the cursor: "pg", "tocb", "rst", "locp", "rvp", "lrvp", "lalt", "eqr", "fil", "hv", "msg" (a question
+' Which box has F6 and watches the cursor: "pg", "tocb", "rst", "locp", "rvp", "lrvp", "lalt", "dalt", "eqr", "fil", "hv", "msg" (a question
 ' that stays open, Sh_Ask_Modeless - it holds no range, so it watches nothing), or "" when none is up.
 '
 ' Version: 1.0  Date: 9/23/2026
@@ -801,6 +801,7 @@ End Function  '***** end of Sh_Box_On_Top *****
 ' leaves the list, and one press goes by with nothing done. With nothing on the list at all - after
 ' an End, which wipes the list but not the binding - the key goes back to Word.
 '
+' Version: 1.7  Date: 12/29/2026 - "dalt", the braille Review Alt-Text (454)
 ' Version: 1.6  Date: 12/27/2026 - "lalt", Review Alt-Text (440)
 ' Version: 1.5  Date: 12/6/2026 - "eqr", Review Equations (432)
 ' Version: 1.4  Date: 11/7/2026 - "lrvp", the large print Review Prodnotes (426)
@@ -825,6 +826,8 @@ Public Sub Sh_Box_ToggleFocus()
             Lp_Rvp_ToggleFocus
         Case "lalt"
             Lp_Alt_ToggleFocus
+        Case "dalt"
+            Dx_Alt_ToggleFocus
         Case "eqr"
             Sh_Eqr_ToggleFocus
         Case "fil"
@@ -955,6 +958,7 @@ End Sub  '***** end of Sh_Box_Clear_AltKeys *****
 ' UserForm_Initialize changes it; tests/test_box_alt_keys_in_book.py holds the two together.
 ' who is the name on the list of boxes, except the $pg menus: see Sh_Box_AltName.
 '
+' Version: 2.0  Date: 12/29/2026 - "dalt", the braille Review Alt-Text (454)
 ' Version: 1.9  Date: 12/27/2026 - "lalt", Review Alt-Text (440)
 ' Version: 1.8  Date: 12/6/2026 - Review Equations (432): Next, Previous, Done
 ' Version: 1.7  Date: 11/8/2026 - Box Red Prefix (E) and Box Blue Prefix (L) on 426
@@ -990,6 +994,10 @@ Public Function Sh_Box_AltKeys(ByVal who As String) As String
         Case "lalt"
             ' 440: as 426, and the label Alt-Text (T), which goes to the place to type
             Sh_Box_AltKeys = "NPDRBOTEL"
+        Case "dalt"
+            ' 454: as 418 (T converts to TN Style), and the label Alt-Text (A), which goes to the
+            ' place to type
+            Sh_Box_AltKeys = "NPDTOA"
         Case "eqr"
             ' 432: Next, Previous, Done
             Sh_Box_AltKeys = "NPD"
@@ -1042,6 +1050,7 @@ End Function  '***** end of Sh_Box_AltName *****
 ' Lp_Hvb_Okay) report as they always have. The two safety nets below, Sh_Box_UnbindKeys and
 ' Sh_Box_BindKeys, guard themselves.
 '
+' Version: 1.8  Date: 12/29/2026 - "dalt", the braille Review Alt-Text (454)
 ' Version: 1.7  Date: 12/27/2026 - "lalt", Review Alt-Text (440)
 ' Version: 1.6  Date: 12/6/2026 - Review Equations (432)
 ' Version: 1.5  Date: 11/7/2026 - the large print Review Prodnotes (426)
@@ -1064,6 +1073,8 @@ Public Sub Sh_Box_AltKey(ByVal key As String)
             Lp_Rvp_AltKey key
         Case "lalt"
             Lp_Alt_AltKey key
+        Case "dalt"
+            Dx_Alt_AltKey key
         Case "eqr"
             Sh_Eqr_AltKey key
         Case "tocb"
