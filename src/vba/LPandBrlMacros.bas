@@ -18,7 +18,13 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
-' Notes:    - DN  - 12/28/2026 - A SAVE THAT FAILS DURING THE CONVERSION SAYS WHAT IS AND IS NOT SAVED
+' Notes:    - Sh  - 12/28/2026 - THE AUTOCORRECT SWITCH WAITS UNTIL THE CURSOR IS IN ENGLISH TEXT, AND ONLY
+'           - Sh  - 12/28/2026 - EVER USES THE ENGLISH LIST (issue #57). Word keeps a list for each language, and
+'           - Sh  - 12/28/2026 - AutoCorrect.Entries is the one for the language at the cursor (measured).
+'           - Sh  - 12/28/2026 - A switch with the cursor in Italian saved the Italian list - 18
+'           - Sh  - 12/28/2026 - compact fractions - as the braille one, which then stripped the English
+'           - Sh  - 12/28/2026 - list. The compact fractions come off the English list too. TESTS.
+'           - DN  - 12/28/2026 - A SAVE THAT FAILS DURING THE CONVERSION SAYS WHAT IS AND IS NOT SAVED
 '           - DN  - 12/28/2026 - (issue #58): a full disk stopped the second save with 5460 and 240 said
 '           - DN  - 12/28/2026 - nothing had been saved. The first save failing is 450 now, the second 451,
 '           - DN  - 12/28/2026 - each with the free space and what to do; 240 after a save says the book is
@@ -4015,6 +4021,7 @@ Private Const VT_STORE_BOOK As String = "BookApplied"
 Private Const VT_STORE_AC As String = "AutoCorrectTables"
 Private Const VT_AC_LOADED As String = "Loaded"
 Private Sh_AC_Guard_Logged As String       ' which guard events have been logged this session (#57)
+Private Sh_AC_Waiting As String      ' the table to put up once the cursor is in English text (#57)
 Private Sh_AC_Checked As Boolean     ' this session has checked Word's list against the tables
 
 ' The shape of the store, so a file written by an older build is thrown away whole rather than
@@ -4354,7 +4361,10 @@ Sub Sh_HandleDocumentActivated()
 
     ' One string comparison in the overwhelmingly common case - the cursor moved, or the same
     ' document was clicked again. See Sh_LastSeenDoc.
-    If docName = Sh_LastSeenDoc And Sh_ConfiguredAs = Sh_LastSeenAs Then Exit Sub
+    If docName = Sh_LastSeenDoc And Sh_ConfiguredAs = Sh_LastSeenAs Then
+        Sh_AC_Catch_Up      ' an AutoCorrect switch waiting for English text (issue #57)
+        Exit Sub
+    End If
 
     newType = Sh_Doc_Config_Type()
     If newType <> Sh_ConfiguredAs Then
@@ -38471,7 +38481,7 @@ End Sub  '*** end of Sh_Delete_One_Compact_Fraction ***
 
 ' --- The three AutoCorrect tables -----------------------------------------------------------
 '
-' WORD KEEPS ONE AUTOCORRECT LIST FOR THE WHOLE APPLICATION. There is no per-document list and
+' WORD KEEPS ONE AUTOCORRECT LIST FOR EACH LANGUAGE (see Sh_AC_Is_English), NOT FOR EACH DOCUMENT. There is no per-document list and
 ' nothing in VBA can make one, so an entry the transcriber adds in a letter is the same entry a
 ' large print book sees - and when the book deleted it, it was gone everywhere and for good.
 '
@@ -39051,7 +39061,90 @@ Private Sub Sh_AC_Log_Declined(ByVal kind As String, ByVal why As String)
     Err.Clear
 End Sub  '*** end of Sh_AC_Log_Declined ***
 
+' ***** The language at the cursor decides which AutoCorrect list Word gives (issue #57) *****
+'
+' WORD KEEPS ONE AUTOCORRECT LIST FOR EACH LANGUAGE - MSO1033.acl English, MSO3082.acl Spanish - and
+' AutoCorrect.Entries is the list for the language AT THE CURSOR. Measured on the build box,
+' 12/28/2026: 926 entries with the cursor in English, 1,166 in Spanish, 1,058 in French, 13 in
+' Italian. British and American English gave the same 926.
+'
+' The three tables are the English list. Until 12/28/2026 the switch took whatever Word gave it, so
+' a switch with the cursor in another language saved THAT list as a table and wrote English entries
+' into the other language's list. The Italian list on the build box holds 18 entries, all of them
+' compact fractions - which is what AutoCorrect-BRL.txt held when it stripped the English list.
+'
+' SO THE SWITCH WAITS UNTIL THE CURSOR IS IN ENGLISH TEXT. Nothing is lost by waiting: Word does not
+' use the English list while the cursor is anywhere else. Sh_HandleDocumentActivated, which runs at
+' every cursor move, calls Sh_AC_Catch_Up. DO NOT set the language at the cursor to get at the
+' English list: that marks the document changed, adds an undo step, and in an empty paragraph or
+' table cell changes the text's language (measured 12/28/2026).
+'
+' Version: 1.0  Date: 12/28/2026
+'
+Private Function Sh_AC_Is_English(ByVal languageNumber As Long) As Boolean
+    ' The low ten bits are the language, the rest the country. 9 is English. wdUndefined, a
+    ' selection in several languages, is not.
+    Sh_AC_Is_English = (languageNumber <> wdUndefined And (languageNumber And 1023) = 9)
+End Function  '*** end of Sh_AC_Is_English ***
+
+Private Function Sh_AC_Cursor_In_English() As Boolean
+    ' A selected picture may not have a language at all; that is a no.
+    On Error Resume Next
+    Sh_AC_Cursor_In_English = Sh_AC_Is_English(Selection.LanguageID)
+    If Err.Number <> 0 Then Sh_AC_Cursor_In_English = False
+    Err.Clear
+    On Error GoTo 0
+End Function  '*** end of Sh_AC_Cursor_In_English ***
+
+' True when a table is not the same language as the list it would replace: fewer than half the names
+' in the list are in the table. A Spanish list saved as a table before 12/28/2026 is BIGGER than the
+' English one, so Sh_AC_Shrinks_Too_Far passes it. Under 50 entries is too few to judge.
+'
+' Version: 1.0  Date: 12/28/2026 - issue #57
+Private Function Sh_AC_Is_Another_List(ByVal tableList As Object, ByVal wholeList As Object) As Boolean
+    Dim k As Variant, inBoth As Long
+
+    If wholeList.Count < 50 Then Exit Function
+    For Each k In wholeList.Keys
+        If tableList.Exists(k) Then inBoth = inBoth + 1
+    Next k
+    Sh_AC_Is_Another_List = (inBoth * 2 < wholeList.Count)
+End Function  '*** end of Sh_AC_Is_Another_List ***
+
+' Put up the AutoCorrect table for the kind of document being configured - now, when the cursor is
+' in English text, or as soon as it gets there. The work is in Sh_AC_Switch_Lists.
+'
+' Version: 4.0  Date: 12/28/2026 - only ever the English list (issue #57)
+'
 Sub Sh_AutoCorrect_Switch(ByVal cfgType As String)
+    Sh_AC_Waiting = ""
+    If Len(cfgType) = 0 Then Exit Sub
+    If Sh_AC_Checked And Sh_Setting_Read(VT_STORE_AC, VT_AC_LOADED, "") = cfgType Then Exit Sub
+
+    If Sh_AC_Cursor_In_English() Then
+        Sh_AC_Switch_Lists cfgType
+    Else
+        Sh_AC_Waiting = cfgType
+    End If
+End Sub  '*** end of Sh_AutoCorrect_Switch ***
+
+' The switch that was waiting for the cursor to reach English text. Costs one string test when
+' nothing is waiting. The compact fractions come off as well: the configuration took them off the
+' list for the language the cursor was in then, not off the English one.
+'
+' Version: 1.0  Date: 12/28/2026 - issue #57
+'
+Public Sub Sh_AC_Catch_Up()
+    Dim cfgType As String
+
+    If Len(Sh_AC_Waiting) = 0 Then Exit Sub
+    If Not Sh_AC_Cursor_In_English() Then Exit Sub
+    cfgType = Sh_AC_Waiting
+    Sh_AutoCorrect_Switch cfgType
+    If cfgType <> "DEF" Then Sh_Delete_Compact_Fractions
+End Sub  '*** end of Sh_AC_Catch_Up ***
+
+Private Sub Sh_AC_Switch_Lists(ByVal cfgType As String)
 '
 ' Put up the AutoCorrect table belonging to the kind of document now being configured, having
 ' first written down what is standing in Word as belonging to the table it came from.
@@ -39095,6 +39188,9 @@ Sub Sh_AutoCorrect_Switch(ByVal cfgType As String)
 '
 ' Author: Jerry Whittaker -  jerry@vistatypelp.org
 '
+' Version: 3.2  Date: 12/28/2026 - the body of Sh_AutoCorrect_Switch, which now calls this
+'                                 only with the cursor in English text (issue #57). A table
+'                                 that is another language's list is made again, like a damaged one
 ' Version: 3.1  Date: 11/28/2026 - THE GUARD (issue #57). A list in Word under half its file's
 '                                 size is not saved over the file, and the switch goes on and puts
 '                                 the whole list back. A table under half the size of the list it
@@ -39174,6 +39270,12 @@ Sub Sh_AutoCorrect_Switch(ByVal cfgType As String)
             Sh_AC_Log_Declined "damaged", "AutoCorrect-" & cfgType & ".txt has " & CStr(wanted.Count) _
                 & " entries against " & CStr(refCount) & " - made again from the whole list"
             haveWanted = False
+        ElseIf listCut Then
+            ' The file it would be judged by may itself be another language's. Leave it alone.
+        ElseIf Sh_AC_Is_Another_List(wanted, livePlain) Then
+            Sh_AC_Log_Declined "damaged", "AutoCorrect-" & cfgType & ".txt is another language's list" _
+                & " - made again from the whole list"
+            haveWanted = False
         End If
     End If
 
@@ -39204,7 +39306,7 @@ Failed:
     On Error Resume Next
     Err.Clear
 
-End Sub  '*** end of Sh_AutoCorrect_Switch ***
+End Sub  '*** end of Sh_AC_Switch_Lists ***
 ' --- The settings store -------------------------------------------------------------------
 ' One small file, written and read with Word's own System.PrivateProfileString, so no file
 ' handling has to be written here. RibbonCallbacks.bas already uses the same call.

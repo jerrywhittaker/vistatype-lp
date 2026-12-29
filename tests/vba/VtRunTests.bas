@@ -90,10 +90,6 @@ Public Sub VtRunAllTests()
     Set Suite = TestTextHelpers_Suite()
     Reporter.ListenTo Suite
 
-    Reporter.Trace "building The three AutoCorrect lists"
-    Set Suite = TestAutoCorrectTables_Suite()
-    Reporter.ListenTo Suite
-
     Reporter.Trace "building Checking the $pg tag list"
     Set Suite = TestPgValCheck_Suite()
     Reporter.ListenTo Suite
@@ -188,6 +184,12 @@ Public Sub VtRunAllTests()
 
     Reporter.Trace "building Equation Review"
     Set Suite = TestEquationReview_Suite()
+    Reporter.ListenTo Suite
+
+    ' LAST: it opens documents on screen, and after that Word would not read an .svg's proportions in
+    ' TestMathML's hidden document (-2147467259, a Word fault noted there; measured 12/28/2026).
+    Reporter.Trace "building The three AutoCorrect lists"
+    Set Suite = TestAutoCorrectTables_Suite()
     Reporter.ListenTo Suite
 
     Reporter.Finish

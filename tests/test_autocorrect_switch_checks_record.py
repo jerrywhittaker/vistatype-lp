@@ -16,7 +16,7 @@ import re
 
 from test_toc_never_deletes_a_line import module_text, procedures
 
-SWITCH = "Sh_AutoCorrect_Switch"
+SWITCH = "Sh_AC_Switch_Lists"     # the body of Sh_AutoCorrect_Switch, from 12/28/2026
 
 
 def the_procs(repo_root):
@@ -80,3 +80,27 @@ def test_a_tie_goes_to_the_record(repo_root):
     # LP and braille often hold the same list; only the record can tell them apart.
     lines = the_procs(repo_root)["Sh_AC_Pick_Table"]
     assert first(lines, r"If\s+recordedDiff\s*=\s*best\s+Then") is not None
+
+
+def test_the_lists_are_switched_only_with_the_cursor_in_english(repo_root):
+    # Issue #57: AutoCorrect.Entries is the list for the language at the cursor.
+    procs = the_procs(repo_root)
+    callers = [n for n, lines in procs.items() if first(lines, r"^\s*Sh_AC_Switch_Lists\b") is not None]
+    assert callers == ["Sh_AutoCorrect_Switch"], callers
+    lines = procs["Sh_AutoCorrect_Switch"]
+    gate = first(lines, r"If\s+Sh_AC_Cursor_In_English\(\)\s+Then")
+    do = first(lines, r"^\s*Sh_AC_Switch_Lists\b")
+    assert gate is not None and do == gate + 1
+    assert first(lines, r"Sh_AC_Waiting\s*=\s*cfgType") > do
+
+
+def test_a_waiting_switch_is_tried_at_every_cursor_move(repo_root):
+    lines = the_procs(repo_root)["Sh_HandleDocumentActivated"]
+    assert first(lines, r"^\s*Sh_AC_Catch_Up\b") is not None
+
+
+def test_the_language_at_the_cursor_is_never_set_for_this(repo_root):
+    # Measured 12/28/2026: it marks the document changed and can change an empty paragraph.
+    for name, lines in the_procs(repo_root).items():
+        if name.startswith("Sh_AC_") or name == "Sh_AutoCorrect_Switch":
+            assert first(lines, r"Selection\.LanguageID\s*=") is None or name == "Sh_AC_Cursor_In_English", name

@@ -3,6 +3,9 @@ Attribute VB_Name = "TestAutoCorrectTables"
 '@uses Sh_AC_Differences
 '@uses Sh_AC_Shrinks_Too_Far
 '@uses Sh_AutoCorrect_Switch
+'@uses Sh_AC_Is_English
+'@uses Sh_AC_Is_Another_List
+'@uses Sh_AC_Catch_Up
 '@uses Sh_AC_Snapshot
 '@uses Sh_AC_Apply
 '@uses Sh_AC_Write
@@ -23,6 +26,7 @@ Attribute VB_Name = "TestAutoCorrectTables"
 ' and the record first and puts every one of them back - and puts Word's list back too, because
 ' the runner quits Word cleanly and Word then stores whatever list the test left in it.
 '
+' Version: 1.2  Date: 12/28/2026 - issue #57: the switch with the cursor in Spanish text
 ' Version: 1.1  Date: 11/28/2026 - issue #57: the guard's limits, and the real switch against an
 '                                 18-entry braille file, a cut list and an emptied one
 ' Version: 1.0  Date: 9/29/2026
@@ -132,6 +136,14 @@ Public Function TestAutoCorrectTables_Suite() As TestSuite
     ' Issue #57, 11/28/2026: on the build box an 18-entry braille file was put up over a
     ' 915-entry list and took the whole list with it. The guard refuses any change that loses
     ' more than half - and never judges a list of under 50.
+    With Suite.Test("English is English whatever the country, and a mixed selection is not (issue #57)")
+        .IsOk Sh_AC_Is_English(wdEnglishUS)
+        .IsOk Sh_AC_Is_English(wdEnglishUK)
+        .NotOk Sh_AC_Is_English(wdSpanish)
+        .NotOk Sh_AC_Is_English(wdItalian)
+        .NotOk Sh_AC_Is_English(wdUndefined)
+    End With
+
     With Suite.Test("the guard refuses a list that loses more than half (issue #57)")
         .IsOk Sh_AC_Shrinks_Too_Far(18, 915), "18 over 915 is the measured fault"
         .IsOk Sh_AC_Shrinks_Too_Far(0, 915), "an empty list"
@@ -163,6 +175,7 @@ Private Sub RunTheRealSwitch(ByVal Suite As TestSuite)
     Dim nowPlain As Object
     Dim nowRich As Object
     Dim runError As String
+    Dim en As Document
 
     Set fso = CreateObject("Scripting.FileSystemObject")
 
@@ -200,6 +213,12 @@ Private Sub RunTheRealSwitch(ByVal Suite As TestSuite)
     origRecord = Sh_Setting_Read("AutoCorrectTables", "Loaded", "")
 
     On Error GoTo Failed
+
+    ' The switch works only with the cursor in English text (issue #57), so there has to be some.
+    Set en = Documents.Add
+    en.Content.Text = "one two"
+    en.Content.LanguageID = wdEnglishUS
+    Selection.SetRange 2, 2
 
     ' --- The state issue #21 measured: a clean quit in a large print book stored the LP list,
     '     the next session recorded "DEF", and Word then ended without a proper quit.
@@ -276,10 +295,55 @@ Private Sub RunTheRealSwitch(ByVal Suite As TestSuite)
         .IsEqual Sh_Setting_Read("AutoCorrectTables", "Loaded", ""), "DEF"
     End With
 
+    ' THE CURSOR IN SPANISH TEXT. AutoCorrect.Entries is then the Spanish list, which the switch
+    ' used to save as one of the three tables (issue #57, 12/28/2026).
+    Dim es As Document, esBefore As Object, esAfter As Object, esRich As Object
+    Set es = Documents.Add
+    es.Content.Text = "uno dos tres"
+    es.Content.LanguageID = wdSpanish
+    Selection.SetRange 4, 4
+    es.Saved = True
+    Sh_AC_Snapshot esBefore, esRich
+    Sh_AutoCorrect_Switch "LP"
+    Sh_AC_Catch_Up                      ' still in Spanish: nothing may happen
+    Sh_AC_Snapshot esAfter, esRich
+    With Suite.Test("with the cursor in Spanish the switch waits and touches nothing (issue #57)")
+        .IsEqual Sh_Setting_Read("AutoCorrectTables", "Loaded", ""), "DEF"
+        .IsOk T_File_Has("DEF", "teh"), "AutoCorrect-DEF.txt lost its English entries"
+        .IsEqual Sh_AC_Differences(esBefore, esAfter), 0, "the Spanish list was changed"
+        .IsOk es.Saved, "the document was marked as changed"
+        .IsEqual Selection.LanguageID, CLng(wdSpanish)
+    End With
+
+    es.Content.InsertAfter vbCr & "one two"
+    es.Paragraphs(2).Range.LanguageID = wdEnglishUS
+    Selection.SetRange es.Paragraphs(2).Range.Start + 2, es.Paragraphs(2).Range.Start + 2
+    Sh_AC_Catch_Up
+    With Suite.Test("and is done when the cursor reaches English text (issue #57)")
+        .IsEqual Sh_Setting_Read("AutoCorrectTables", "Loaded", ""), "LP"
+        .IsOk T_Word_Has(T_LP_NAME), "the large print list did not go up"
+        .IsOk T_File_Has("DEF", T_DEF_NAME), "AutoCorrect-DEF.txt lost its own entry"
+        .IsOk T_File_Has("DEF", "teh"), "AutoCorrect-DEF.txt lost its English entries"
+    End With
+
+    ' A table that is really the Spanish list, as an earlier build could leave it.
+    If esBefore.Count >= 100 Then
+        Sh_AC_Write "BRL", esBefore
+        Sh_AutoCorrect_Switch "BRL"
+        With Suite.Test("a table holding the Spanish list is made again, not put up (issue #57)")
+            .IsOk T_File_Has("BRL", T_LP_NAME), "AutoCorrect-BRL.txt still holds the Spanish list"
+            .IsOk T_Word_Has("teh"), "Word's English list was replaced"
+        End With
+    Else
+        Suite.Test("Word has a Spanish list to test with").Fail CStr(esBefore.Count) & " entries"
+    End If
+
 Restore:
     ' --- Everything back as it was, whatever happened above. Reached through Resume on an error,
     '     so the handler is no longer active and On Error Resume Next really does hold here.
     On Error Resume Next
+    If Not es Is Nothing Then es.Close wdDoNotSaveChanges
+    If Not en Is Nothing Then en.Activate
     ' Not only after a whole read: a list left EMPTY (Sh_AC_Snapshot False, but the lists set)
     ' must be filled back too, or Word's clean quit stores the empty list.
     Sh_AC_Snapshot nowPlain, nowRich
@@ -300,6 +364,10 @@ Restore:
         System.PrivateProfileString(Sh_Settings_File(), "AutoCorrectTables", "Loaded") = ""
     End If
     Err.Clear
+    On Error GoTo 0
+
+    On Error Resume Next
+    If Not en Is Nothing Then en.Close wdDoNotSaveChanges
     On Error GoTo 0
 
     If Len(runError) > 0 Then Suite.Test("the real switch ran without a VBA error").Fail runError
