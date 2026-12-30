@@ -6,12 +6,17 @@ the installer, a signed add-in coming back to be built on, and a signed add-in i
 folder being mistaken for a form edit.
 """
 import hashlib
+import io
 import re
+import zipfile
 from pathlib import Path
 
 import pytest
 
+import build_manual_zip
+import build_script_zip
 import check_startup_unpulled as startup
+import signed_files
 
 ROOT = Path(__file__).resolve().parent.parent
 MAKEFILE = (ROOT / "Makefile").read_text()
@@ -33,22 +38,33 @@ def test_inno_never_retries_a_signature(iss):
 
 def test_the_macros_are_signed_before_the_installer_is_packed():
     steps = recipe("installer-build")
+    signed_at = "$(call sign-with-card,$(WIN_DIR)/dist/$(DOTM))"
     copied_up = steps.index("scp -q $(addprefix dist/,$(SHIPFILES))")
-    signed = steps.index('-Target "$(WIN_DIR)/dist/$(DOTM)"')
+    signed = steps.index(signed_at)
     packed = steps.index("$(WIN_ISCC)")
     assert copied_up < signed < packed
 
 
-def test_the_signed_add_in_never_comes_back():
+def test_the_signed_add_in_comes_back_only_for_the_zips():
     """The repo-root .dotm is what later builds start from, and dist/ is what gets promoted there."""
-    after = recipe("installer-build").split('-Target "$(WIN_DIR)/dist/$(DOTM)"', 1)[1]
-    assert not re.search(r'scp[^\n]*\$\(WIN_HOST\):[^\n]*\$\(DOTM\)', after)
+    after = recipe("installer-build").split("$(call sign-with-card,$(WIN_DIR)/dist/$(DOTM))", 1)[1]
+    back = [line for line in after.splitlines()
+            if "scp" in line and "$(WIN_HOST):" in line and "$(DOTM)" in line]
+    assert len(back) == 1
+    assert back[0].rstrip().endswith("build/signed/)")
 
 
 def test_signing_happens_only_when_asked_for():
     for line in recipe("installer-build").splitlines():
-        if "SIGN_CARD" in line or "ISCC_SIGN" in line:
+        if re.search(r"sign-with-card|ISCC_SIGN|build/signed|--signed|signed_files", line) \
+                and not line.startswith("\t@#"):
             assert "$(if $(SIGNING)," in line, line
+
+
+def test_every_script_that_ships_is_signed():
+    listed = re.search(r"^SIGN_SCRIPTS := (.*)$", MAKEFILE, re.M).group(1).split()
+    shipped = [Path(s).name for s in build_script_zip.SOURCES if s.endswith(".ps1")]
+    assert sorted(listed) == sorted(shipped)
 
 
 def test_an_everyday_build_is_checked_for_a_signature():
@@ -102,3 +118,76 @@ def test_a_form_edit_on_top_of_a_signed_add_in_still_stops_the_build(box):
     with pytest.raises(SystemExit) as stop:
         startup.main()
     assert stop.value.code == 1
+
+
+# --- the zip files: anything released to the public is signed (Jerry, 12/30/2026) ---
+
+def dotm(*parts):
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        z.writestr("word/vbaProject.bin", b"code")
+        for p in parts:
+            z.writestr(p, b"..Open Source Developer Jerry Whittaker..")
+    return out.getvalue()
+
+
+SIGNED_PS1 = b"code\r\n# SIG # Begin signature block\r\n# MII\r\n# SIG # End signature block\r\n"
+
+
+def test_a_dotm_needs_all_three_signatures():
+    assert signed_files.dotm_signed(dotm(*signed_files.WORD_PARTS))
+    assert not signed_files.dotm_signed(dotm(*signed_files.WORD_PARTS[:2]))
+    assert not signed_files.dotm_signed(dotm())
+
+
+def test_an_exe_without_a_certificate_table_is_unsigned():
+    exe = bytearray(512)
+    exe[:2], exe[0x3C:0x40], exe[0x80:0x84] = b"MZ", (0x80).to_bytes(4, "little"), b"PE\0\0"
+    exe[0x98:0x9A] = (0x10B).to_bytes(2, "little")
+    assert not signed_files.exe_signed(bytes(exe))
+    exe[0x98 + 128:0x98 + 136] = (400).to_bytes(4, "little") + (64).to_bytes(4, "little")
+    exe[410:410 + len(signed_files.SIGNER)] = signed_files.SIGNER
+    assert signed_files.exe_signed(bytes(exe))
+
+
+@pytest.fixture
+def tree(monkeypatch, tmp_path):
+    """A stand-in repo: unsigned files where the build keeps them, signed copies in build/signed."""
+    monkeypatch.chdir(tmp_path)
+    for src, _ in build_script_zip.layout("1.0"):
+        Path(src).parent.mkdir(parents=True, exist_ok=True)
+        Path(src).write_bytes(dotm() if src.endswith(".dotm") else b"x")
+    Path("docs").mkdir()
+    Path("docs/Installation-Guide.md").write_text("## Manual installation\n\nCopy the files.\n")
+    Path("build/signed").mkdir(parents=True)
+    Path("build/signed/LPandBRL.dotm").write_bytes(dotm(*signed_files.WORD_PARTS))
+    for s in build_script_zip.SOURCES:
+        if s.endswith(".ps1"):
+            (Path("build/signed") / Path(s).name).write_bytes(SIGNED_PS1)
+    return tmp_path
+
+
+BUILDERS = [build_manual_zip, build_script_zip]
+
+
+def make_zip(monkeypatch, builder, *extra):
+    monkeypatch.setattr(builder.sys, "argv", ["build", "dist/out.zip", "1.0", *extra])
+    assert builder.main() == 0
+    return signed_files.unsigned_in("dist/out.zip")
+
+
+@pytest.mark.parametrize("builder", BUILDERS)
+def test_a_signed_zip_holds_nothing_unsigned(tree, monkeypatch, builder):
+    assert make_zip(monkeypatch, builder, "--signed") == []
+
+
+@pytest.mark.parametrize("builder", BUILDERS)
+def test_the_release_check_sees_an_unsigned_zip(tree, monkeypatch, builder):
+    assert any(n.endswith("LPandBRL.dotm") for n in make_zip(monkeypatch, builder))
+
+
+@pytest.mark.parametrize("builder", BUILDERS)
+def test_a_signed_zip_refuses_an_unsigned_add_in(tree, monkeypatch, builder):
+    Path("build/signed/LPandBRL.dotm").write_bytes(dotm())
+    with pytest.raises(SystemExit):
+        make_zip(monkeypatch, builder, "--signed")

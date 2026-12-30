@@ -47,6 +47,9 @@ counter — never released, never tagged. `X.Y` (`3.1`) is a real release. A fou
 **The installer exists before anyone goes near git:**
 `ls -l dist/"VistaType LP and Braille Macros Setup <ver>.exe"`. No `.exe`, no release.
 
+**Everything the public gets is signed, zips included** (Jerry, 12/30/2026): `make check-release`
+must report "signed" for the `.exe` and both `.zip` files. Anything unsigned: no release.
+
 **The branch state is what it should be:**
 - `git status` clean, and `git branch --show-current`
 - `git merge-base --is-ancestor main dev` — if this fails, something was committed onto

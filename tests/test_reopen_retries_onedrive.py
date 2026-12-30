@@ -65,7 +65,7 @@ def test_a_failed_reopen_returns_nothing_so_the_attach_shows_box_233(repo_root):
     # the only other document ever handed back is the one asked for (early exits) - never ActiveDocument
     assert "ActiveDocument" not in body
     attach = _body(repo_root, ATTACH)
-    gone = attach[attach.index("Set doc = Sh_Close_And_Reopen(doc)"):]
+    gone = attach[attach.index("Set doc = Sh_Close_And_Reopen(doc, savedAs)"):]
     assert gone.index("If doc Is Nothing Then") < gone.index('"VistaType LP (233)"') < gone.index("doc.Activate")
 
 
@@ -83,7 +83,7 @@ def test_the_still_there_check_reads_the_name_and_a_window(repo_root):
 
 def test_the_finishing_touches_cannot_raise_and_attachfailed_comes_back(repo_root):
     attach = _body(repo_root, ATTACH)
-    tail = attach[attach.index("Set doc = Sh_Close_And_Reopen(doc)"):attach.index("AttachFailed:")]
+    tail = attach[attach.index("Set doc = Sh_Close_And_Reopen(doc, savedAs)"):attach.index("AttachFailed:")]
     resume = tail.index("On Error Resume Next")
     assert resume < tail.index("doc.Activate") < tail.index("ActiveWindow.View.Type")
     assert tail.index("Lp_Turn_on_Styles_Pane") < tail.index("On Error GoTo AttachFailed")

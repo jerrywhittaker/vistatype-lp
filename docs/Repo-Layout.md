@@ -534,9 +534,11 @@ Makefile        pull / build / build-dispatch / ribbon / qat / read / fonts / tr
                  entries are inside #ifdef Sign in both .iss files, so the unsigned build is
                  unchanged. check-sign-config runs FIRST, before the bump, and stops if WIN_SIGNTOOL
                  / WIN_SIGN_THUMBPRINT are unset in build.config, or the certificate or card is
-                 missing. Somebody must type the PIN on the box, 5 times. The signed .dotm never
-                 comes back; only its hash does (dist/.signed-hash, read by
-                 check_startup_unpulled.py). `font-installer-signed` signs the font-only installer.
+                 missing. Somebody must type the PIN on the box, about 6 times. The three install
+                 scripts are signed too. The signed files come back to build/signed/ ONLY, for the
+                 two zips, and the .dotm's hash goes in dist/.signed-hash for
+                 check_startup_unpulled.py. `make check-release` (tools/lib/signed_files.py) looks
+                 inside the Setup.exe and both zips and refuses a release with anything unsigned. `font-installer-signed` signs the font-only installer.
                  docs/Code-Signing.md, "Signing with the Certum card")
                 (Every installer build also makes "VistaType LP <ver> Manual Install.zip" in dist/
                  and in "VT Installer" (tools/lib/build_manual_zip.py, Jerry 12/8/2026): the same

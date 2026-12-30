@@ -124,8 +124,8 @@ Only if the change touches nothing outside `docs/**`, `CLAUDE.md`, `DEVELOPMENT.
   Documentation-only changes are exempt — push those freely.
 - **Never commit code on `main`** (check `git branch --show-current` first), never force-push,
   and never rewrite or delete a `v*` tag — the tags are the recovery points.
-- **Never publish a release without its `.exe`.** GitHub's source zip cannot be installed by a
-  transcriber. Verify with `gh release view <tag> --json assets`; it must not be `[]`.
+- **Never publish a release without its `.exe`, or with anything unsigned, zips included**: `make
+  installer-build SIGN=1`, then `make check-release`. Verify `gh release view <tag> --json assets` is not `[]`.
 - **Never hand-edit `LPandBRL.dotm` or `RibbonDispatch.bas`** — both are generated.
 - **Never rename or remove a `btn_*` id** in `src/ribbon/customUI14.xml` — toolbars in the
   field reference them by id and a renamed one draws blank, silently. Retire a button by moving

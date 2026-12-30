@@ -30,12 +30,14 @@
 #                Setup.exe back to dist/. Ships the .dotm, the .dotx and the GPL. UNSIGNED -
 #                for testing on the build box. Leaves only the newest three Setup.exe files
 #                in dist/ on the box.
-#   make installer-signed  The same, but the macros, the Setup.exe AND the uninstaller it leaves
-#                behind are signed and timestamped with the Certum card, then checked with
-#                signtool verify. For a release. SOMEBODY MUST BE AT THE BUILD BOX to type the
-#                card PIN, 5 times, near the end. Needs WIN_SIGNTOOL and WIN_SIGN_THUMBPRINT in
-#                build.config, and stops before bumping if they or the card are missing. The two
-#                .zip files still carry the unsigned add-in. See docs/Code-Signing.md.
+#   make installer-signed  The same, but everything is signed and timestamped with the Certum
+#                card and then checked: the macros, the install scripts, the Setup.exe, the
+#                uninstaller, and the add-in and scripts in both .zip files. For a release.
+#                SOMEBODY MUST BE AT THE BUILD BOX to type the card PIN, about 6 times, near the
+#                end. Needs WIN_SIGNTOOL and WIN_SIGN_THUMBPRINT in build.config, and stops before
+#                bumping if they or the card are missing. See docs/Code-Signing.md.
+#   make check-release  Refuse a release whose Setup.exe or either .zip has anything unsigned in
+#                it. Run it before publishing.
 #   make font-installer  Build the standalone typeface installer (and a .zip of the fonts for
 #                anyone whose antivirus eats unsigned installers), and put both on the build
 #                box Desktop. Not part of `make installer`; build it when a tester needs the
@@ -69,7 +71,7 @@ DOTM      := LPandBRL.dotm
 DOTX      := LargePrintTemplate.dotx
 RIBBON    := Word.officeUI
 PROJNAME  := LPandBRL
-APPVER    := 3.0.841
+APPVER    := 3.0.844
 SETUP_EXE := VistaType LP and Braille Macros Setup $(APPVER).exe
 # The no-installer route, built beside every Setup.exe from the same dist/ files (Jerry, 12/8/2026).
 MANUAL_ZIP := VistaType LP $(APPVER) Manual Install.zip
@@ -114,6 +116,12 @@ SIGN_CARD := $(WSCRIPTS)/Sign-WithCard.ps1
 SIGN_ARGS = -Thumbprint $(WIN_SIGN_THUMBPRINT) -SignTool
 ISCC_SIGN = /DSign "/Ssigntool=$(WIN_PWSH) -NoProfile -ExecutionPolicy Bypass -File $$q$(SIGN_CARD)$$q $(SIGN_ARGS) $$q$(WIN_SIGNTOOL)$$q -Target $$f"
 SIGNING = $(filter 1,$(SIGN))
+# The PowerShell scripts that ship, in the Setup.exe and in the Script Install zip.
+SIGN_SCRIPTS := Install-VistaTypeLP.ps1 Merge-Qat.ps1 Remove-Qat.ps1
+SPACE := $(subst ,, )
+define sign-with-card
+$(SSH) '$(WIN_PWSH) -NoProfile -ExecutionPolicy Bypass -File "$(SIGN_CARD)" $(SIGN_ARGS) "$(WIN_SIGNTOOL)" -Target "$(1)"'
+endef
 
 # Fail the make unless the named file on the box (under $(WIN_DIR)/dist/) carries a valid
 # signature with a timestamp on it. signtool verify /pa passes an untimestamped signature too, so
@@ -510,12 +518,15 @@ installer-build: check-config check-branding $(if $(SIGNING),check-sign-config) 
 	@# vistatype.iss names every Source: file explicitly - a leftover we no longer ship is never
 	@# compiled in, and one we DO ship is overwritten by this copy. Do not "fix" it by wiping.
 	scp -q $(addprefix dist/,$(SHIPFILES)) "$(WIN_HOST):$(WIN_DIR)/dist/"
-	@# The macros are signed HERE: after the finished add-in reached the box, before ISCC reads it.
-	@# The signed copy stays on the box and inside the Setup.exe - it must NEVER be copied back,
-	@# or it could become the base later builds start from. Only its hash comes back, so that the
-	@# STARTUP check knows a signed add-in installed from this Setup.exe is not a form edit.
-	$(if $(SIGNING),$(SSH) '$(WIN_PWSH) -NoProfile -ExecutionPolicy Bypass -File "$(SIGN_CARD)" $(SIGN_ARGS) "$(WIN_SIGNTOOL)" -Target "$(WIN_DIR)/dist/$(DOTM)"')
-	$(if $(SIGNING),$(SSH) '$(WIN_PWSH) -NoProfile -Command "(Get-FileHash -LiteralPath \"$(WIN_DIR)/dist/$(DOTM)\" -Algorithm SHA256).Hash"' | tr -d '\r' > dist/.signed-hash)
+	@# The scripts and macros are signed HERE: after they reached the box, before ISCC reads them.
+	@# The signed copies come back to build/signed ONLY, for the two .zip files. The signed .dotm
+	@# must NEVER reach dist/ or the repo root, where it could become the base later builds start
+	@# from. Its hash is kept so the STARTUP check knows an installed signed add-in is not a form edit.
+	$(if $(SIGNING),rm -rf build/signed && mkdir -p build/signed)
+	$(if $(SIGNING),$(call sign-with-card,$(subst $(SPACE),;,$(addprefix $(WIN_DIR)/installer/scripts/,$(SIGN_SCRIPTS)))))
+	$(if $(SIGNING),$(call sign-with-card,$(WIN_DIR)/dist/$(DOTM)))
+	$(if $(SIGNING),scp -q $(foreach f,$(addprefix installer/scripts/,$(SIGN_SCRIPTS)) dist/$(DOTM),"$(WIN_HOST):$(WIN_DIR)/$(f)") build/signed/)
+	$(if $(SIGNING),sha256sum build/signed/$(DOTM) | cut -d' ' -f1 > dist/.signed-hash)
 	$(SSH) '$(WIN_ISCC) "/DSrcDir=$(WIN_DIR)/dist" "/DAppVer=$(APPVER)"$(if $(SIGNING), $(ISCC_SIGN)) "$(WIN_DIR)/installer/vistatype.iss"'
 	$(if $(SIGNING),$(call verify-signed,$(SETUP_EXE)))
 	@# The installer name contains spaces. Quoting a spaced remote path through scp means
@@ -530,22 +541,28 @@ installer-build: check-config check-branding $(if $(SIGNING),check-sign-config) 
 	@# The manual-install zip: same add-in and template as this Setup.exe, plus the fonts, the
 	@# licenses and the guide's manual steps (tools/lib/build_manual_zip.py). A release carries
 	@# it beside the .exe. Copied to "VT Installer" under a space-free name, like the .exe.
-	python3 tools/lib/build_manual_zip.py "dist/$(MANUAL_ZIP)" $(APPVER)
+	python3 tools/lib/build_manual_zip.py "dist/$(MANUAL_ZIP)" $(APPVER)$(if $(SIGNING), --signed)
 	scp -q "dist/$(MANUAL_ZIP)" "$(WIN_HOST):$(WIN_DIR)/dist/manual-staged.zip"
 	$(SSH) '$(WIN_PWSH) -NoProfile -Command "$$d = Join-Path ([Environment]::GetFolderPath(\"Desktop\")) \"VT Installer\"; Move-Item \"$(WIN_DIR)/dist/manual-staged.zip\" (Join-Path $$d \"$(MANUAL_ZIP)\") -Force"'
 	@echo "Built dist/$(MANUAL_ZIP)  (also copied to 'VT Installer' on the build box Desktop)"
 	@# The script-install zip: what this Setup.exe installs, put in by PowerShell instead
 	@# (tools/lib/build_script_zip.py). Made here so it can never be older than the .exe.
-	python3 tools/lib/build_script_zip.py "dist/$(SCRIPT_ZIP)" $(APPVER)
+	python3 tools/lib/build_script_zip.py "dist/$(SCRIPT_ZIP)" $(APPVER)$(if $(SIGNING), --signed)
 	scp -q "dist/$(SCRIPT_ZIP)" "$(WIN_HOST):$(WIN_DIR)/dist/script-staged.zip"
 	$(SSH) '$(WIN_PWSH) -NoProfile -Command "$$d = Join-Path ([Environment]::GetFolderPath(\"Desktop\")) \"VT Installer\"; Move-Item \"$(WIN_DIR)/dist/script-staged.zip\" (Join-Path $$d \"$(SCRIPT_ZIP)\") -Force"'
 	@echo "Built dist/$(SCRIPT_ZIP)  (also copied to 'VT Installer' on the build box Desktop)"
+	$(if $(SIGNING),@python3 tools/lib/signed_files.py $(APPVER))
 	@# Keep only the newest three Setup.exe files in dist/ ON THE BOX (12/4/2026): every build
 	@# left one there, 67 of them by then, and C: on the box was down to 4 GB. Newest by version
 	@# number, not by date. Only dist/ on the box - never the Desktop "VT Installer" folder,
 	@# which Jerry keeps himself, and never local dist/. A failure only warns; it never stops
 	@# the build.
 	$(SSH) '$(WIN_PWSH) -NoProfile -Command "try { $$f = @(Get-ChildItem -LiteralPath \"$(WIN_DIR)/dist\" -File -Filter \"VistaType LP and Braille Macros Setup *.exe\"); while ($$f.Count -gt 3) { $$m = $$f[0]; foreach ($$x in $$f) { if ([version]$$x.BaseName.Split(\" \")[-1] -lt [version]$$m.BaseName.Split(\" \")[-1]) { $$m = $$x } }; Remove-Item -LiteralPath $$m.FullName -Force -ErrorAction Stop; Write-Host (\"Removed old installer from dist/ on the box: \" + $$m.Name); $$f = @($$f -ne $$m) } } catch { Write-Host (\"WARNING: could not prune old installers in dist/ on the box: \" + $$_) }; exit 0"'
+
+# Everything released to the public is signed, the zip files included (Jerry, 12/30/2026). Run this
+# before publishing: it looks inside the Setup.exe and both zips of the current version.
+check-release:
+	@python3 tools/lib/signed_files.py $(APPVER)
 
 # --- scan the built installer with about seventy antivirus engines ---
 # Deliberately NOT part of `make installer`: the upload is public and permanent, so it has to
@@ -570,4 +587,4 @@ scan:
 clean:
 	rm -rf dist build
 
-.PHONY: help check-config push-src pull build build-dispatch ribbon qat check-qat check-tabs check-frm-eol check-vba-lines read try try-build check-startup-unpulled check-startup-unpulled-soft deploy stage branding check-branding bump check-sign-config font-installer font-installer-signed installer installer-signed installer-build scan test vba-test vm-up clean
+.PHONY: help check-config push-src pull build build-dispatch ribbon qat check-qat check-tabs check-frm-eol check-vba-lines read try try-build check-startup-unpulled check-startup-unpulled-soft deploy stage branding check-branding bump check-sign-config font-installer font-installer-signed installer installer-signed installer-build scan check-release test vba-test vm-up clean

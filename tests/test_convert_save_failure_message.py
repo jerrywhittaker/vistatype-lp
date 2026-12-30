@@ -21,7 +21,12 @@ def test_every_save_is_marked_before_and_after(repo_root):
     first = saves[:2]
     for i in first:
         assert code[i - 1] == "saveStage = 1", code[i - 1:i + 2]
-        assert code[i + 1] in ("saveStage = 2", 'If doc.Path <> "" Then saveStage = 2'), code[i:i + 2]
+        after_save = i + 1
+        if code[i] == "dlgSaveAs.Execute":
+            # Issue #55: the document is found again first, because OneDrive swaps it.
+            assert code[i + 1] == "Set liveDoc = Sh_Doc_After_Save_As(doc, savedAs)"
+            after_save = code.index("End If", i) + 1
+        assert code[after_save] in ("saveStage = 2", 'If doc.Path <> "" Then saveStage = 2'), code[i:after_save + 1]
     # Saved by hand while 402 waited, after the Save As was declined.
     assert 'If saveStage < 2 And doc.Path <> "" Then saveStage = 2' in code[saves[1]:saves[2]]
     before, after = code[:saves[2]], code[saves[2]:]

@@ -158,6 +158,10 @@ Public Sub VtRunAllTests()
     Set Suite = TestPageSetupSections_Suite()
     Reporter.ListenTo Suite
 
+    Reporter.Trace "building The document is found again after a save to OneDrive (issue #55)"
+    Set Suite = TestDocAfterSaveAs_Suite()
+    Reporter.ListenTo Suite
+
     Reporter.Trace "building A TOC line's right tab is at its own section's margin"
     Set Suite = TestTocSectionTabs_Suite()
     Reporter.ListenTo Suite

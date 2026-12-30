@@ -395,8 +395,17 @@ def test_cancel_on_402_skips_the_formatting_and_says_so(repo_root):
 def test_a_book_closed_while_402_is_up_ends_the_run_quietly(repo_root):
     code = _code(repo_root)
     a402 = _first(code, lambda l: '"vistatype lp (402)"' in l, what="402")
-    assert code[a402 + 1] == "if not sh_doc_is_open(doc) then"
-    block = code[a402 + 2:code.index("exit sub", a402) + 1]
+    # Issue #55: first the book is looked for again, because OneDrive may have swapped it while 402
+    # was up. Exactly these lines, none of which touches the book except through the safe helper.
+    refind = ["if savestage = 2 and len(savedas) > 0 then",
+              "set livedoc = sh_doc_after_save_as(doc, savedas, 1)",
+              "if not livedoc is nothing then",
+              "set doc = livedoc", "set currentdoc = livedoc", "set finaldoc = livedoc",
+              "end if", "end if"]
+    assert code[a402 + 1:a402 + 1 + len(refind)] == refind
+    closed = a402 + 1 + len(refind)
+    assert code[closed] == "if not sh_doc_is_open(doc) then"
+    block = code[closed + 1:code.index("exit sub", a402) + 1]
     assert block == ["application.options.checkgrammarasyoutype = gram_prev",
                      "application.options.checkspellingasyoutype = spell_prev",
                      "application.options.pagination = pag_prev",

@@ -118,7 +118,9 @@ ever. Pushing just backs up your work to GitHub; it does **not** release anythin
 | Build the add-in from source | `make build` |
 | Put the built add-in in the repo root | `make deploy` |
 | Build the actual installer `.exe` | `make installer` |
-| Build the signed installer, for a release | `make installer-signed` |
+| Build a signed installer and signed zips, to test | `make installer-signed` |
+| Build them for a release, keeping the number | `make installer-build SIGN=1` |
+| Check that everything in a release is signed | `make check-release` |
 | Read the compiled code (no Windows needed) | `make read` |
 
 Or just ask Claude: **"try this"** or **"build the installer"**.
@@ -219,14 +221,17 @@ need editing.)
 
 ### Step 3 — Build the installer
 
-`make installer-signed`
+`make installer-build SIGN=1`
+
+(Not `make installer-signed` here: that one adds one to the version number first, and would turn 3.1
+into 3.2. It is the right one for a signed test build between releases.)
 
 This is the one that goes to transcribers: the macros, the `Setup.exe`, and the uninstaller it
-leaves on their machine are all signed, so Windows and antivirus can see who made them. Everyday
+leaves on their machine are all signed, and so are the add-in and scripts in both `.zip` files, so Windows and antivirus can see who made them. Everyday
 `make installer` builds stay unsigned — they are for testing on the build box.
 
 **Be at the VistaBuild window, with the signing card in its reader.** Near the end it asks for the
-card's PIN 5 times: 3 for the macros and 2 for the installer. If the PIN is refused, stop and ask
+card's PIN about 6 times: 1 for the install scripts, 3 for the macros and 2 for the installer. If the PIN is refused, stop and ask
 Claude rather than guessing — too many wrong PINs lock the card.
 
 It stops straight away, before using up a version number, if the card is missing or VistaBuild is
@@ -574,7 +579,8 @@ The "never commit on `main`" rule below still holds for everything else.
 2. **Renumber from the working `3.0.X` to the release `X.Y` in all four places** above (the
    `.frx` captions are edited headless over SSH via the VBA object model, *not* the form
    designer — see `DEVELOPMENT.md`).
-3. **`make installer`** — rebuilds the `.dotm` from `src/` so the new `.frx`/ribbon/VBA compile
+3. **`make installer-build SIGN=1`**, with Jerry at VistaBuild to type the card PIN — not `make installer`
+   or `make installer-signed`, which add one to the version first and would turn 3.1 into 3.2. It rebuilds the `.dotm` from `src/` so the new `.frx`/ribbon/VBA compile
    in, compiles `Setup.exe`, copies it to `dist/` and the VM Desktop. Verify the built `.dotm`'s
    About caption reads the new version.
 3a. **DEBUG → COMPILE, BY HAND, ON THE BUILD BOX.** Open the STARTUP `.dotm` *directly*
@@ -588,8 +594,8 @@ The "never commit on `main`" rule below still holds for everything else.
    locks the STARTUP `.dotm` and the install silently no-ops otherwise (symptom: About still
    shows the old version).
 5. **Commit the bump and the rebuilt `.dotm` on `dev`.**
-6. **Confirm the installer exists before going near git** — `ls -l dist/"VistaType LP and Braille Macros Setup <ver>.exe"`.
-   No `.exe`, no release. Go back to step 3.
+6. **`make check-release` before going near git** — the `.exe` and both `.zip` files must be there and must
+   all say "signed". Anything missing or unsigned, no release. Go back to step 3.
 7. **Only when Jerry says the build is good**, move `main` and tag:
 
    ```bash
@@ -604,6 +610,7 @@ The "never commit on `main`" rule below still holds for everything else.
    second:
 
    ```bash
+   make check-release           # the .exe and both zips must all say "signed"
    git push origin main dev --follow-tags
    gh release create v3.1 "dist/VistaType LP and Braille Macros Setup 3.1.exe" \
        "dist/VistaType LP 3.1 Manual Install.zip" \
@@ -659,7 +666,7 @@ Never a third number — that lane belongs to `dev`'s internal builds.
 
 ```bash
 git checkout -b hotfix/3.1.0.1 v3.1     # the TAG — an exact copy of what shipped
-# fix, bump the version, make installer, Jerry installs and tests
+# fix, set the version, make installer-build SIGN=1, Jerry installs and tests, make check-release
 git checkout main && git merge --ff-only hotfix/3.1.0.1
 git tag -a v3.1.0.1 -m "VistaType LP 3.1.0.1"
 git push origin main --follow-tags    # only when Jerry says "push"

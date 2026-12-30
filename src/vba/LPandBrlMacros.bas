@@ -18,7 +18,12 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
-' Notes:    - Sh  - 12/29/2026 - PRODNOTES AND ALT-TEXT (438, 452) LOOKS BEFORE IT OPENS A MENU (Jerry): the
+' Notes:    - Sh  - 12/30/2026 - SAVING TO ONEDRIVE, 5825 (issue #55), REPRODUCED by Jerry on 3.0.841: Word swaps
+'           - Sh  - 12/30/2026 - the document for a fresh one during a Save As to OneDrive, and the attach went on
+'           - Sh  - 12/30/2026 - holding the old one. New Sh_Doc_After_Save_As finds the live one, by the name just
+'           - Sh  - 12/30/2026 - saved; the attach and the DAISY/NIMAS converter use it. An error after the save
+'           - Sh  - 12/30/2026 - no longer says "Nothing has been saved" (240, attach). TESTS.
+'           - Sh  - 12/29/2026 - PRODNOTES AND ALT-TEXT (438, 452) LOOKS BEFORE IT OPENS A MENU (Jerry): the
 '           - Sh  - 12/29/2026 - Prodnotes button says 419 when there are none, the Alt-Text button 442, and the
 '           - Sh  - 12/29/2026 - box stays for the other choice. New Sh_Pat_Has_Any. Convert All Prodnotes (427),
 '           - Sh  - 12/29/2026 - Convert All Alt-Text (441, 456) and Delete All Alt-Text (446) no longer look. TESTS.
@@ -18022,8 +18027,13 @@ Private Function Sh_Para_Is_Empty_Line(ByVal p As Paragraph) As Boolean
 
 End Function   '*** end of Sh_Para_Is_Empty_Line ***
 
-Function Sh_Close_And_Reopen(ByVal targetDoc As Document) As Document
+Function Sh_Close_And_Reopen(ByVal targetDoc As Document, Optional ByVal savedAs As String = "") As Document
 '
+' Version: 1.4  Date: 12/30/2026 - a document Word has already thrown away answers Nothing (233)
+'                               instead of raising 5825 from the first two lines, which nothing
+'                               caught (issue #55). Given the name just saved, it looks for the
+'                               live document again first: Word may swap it a moment after the
+'                               caller looked
 ' Version: 1.3  Date: 11/15/2026 - the wait on the bar no longer names OneDrive, since it shows
 '                               for a network share or a locked file too: "Waiting for Word to
 '                               finish reopening the document (try N of 5)". Bail's restores of
@@ -18118,6 +18128,12 @@ Function Sh_Close_And_Reopen(ByVal targetDoc As Document) As Document
     ' Never been saved, so there is nothing on disk to reopen. Leave it exactly as it is - a
     ' stale gallery is a great deal better than losing the transcriber's document.
     If targetDoc Is Nothing Then Exit Function
+    If Not Sh_Doc_Still_There(targetDoc) Then
+        If Len(savedAs) > 0 Then Set targetDoc = Sh_Doc_After_Save_As(targetDoc, savedAs)
+        If Not Sh_Doc_Still_There(targetDoc) Then Set targetDoc = Nothing
+        Set Sh_Close_And_Reopen = targetDoc
+        If targetDoc Is Nothing Then Exit Function
+    End If
     If Len(targetDoc.Path) = 0 Then Exit Function
 
     docPath = targetDoc.FullName
@@ -18240,6 +18256,137 @@ Done:
     Err.Clear
     On Error GoTo 0
 End Function   '*** end of Sh_Doc_Still_There ***
+
+Private Function Sh_Save_Dialog_Name(ByVal dlg As Object) As String
+'
+' The file name chosen in Word's Save As window, read BEFORE its .Execute. "" if it cannot be read.
+' As Object: a built-in dialog's own values, .Name among them, are not in the type library.
+'
+' Version: 1.0  Date: 12/30/2026
+'
+    On Error Resume Next
+    Sh_Save_Dialog_Name = dlg.Name
+    Err.Clear
+    On Error GoTo 0
+End Function   '*** end of Sh_Save_Dialog_Name ***
+
+Private Function Sh_Doc_Leaf_Name(ByVal anyName As String) As String
+'
+' A document's file name in lower case, extension kept: no folder, no web address, no quotation
+' marks. For a book on OneDrive the Save As window gives a web address with its spaces as %20,
+' while the open document's own .Name has real spaces (read off Jerry's PC, 12/30/2026, after
+' 3.0.843 could not match the two and showed 233). Only a web address is decoded: on a disk,
+' "50%20off.docx" really is called that.
+'
+' Version: 1.0  Date: 12/30/2026
+'
+    Dim n As String
+
+    n = Trim$(Replace(anyName, Chr$(34), ""))
+    If LCase$(Left$(n, 4)) = "http" And InStr(n, "://") > 0 Then
+        n = Mid$(n, InStrRev(n, "/") + 1)
+        n = Sh_Url_Unescape(n)
+    Else
+        n = Replace(n, "\", "/")
+        n = Mid$(n, InStrRev(n, "/") + 1)
+    End If
+    Sh_Doc_Leaf_Name = LCase$(n)
+End Function   '*** end of Sh_Doc_Leaf_Name ***
+
+Private Function Sh_Bare_Doc_Name(ByVal anyName As String) As String
+'
+' A document's name alone, in lower case: no folder, no web address, no quotation marks, and no
+' Word extension. The Save As window may give the name with or without a folder or an extension,
+' and on OneDrive the document's own address starts https://.
+' Only Word's extensions come off: a book called "Unit 1.5" keeps its ".5".
+'
+' Version: 1.0  Date: 12/30/2026
+'
+    Dim n As String
+    Dim ext As Variant
+
+    n = Sh_Doc_Leaf_Name(anyName)
+    For Each ext In Array(".docx", ".docm", ".doc", ".dotx", ".dotm", ".dot", ".rtf")
+        If Len(n) > Len(ext) And Right$(n, Len(ext)) = ext Then
+            n = Left$(n, Len(n) - Len(ext))
+            Exit For
+        End If
+    Next ext
+    Sh_Bare_Doc_Name = n
+End Function   '*** end of Sh_Bare_Doc_Name ***
+
+Private Function Sh_Doc_After_Save_As(ByVal savedDoc As Document, ByVal savedAs As String, _
+        Optional ByVal lookTries As Long = 10) As Document
+'
+' The document that was just saved, as Word has it NOW. Usually that is savedDoc itself. When it is
+' saved to OneDrive, Word can throw that document away and put a fresh one, tied to the web address,
+' in its place; everything still holding the old one then gets 5825 "Object has been deleted".
+'
+' REPRODUCED by Jerry, 12/30/2026, on 3.0.841 (issue #55). Sh_Close_And_Reopen's tries, added on
+' 11/15/2026, never got a chance: the first thing it did was read the dead document's folder.
+'
+' The live one is found by the name just saved. When that came with its extension, only the whole
+' name will do: Book.doc may be open beside the new Book.docx, which may not have appeared yet.
+' When it came without one, the name alone will do as long as only ONE open document has it. NEVER by being the active one, or the only one open while its name is
+' wrong: that can be another book. Only when the name could not be read at all is a lone open
+' document taken. Nothing when it cannot be told for certain.
+' The 10 looks, half a second apart, are a GUESS: the swap has not been timed. The timing log says
+' what was found, so that a run on OneDrive can answer it.
+'
+' Version: 1.0  Date: 12/30/2026
+'
+    Dim d As Document
+    Dim found As Document
+    Dim want As String
+    Dim wantLeaf As String
+    Dim thisName As String
+    Dim howMany As Long
+    Dim tryNo As Long
+
+    Set Sh_Doc_After_Save_As = Nothing
+    want = Sh_Bare_Doc_Name(savedAs)
+    wantLeaf = Sh_Doc_Leaf_Name(savedAs)
+
+    For tryNo = 1 To lookTries
+        If tryNo > 1 Then Sh_PauseSeconds 0.5
+
+        If Sh_Doc_Still_There(savedDoc) Then
+            Sh_Timing_Mark "(mark) the saved document is still the same one, look " & CStr(tryNo)
+            Set Sh_Doc_After_Save_As = savedDoc
+            Exit Function
+        End If
+
+        Set found = Nothing
+        howMany = 0
+        If Len(want) > 0 Then
+            On Error Resume Next
+            For Each d In Application.Documents
+                thisName = ""
+                thisName = LCase$(d.Name)
+                Err.Clear
+                If thisName = wantLeaf Or (wantLeaf = want And Sh_Bare_Doc_Name(thisName) = want) Then
+                    If Sh_Doc_Still_There(d) Then
+                        Set found = d
+                        howMany = howMany + 1
+                    End If
+                End If
+            Next d
+            Err.Clear
+            On Error GoTo 0
+        End If
+
+        If howMany = 1 Then
+            Sh_Timing_Mark "(mark) Word SWAPPED the saved document; the live one was found on look " & CStr(tryNo)
+            Set Sh_Doc_After_Save_As = found
+            Exit Function
+        End If
+    Next tryNo
+
+    If Len(want) = 0 And Application.Documents.count = 1 Then
+        If Sh_Doc_Still_There(Application.Documents(1)) Then Set Sh_Doc_After_Save_As = Application.Documents(1)
+    End If
+    Sh_Timing_Mark "(mark) Word SWAPPED the saved document; found by name: no"
+End Function   '*** end of Sh_Doc_After_Save_As ***
 
 Private Function Sh_Find_Open_Doc(ByVal fullPath As String) As Document
 '
@@ -23338,6 +23485,9 @@ Sub Lp_Attach_The_Template()
 
     ' Attaches the LP template with style changes
     '
+    ' Version: 5.7  Date: 12/30/2026 - after the Save As, finds the document again before touching it
+    '                (Sh_Doc_After_Save_As, issue #55): on OneDrive Word swaps it for a fresh one.
+    '                If anything fails after the save, 240 says the document WAS saved
     ' Version: 5.6  Date: 12/5/2026 - Lp_Normalize_Styles False: Normalize Styles now sizes equations
     '                itself (for an imported selection), and the attach keeps its own later sizing
     '                step, so a big book is not done twice. Equations follow Jerry's rule of
@@ -23525,6 +23675,8 @@ Sub Lp_Attach_The_Template()
     ' For the handler at the foot of this macro - see AttachFailed.
     Dim failNumber As Long
     Dim failText As String
+    Dim savedAs As String       ' the name chosen at the Save As
+    Dim saveDone As Boolean     ' True only once the save itself has gone through
 
     'save the name of the current document
     Dim currentdoc As Document
@@ -24099,7 +24251,13 @@ SaveTheFile:
         DoEvents
 
         ' 2. Execute the save on the SAME dialog object so the typed name is used
+        savedAs = Sh_Save_Dialog_Name(dlgSaveAs)
         dlgSaveAs.Execute
+        saveDone = True
+
+        ' Issue #55: a save to OneDrive can leave doc pointing at a document Word has thrown away.
+        Set doc = Sh_Doc_After_Save_As(doc, savedAs)
+        Set currentdoc = doc
     End If
 
     ' The bar STAYS UP through the close-and-reopen below, which takes a visible moment and
@@ -24122,13 +24280,14 @@ SaveTheFile:
     ' currentdoc is the one the earlier half of this macro used - leave it stale and the next
     ' person to add a line down here gets "object variable not set" on a document that is sitting
     ' open in front of them.
-    Set doc = Sh_Close_And_Reopen(doc)
+    Set doc = Sh_Close_And_Reopen(doc, savedAs)
     Set currentdoc = doc
 
     ' Nothing means the reopen failed and the document is not on screen. The work is on disk -
     ' the Save As above succeeded, which is the only way this line is reached - so say where it
     ' is and stop, rather than activating a document that is not there.
     If doc Is Nothing Then
+        Sh_Progress_Close
         Application.ScreenUpdating = True
         Sh_Say "Your document has been saved, but Word could not reopen it." & vbCr & vbCr _
              & "Open it again from where you saved it and carry on. Nothing has been lost.", _
@@ -24192,7 +24351,13 @@ AttachFailed:
     ' The document is left as it stands, not repaired and not reverted. A half-attached
     ' book can be put right by attaching again; guessing at an undo here cannot, and this
     ' macro keeps no record of how far it got.
-    Sh_Report_Error "Lp_Attach_The_Template", failNumber, failText
+    ' saveDone, not the name: if the save itself failed, nothing is on disk and 240 must say so.
+    If Not saveDone Then
+        Sh_Report_Error "Lp_Attach_The_Template", failNumber, failText
+    Else
+        Sh_Report_Error "Lp_Attach_The_Template", failNumber, failText, _
+            "Your document was saved before this happened. Close it and open it again before you carry on."
+    End If
 
 'jw
     'MsgBox "The current time is: " & Time, vbInformation, "Current Time"
@@ -43503,6 +43668,7 @@ Sub Sh_Convert_XML_File_To_Word_Document()
 '
 ' Automatically converts an .xml (NIMAS or DAISY) file into a Word Document with reference pages tagged with $pg
 '
+' Version: 4.10  Date: 12/30/2026 - after the Save As, finds the book again before touching it, and once more after the pause and after 402 (Sh_Doc_After_Save_As, issue #55): on OneDrive Word swaps it for a fresh one
 ' Version: 4.9  Date: 12/28/2026 - A SAVE THAT FAILS SAYS SO (issue #58): 450 when the first save fails, 451 when the save after Format Equations does, in place of 240 and its "Nothing has been saved"
 ' Version: 4.8  Date: 12/18/2026 - .svg equation pictures are made into PNGs by Word before MathType equations go in, so those equations are no longer blank and a braille book of them skips Format Equations as a JPEG book does; 437 and the factory settings stay for any equation still blank (Sh_MathML_Put_In, Sh_Svg_Stand_Ins; Jerry)
 ' Version: 4.7  Date: 12/16/2026 - a braille book with MathType equations that are empty on the page (no picture, or one Word cannot use, such as .svg) is now formatted by MathType after the save, with MathType's factory settings; message 437 says so in place of 295 (Jerry)
@@ -44223,6 +44389,8 @@ Sub Sh_Convert_XML_File_To_Word_Document()
     Sh_Timing_Mark "(mark) Word caught up with its own work"
 
     Dim dlgSaveAs As Dialog
+    Dim savedAs As String
+    Dim liveDoc As Document
     If mtFormat Then
         saveLine = "Saving the book now, before MathType formats the equations - on a book with many images this is the second longest step, so the bar will not move and the spinner turns."
     Else
@@ -44277,13 +44445,31 @@ SaveTheFile:
             doc.Activate
 
             ' 3. Execute the save on the SAME dialog object so the typed name is used
+            savedAs = Sh_Save_Dialog_Name(dlgSaveAs)
             saveStage = 1
             dlgSaveAs.Execute
+            ' Issue #55 (12/30/2026): a save to OneDrive can leave these three pointing at a document
+            ' Word has thrown away, and the next line would raise 5825. If the live one cannot be
+            ' found they are left alone and that line does raise; 403 then says the book was closed
+            ' and to open the saved one, which is still the right thing to do.
+            ' Looked for again after the pause below, and after 402: the swap may come later.
+            Set liveDoc = Sh_Doc_After_Save_As(doc, savedAs)
+            If Not liveDoc Is Nothing Then
+                Set doc = liveDoc
+                Set currentdoc = liveDoc
+                Set finalDoc = liveDoc
+            End If
             ' Not measured whether .Execute always raises when Word cannot write the file. No path = not saved.
             If doc.Path <> "" Then saveStage = 2
 
             ' 4. Keep the message up for a brief moment so they see it finish
             Sh_PauseSeconds 1
+            Set liveDoc = Sh_Doc_After_Save_As(doc, savedAs)
+            If Not liveDoc Is Nothing Then
+                Set doc = liveDoc
+                Set currentdoc = liveDoc
+                Set finalDoc = liveDoc
+            End If
         End If
     Else
         ' Named document: save it in place, exactly once.
@@ -44367,6 +44553,17 @@ FormatTheEquations:
             lpNote = lpNote & "When MathType is set up, click Okay to format the equations."
             Sh_Progress_Hide
             mtSkip = Not Sh_Ask_Modeless(lpNote, "VistaType LP (402)", doc)
+
+            ' Issue #55: swapped by OneDrive while 402 was up is not the same as closed. One look
+            ' only: if the book really was closed there is nothing to wait for.
+            If saveStage = 2 And Len(savedAs) > 0 Then
+                Set liveDoc = Sh_Doc_After_Save_As(doc, savedAs, 1)
+                If Not liveDoc Is Nothing Then
+                    Set doc = liveDoc
+                    Set currentdoc = liveDoc
+                    Set finalDoc = liveDoc
+                End If
+            End If
 
             ' Word is usable while 402 is up, so the book may have been closed. Then there is
             ' nothing to format or save, and touching the closed book would raise and reach

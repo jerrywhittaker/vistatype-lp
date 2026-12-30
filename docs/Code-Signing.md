@@ -9,14 +9,20 @@ Rewritten 8/15/2026 after a proper look at what was happening.
 Developer Jerry Whittaker*, code signing, **expires 12/30/2027**. Its key was made on the card and
 cannot leave it.
 
-**`make installer-signed` signs three things:** the macros inside the add-in, the uninstaller, and
-the `Setup.exe`. All three are timestamped by Certum and then checked, and the build fails if any
-check does. `make installer` and `make try` stay unsigned and never need the card.
+**Everything released to the public is signed, the zip files included** (Jerry, 12/30/2026).
+`make installer-signed` signs the macros inside the add-in, the three PowerShell install scripts, the
+uninstaller, and the `Setup.exe`, and puts the signed add-in and scripts in both `.zip` files. All of it
+is timestamped by Certum and then checked, and the build fails if any check does.
+**`make check-release`** looks inside the three finished downloads and refuses if anything is unsigned.
+`make installer` and `make try` stay unsigned, never need the card, and are never released.
+
+Two things cannot be signed, because Windows has no signature for them: a `.zip` file itself, and the
+`Run me to install VistaType LP.cmd` inside the Script Install zip.
 
 **Somebody has to be at the VistaBuild window**, signed in and unlocked, because the card asks for
-its PIN **5 times** near the end: 3 for the macros (Word wants three signature formats), 1 for the
-uninstaller and 1 for the `Setup.exe`. Jerry counted 5 on the first signed installer. Each signing
-step waits 10 minutes.
+its PIN near the end: 3 for the macros (Word wants three signature formats), 1 for the uninstaller and 1
+for the `Setup.exe` (Jerry counted those 5 on 3.0.841), and since then 1 more for the three scripts
+together. That sixth is expected, not yet counted. Each signing step waits 10 minutes.
 
 **A failed signature is never tried again.** Too many wrong PINs lock the card. The PIN and PUK are
 in Jerry's password manager, and never belong in a file here.
@@ -26,16 +32,17 @@ runs each signature as a scheduled task on the build box's own desktop and waits
 are `WIN_SIGNTOOL` and `WIN_SIGN_THUMBPRINT` in `build.config`. Everything is checked before a
 version number is used: the tools, the certificate, the card in its reader, and the desktop.
 
-**What is not signed:** the add-in inside the Manual Install and Script Install `.zip` files. The
-signed add-in exists only on the build box and inside the `Setup.exe` (see *Where signing lands in
-the build*).
+**Where the signed add-in is allowed to be:** in the build box's `dist/`, in the three downloads, and in
+`build/signed/` here, which the zips are made from. Never in `dist/` here or the repo root (see *Where
+signing lands in the build*).
 
 **Editing a form in an installed signed add-in** makes Word sign it again when it is saved, so Word
 may ask for the card PIN. That was measured with a test certificate on 9/20/2026, not with the card.
 
 **Tested 12/30/2026: 3.0.841 is the first signed installer.** All three signatures were verified,
 Defender on VistaBuild scanned the `Setup.exe` and found no threats, and Jerry installed it there with
-no warnings. **Not tested yet:** a download on another computer, VirusTotal, and Word set to allow only
+no warnings. The same day Jerry installed it on a second computer, an older Windows 10 one, and that went
+fine too. **Not tested yet:** a computer with tighter restrictions, VirusTotal, and Word set to allow only
 signed macros. That last one needs care: the installer makes Word trust the STARTUP folder, so the
 add-in would probably load there signed or not.
 

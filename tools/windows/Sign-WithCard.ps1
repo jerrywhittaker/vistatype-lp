@@ -1,20 +1,24 @@
 <#
 .SYNOPSIS
-    Sign one file with the Certum card, from a build that is being driven over SSH.
+    Sign a file with the Certum card, from a build that is being driven over SSH.
 
 .DESCRIPTION
     Used by `make installer-signed` and `make font-installer-signed` (12/30/2026). Inno Setup calls
-    it for the uninstaller and the Setup.exe; the Makefile calls it for the .dotm.
+    it for the uninstaller and the Setup.exe; the Makefile calls it for the install scripts and the .dotm.
 
     The card cannot be used from an SSH session at all: Windows refuses access to it, and the PIN
     window would have no desktop to open on. So the signing runs as a scheduled task in the desktop
     session of whoever is signed in to the build box, and this script waits for it.
 
     It never sees the PIN. The PIN is typed into Windows' own window on the build box, once for each
-    signature: three for a .dotm (Word wants three signature formats) and one for an .exe.
+    signing run: three for a .dotm (Word wants three signature formats) and one for anything else.
 
     It NEVER retries. Too many wrong PINs lock the card, so a failure stops the build and a person
     decides what happens next. For the same reason the .iss files set SignToolRetryCount=0.
+
+.PARAMETER Target
+    The file to sign. Several can be named with ; between them, as long as none is a .dotm. They are
+    handed to signtool together, so that one PIN should do for all of them.
 
 .PARAMETER CheckOnly
     Sign nothing: see that the tools, the certificate and the card are all there, and that somebody
@@ -101,21 +105,23 @@ try {
     }
 
     if (-not $Target) { Fail 'no file was named to sign.' }
-    $Target = [IO.Path]::GetFullPath($Target)
-    if (-not (Test-Path -LiteralPath $Target)) { Fail "nothing to sign at $Target" }
-    $name = [IO.Path]::GetFileName($Target)
-    $macros = [IO.Path]::GetExtension($Target) -eq '.dotm'
+    $files = @($Target -split ';' | Where-Object { $_ } | ForEach-Object { [IO.Path]::GetFullPath($_) })
+    foreach ($f in $files) { if (-not (Test-Path -LiteralPath $f)) { Fail "nothing to sign at $f" } }
+    $name = ($files | ForEach-Object { [IO.Path]::GetFileName($_) }) -join ', '
+    $macros = @($files | Where-Object { [IO.Path]::GetExtension($_) -eq '.dotm' }).Count -gt 0
+    if ($macros -and $files.Count -gt 1) { Fail 'a .dotm has to be signed on its own.' }
     $sign = "sign /sha1 $Thumbprint /fd SHA256 /tr $TimestampUrl /td SHA256"
 
     if ($macros) {
         # offsign.bat clears any old signature, then signs and verifies three times. Its first
         # argument is signtool's FOLDER and must end in a backslash.
         $folder = [IO.Path]::GetDirectoryName($SignTool) + '\'
-        $lines = @("cd /d `"$OffSignDir`"", "call offsign.bat `"$folder`" `"$sign`" `"verify /pa`" `"$Target`" > `"{OUT}`" 2>&1")
+        $lines = @("cd /d `"$OffSignDir`"", "call offsign.bat `"$folder`" `"$sign`" `"verify /pa`" `"$($files[0])`" > `"{OUT}`" 2>&1")
         $title = "Signing $name - type the card PIN each time it asks, 3 times"
     }
     else {
-        $lines = @("`"$SignTool`" $sign `"$Target`" > `"{OUT}`" 2>&1")
+        $quoted = ($files | ForEach-Object { "`"$_`"" }) -join ' '
+        $lines = @("`"$SignTool`" $sign $quoted > `"{OUT}`" 2>&1")
         $title = "Signing $name - type the card PIN when it asks"
     }
     Write-Host "Waiting for the card PIN on the build box: $title"
@@ -128,16 +134,19 @@ try {
     # Do not take the exit code's word for it.
     if ($macros) {
         Add-Type -AssemblyName System.IO.Compression.FileSystem
-        $zip = [IO.Compression.ZipFile]::OpenRead($Target)
+        $zip = [IO.Compression.ZipFile]::OpenRead($files[0])
         try { $parts = @($zip.Entries | Where-Object { $_.FullName -like 'word/vbaProjectSignature*.bin' }) } finally { $zip.Dispose() }
         if ($parts.Count -ne 3) { Write-Host $r.Text; Fail "$name carries $($parts.Count) macro signatures and Word wants 3." }
     }
     $ErrorActionPreference = 'Continue'
-    $v = (& $SignTool verify /pa /v $Target 2>&1 | Out-String)
-    if ($LASTEXITCODE -ne 0) { Write-Host $v; Fail "$name is NOT validly signed." }
-    if (($v -replace '\s', '') -notmatch $Thumbprint) { Write-Host $v; Fail "$name is signed, but not with the certificate asked for." }
-    if ($v -notmatch 'The signature is timestamped') { Write-Host $v; Fail "$name is signed but NOT timestamped - it would stop being trusted when the certificate expires." }
-    Write-Host "Signed, timestamped and verified: $name"
+    foreach ($f in $files) {
+        $one = [IO.Path]::GetFileName($f)
+        $v = (& $SignTool verify /pa /v $f 2>&1 | Out-String)
+        if ($LASTEXITCODE -ne 0) { Write-Host $v; Fail "$one is NOT validly signed." }
+        if (($v -replace '\s', '') -notmatch $Thumbprint) { Write-Host $v; Fail "$one is signed, but not with the certificate asked for." }
+        if ($v -notmatch 'The signature is timestamped') { Write-Host $v; Fail "$one is signed but NOT timestamped - it would stop being trusted when the certificate expires." }
+        Write-Host "Signed, timestamped and verified: $one"
+    }
     exit 0
 }
 catch { Fail "$_" }
