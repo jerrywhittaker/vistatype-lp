@@ -33,7 +33,7 @@
 #   make installer-signed  The same, but everything is signed and timestamped with the Certum
 #                card and then checked: the macros, the install scripts, the Setup.exe, the
 #                uninstaller, and the add-in and scripts in both .zip files. For a release.
-#                SOMEBODY MUST BE AT THE BUILD BOX to type the card PIN, about 6 times, near the
+#                SOMEBODY MUST BE AT THE BUILD BOX to type the card PIN, 6 times, near the
 #                end. Needs WIN_SIGNTOOL and WIN_SIGN_THUMBPRINT in build.config, and stops before
 #                bumping if they or the card are missing. See docs/Code-Signing.md.
 #   make check-release  Refuse a release whose Setup.exe or either .zip has anything unsigned in
@@ -71,7 +71,7 @@ DOTM      := LPandBRL.dotm
 DOTX      := LargePrintTemplate.dotx
 RIBBON    := Word.officeUI
 PROJNAME  := LPandBRL
-APPVER    := 3.0.844
+APPVER    := 3.0.845
 SETUP_EXE := VistaType LP and Braille Macros Setup $(APPVER).exe
 # The no-installer route, built beside every Setup.exe from the same dist/ files (Jerry, 12/8/2026).
 MANUAL_ZIP := VistaType LP $(APPVER) Manual Install.zip

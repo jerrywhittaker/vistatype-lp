@@ -231,7 +231,7 @@ leaves on their machine are all signed, and so are the add-in and scripts in bot
 `make installer` builds stay unsigned — they are for testing on the build box.
 
 **Be at the VistaBuild window, with the signing card in its reader.** Near the end it asks for the
-card's PIN about 6 times: 1 for the install scripts, 3 for the macros and 2 for the installer. If the PIN is refused, stop and ask
+card's PIN 6 times: 1 for the install scripts, 3 for the macros and 2 for the installer. If the PIN is refused, stop and ask
 Claude rather than guessing — too many wrong PINs lock the card.
 
 It stops straight away, before using up a version number, if the card is missing or VistaBuild is

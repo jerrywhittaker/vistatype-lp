@@ -22,7 +22,7 @@ Two things cannot be signed, because Windows has no signature for them: a `.zip`
 **Somebody has to be at the VistaBuild window**, signed in and unlocked, because the card asks for
 its PIN near the end: 3 for the macros (Word wants three signature formats), 1 for the uninstaller and 1
 for the `Setup.exe` (Jerry counted those 5 on 3.0.841), and since then 1 more for the three scripts
-together. That sixth is expected, not yet counted. Each signing step waits 10 minutes.
+together. Jerry counted 6 on 3.0.845, 12/30/2026, the first build with signed zips. Each signing step waits 10 minutes.
 
 **A failed signature is never tried again.** Too many wrong PINs lock the card. The PIN and PUK are
 in Jerry's password manager, and never belong in a file here.
