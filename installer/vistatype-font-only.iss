@@ -89,8 +89,8 @@ WizardStyle=modern
 #ifdef Sign
 SignTool=signtool
 SignedUninstaller=yes
-SignToolRetryCount=3
-SignToolRetryDelay=2000
+; Never retry: the sign tool asks for the card PIN, and too many wrong PINs lock the card.
+SignToolRetryCount=0
 #endif
 UninstallDisplayName={#FontFamily} font
 

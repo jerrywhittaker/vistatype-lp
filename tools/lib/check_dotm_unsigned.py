@@ -7,10 +7,11 @@ were ever signed, `make deploy` would copy it to the repo root, and a signed fil
 every later build with a signature that no longer matches the code once the modules are
 re-imported.
 
-`make installer-signed` (11/22/2026) does NOT sign the .dotm: Azure Artifact Signing signs only
-the Setup.exe and its uninstaller, inside ISCC, and cannot sign a VBA project. The guard stays,
-because Word re-signs on import with any code-signing certificate the build user holds (measured
-9/20/2026, docs/Code-Signing.md) -- so a signed .dotm can appear without anyone asking for one.
+`make installer-signed` DOES sign the .dotm, with the Certum card (12/30/2026) -- but only the build
+box's own dist/ copy, moments before Inno Setup packages it, and that copy never comes back here.
+Word also re-signs by itself when it saves a project that was signed before (measured 9/20/2026,
+docs/Code-Signing.md), so a signed .dotm can appear without anyone asking for one. `make build`
+runs this over its own result for that reason.
 
 Nothing else in this repo would notice. See docs/Code-Signing.md, "A signed .dotm must never
 travel back to this machine".

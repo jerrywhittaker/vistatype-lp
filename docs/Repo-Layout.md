@@ -274,6 +274,10 @@ tools/windows/  Export-Vba.ps1 / Import-Vba.ps1 / New-UserForm.ps1 / Run-VbaTest
                  captures, C:\CrashDumps *.dmp and jerry's AppData\Local\CrashDumps older than 14
                  days - so copy a #56 dump off within two weeks to keep it. Never touches Desktop or
                  Documents. One line per run in C:\Tools\Cleanup\cleanup.log
+                Sign-WithCard.ps1 — signs one file with the Certum card for `make installer-signed`,
+                added 12/30/2026. Runs the signing on the box's desktop, because the card and its PIN
+                window are out of reach over SSH; waits, verifies, and never retries. -CheckOnly
+                looks for the card without a PIN.
                 Setup-SigningTools.ps1 — one-time box preparation for CODE SIGNING, added
                  8/17/2026 when Jerry bought the Certum card. Installs only the Windows SDK's
                  SigningTools feature (which lands in the usual C:\Program Files (x86)\Windows
@@ -523,16 +527,17 @@ Makefile        pull / build / build-dispatch / ribbon / qat / read / fonts / tr
                 installer / installer-signed / font-installer / font-installer-signed / scan
                 (`make installer` stays UNSIGNED, for testing on the box. `make installer-signed`,
                  added 11/22/2026, is the release build: the same bump-then-build, with SIGN=1 so
-                 installer-build hands ISCC /DSign and a sign tool (/Ssigntool=...). Inno Setup
-                 then signs the embedded uninstaller AND the Setup.exe with Azure Artifact Signing,
-                 timestamped; a signtool step after ISCC could reach only the outer .exe. The
-                 [Setup] entries that ask for it are inside #ifdef Sign in both .iss files, so the
-                 unsigned build is unchanged. check-sign-config runs FIRST, before the bump, and
-                 stops if WIN_SIGNTOOL / WIN_SIGN_DLIB / WIN_SIGN_METADATA are unset in build.config
-                 or missing on the box - a missing metadata.json is reported as "signing is not set
-                 up yet". After ISCC, signtool verify /pa must pass AND report a timestamp, or the
-                 make fails. `font-installer-signed` does the same for the font-only installer.
-                 docs/Code-Signing.md, "Signing with Azure Artifact Signing")
+                 installer-build signs with the Certum card (12/30/2026; Azure before that, never
+                 used). The box's dist/ .dotm is signed just before ISCC reads it, and ISCC gets
+                 /DSign and a sign tool (/Ssigntool=...) for the embedded uninstaller AND the
+                 Setup.exe. All of it goes through tools/windows/Sign-WithCard.ps1. The [Setup]
+                 entries are inside #ifdef Sign in both .iss files, so the unsigned build is
+                 unchanged. check-sign-config runs FIRST, before the bump, and stops if WIN_SIGNTOOL
+                 / WIN_SIGN_THUMBPRINT are unset in build.config, or the certificate or card is
+                 missing. Somebody must type the PIN on the box, 5 times. The signed .dotm never
+                 comes back; only its hash does (dist/.signed-hash, read by
+                 check_startup_unpulled.py). `font-installer-signed` signs the font-only installer.
+                 docs/Code-Signing.md, "Signing with the Certum card")
                 (Every installer build also makes "VistaType LP <ver> Manual Install.zip" in dist/
                  and in "VT Installer" (tools/lib/build_manual_zip.py, Jerry 12/8/2026): the same
                  LPandBRL.dotm and LargePrintTemplate.dotx as that Setup.exe, the four VistaTypeLP

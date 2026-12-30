@@ -30,11 +30,12 @@
 #                Setup.exe back to dist/. Ships the .dotm, the .dotx and the GPL. UNSIGNED -
 #                for testing on the build box. Leaves only the newest three Setup.exe files
 #                in dist/ on the box.
-#   make installer-signed  The same, but the Setup.exe AND the uninstaller it leaves behind are
-#                signed and timestamped with Azure Artifact Signing, then checked with
-#                signtool verify. For a release. Needs WIN_SIGNTOOL, WIN_SIGN_DLIB and
-#                WIN_SIGN_METADATA in build.config, and stops before bumping if they are
-#                missing. See docs/Code-Signing.md.
+#   make installer-signed  The same, but the macros, the Setup.exe AND the uninstaller it leaves
+#                behind are signed and timestamped with the Certum card, then checked with
+#                signtool verify. For a release. SOMEBODY MUST BE AT THE BUILD BOX to type the
+#                card PIN, 5 times, near the end. Needs WIN_SIGNTOOL and WIN_SIGN_THUMBPRINT in
+#                build.config, and stops before bumping if they or the card are missing. The two
+#                .zip files still carry the unsigned add-in. See docs/Code-Signing.md.
 #   make font-installer  Build the standalone typeface installer (and a .zip of the fonts for
 #                anyone whose antivirus eats unsigned installers), and put both on the build
 #                box Desktop. Not part of `make installer`; build it when a tester needs the
@@ -68,7 +69,7 @@ DOTM      := LPandBRL.dotm
 DOTX      := LargePrintTemplate.dotx
 RIBBON    := Word.officeUI
 PROJNAME  := LPandBRL
-APPVER    := 3.0.840
+APPVER    := 3.0.841
 SETUP_EXE := VistaType LP and Braille Macros Setup $(APPVER).exe
 # The no-installer route, built beside every Setup.exe from the same dist/ files (Jerry, 12/8/2026).
 MANUAL_ZIP := VistaType LP $(APPVER) Manual Install.zip
@@ -103,10 +104,15 @@ WSCRIPTS := $(WIN_DIR)/tools/windows
 # inside #ifdef Sign. The three paths are per-machine and live in build.config, never here.
 # Inside /S, Inno turns $q into a double quote and $f into the quoted name of the file to sign;
 # $q is used because a real " would have to survive bash, ssh and cmd on the way.
-# Timestamping is not optional: an Azure Artifact Signing certificate lives 72 hours, so a
-# signature without a timestamp stops being trusted three days after the build.
-SIGN_TS := http://timestamp.acs.microsoft.com
-ISCC_SIGN = /DSign "/Ssigntool=$$q$(WIN_SIGNTOOL)$$q sign /v /fd SHA256 /tr $(SIGN_TS) /td SHA256 /dlib $$q$(WIN_SIGN_DLIB)$$q /dmdf $$q$(WIN_SIGN_METADATA)$$q $$f"
+# Timestamping is not optional: a signature without a timestamp stops being trusted the day the
+# certificate expires.
+#
+# The signing is done by the Certum card (12/30/2026; it was wired for Azure before that and never
+# used). Every signature goes through Sign-WithCard.ps1, which puts the PIN window on the build
+# box's desktop, waits for it, and never retries - too many wrong PINs lock the card.
+SIGN_CARD := $(WSCRIPTS)/Sign-WithCard.ps1
+SIGN_ARGS = -Thumbprint $(WIN_SIGN_THUMBPRINT) -SignTool
+ISCC_SIGN = /DSign "/Ssigntool=$(WIN_PWSH) -NoProfile -ExecutionPolicy Bypass -File $$q$(SIGN_CARD)$$q $(SIGN_ARGS) $$q$(WIN_SIGNTOOL)$$q -Target $$f"
 SIGNING = $(filter 1,$(SIGN))
 
 # Fail the make unless the named file on the box (under $(WIN_DIR)/dist/) carries a valid
@@ -126,14 +132,16 @@ check-config:
 	@test -n "$(WIN_HOST)" || { echo "ERROR: WIN_HOST not set in build.config."; exit 1; }
 
 # Everything signing needs, checked before anything is bumped or built, so a failed attempt costs
-# neither a build number nor a ten-minute build. The metadata.json is the one file that only
-# exists once an Azure Artifact Signing account does, so its absence gets its own message.
+# neither a build number nor a ten-minute build: the settings, the tools, the certificate, the card
+# in its reader, and somebody signed in at the box's desktop to type the PIN. Asks for no PIN.
+# The script is copied over first because this runs before push-src, and the font installer never
+# runs push-src at all.
 check-sign-config: check-config vm-up
 	@test -n "$(WIN_SIGNTOOL)" || { echo "ERROR: WIN_SIGNTOOL is not set in build.config - see build.config.example."; exit 1; }
-	@test -n "$(WIN_SIGN_DLIB)" || { echo "ERROR: WIN_SIGN_DLIB is not set in build.config - see build.config.example."; exit 1; }
-	@test -n "$(WIN_SIGN_METADATA)" || { echo "ERROR: WIN_SIGN_METADATA is not set in build.config - see build.config.example."; exit 1; }
-	@$(SSH) '$(WIN_PWSH) -NoProfile -Command "if (-not (Test-Path -LiteralPath \"$(WIN_SIGNTOOL)\")) { Write-Host \"ERROR: signtool not found on the build box at $(WIN_SIGNTOOL)\"; exit 1 }; if (-not (Test-Path -LiteralPath \"$(WIN_SIGN_DLIB)\")) { Write-Host \"ERROR: the Artifact Signing library not found on the build box at $(WIN_SIGN_DLIB)\"; exit 1 }; if (-not (Test-Path -LiteralPath \"$(WIN_SIGN_METADATA)\")) { Write-Host \"ERROR: signing is not set up yet - there is no $(WIN_SIGN_METADATA) on the build box. See docs/Code-Signing.md, Signing with Azure Artifact Signing.\"; exit 1 }; exit 0"'
-	@echo "Signing settings found on $(WIN_HOST)."
+	@test -n "$(WIN_SIGN_THUMBPRINT)" || { echo "ERROR: WIN_SIGN_THUMBPRINT is not set in build.config - see build.config.example."; exit 1; }
+	@$(SSH) '$(WIN_PWSH) -NoProfile -Command "New-Item -ItemType Directory -Force -Path \"$(WSCRIPTS)\" | Out-Null; exit 0"'
+	@scp -q tools/windows/Sign-WithCard.ps1 "$(WIN_HOST):$(SIGN_CARD)"
+	@$(SSH) '$(WIN_PWSH) -NoProfile -ExecutionPolicy Bypass -File "$(SIGN_CARD)" $(SIGN_ARGS) "$(WIN_SIGNTOOL)" -CheckOnly'
 
 # --- push the working tree (source + scripts + shell .dotm) to the Windows box ---
 # scp only ADDS and OVERWRITES - it never deletes. So a file removed from src/ stayed on the
@@ -306,6 +314,10 @@ build: check-config test build-dispatch check-frm-eol check-vba-lines check-vba-
 	@python3 tools/lib/trim_frm_blanks.py src/forms/Lp_About_Title_And_Agreement.frm src/forms/Dx_About_Title_And_Agreement.frm
 	mkdir -p dist
 	scp -q "$(WIN_HOST):$(WIN_DIR)/dist/$(DOTM)" dist/$(DOTM)
+	@# Word signs a project by itself when it saves one that was signed before and can reach the
+	@# certificate, which has been on the build box since 12/30/2026. An everyday build must come
+	@# out unsigned and never ask for the card.
+	@python3 tools/lib/check_dotm_unsigned.py dist/$(DOTM)
 	python3 tools/lib/inject_customui.py dist/$(DOTM) src/ribbon/customUI14.xml
 	@# The add-in's own shortcuts. Word honors a key assignment stored in a loaded global add-in
 	@# in every document, but an attached template's comes first (Document Settings lost
@@ -498,6 +510,12 @@ installer-build: check-config check-branding $(if $(SIGNING),check-sign-config) 
 	@# vistatype.iss names every Source: file explicitly - a leftover we no longer ship is never
 	@# compiled in, and one we DO ship is overwritten by this copy. Do not "fix" it by wiping.
 	scp -q $(addprefix dist/,$(SHIPFILES)) "$(WIN_HOST):$(WIN_DIR)/dist/"
+	@# The macros are signed HERE: after the finished add-in reached the box, before ISCC reads it.
+	@# The signed copy stays on the box and inside the Setup.exe - it must NEVER be copied back,
+	@# or it could become the base later builds start from. Only its hash comes back, so that the
+	@# STARTUP check knows a signed add-in installed from this Setup.exe is not a form edit.
+	$(if $(SIGNING),$(SSH) '$(WIN_PWSH) -NoProfile -ExecutionPolicy Bypass -File "$(SIGN_CARD)" $(SIGN_ARGS) "$(WIN_SIGNTOOL)" -Target "$(WIN_DIR)/dist/$(DOTM)"')
+	$(if $(SIGNING),$(SSH) '$(WIN_PWSH) -NoProfile -Command "(Get-FileHash -LiteralPath \"$(WIN_DIR)/dist/$(DOTM)\" -Algorithm SHA256).Hash"' | tr -d '\r' > dist/.signed-hash)
 	$(SSH) '$(WIN_ISCC) "/DSrcDir=$(WIN_DIR)/dist" "/DAppVer=$(APPVER)"$(if $(SIGNING), $(ISCC_SIGN)) "$(WIN_DIR)/installer/vistatype.iss"'
 	$(if $(SIGNING),$(call verify-signed,$(SETUP_EXE)))
 	@# The installer name contains spaces. Quoting a spaced remote path through scp means

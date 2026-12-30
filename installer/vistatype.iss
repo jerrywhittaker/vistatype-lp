@@ -49,7 +49,7 @@
 ; The literal here is the fallback for building this script by hand, and is kept in step
 ; with the Makefile by "make bump".
 #ifndef AppVer
-  #define AppVer      "3.0.840"
+  #define AppVer      "3.0.841"
 #endif
 #define DotmName    "LPandBRL.dotm"
 #define DotxName    "LargePrintTemplate.dotx"
@@ -149,8 +149,8 @@ DisableWelcomePage=no
 #ifdef Sign
 SignTool=signtool
 SignedUninstaller=yes
-SignToolRetryCount=3
-SignToolRetryDelay=2000
+; Never retry: the sign tool asks for the card PIN, and too many wrong PINs lock the card.
+SignToolRetryCount=0
 #endif
 
 ; ----------------------------------------------------------------------------

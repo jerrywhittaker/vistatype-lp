@@ -221,12 +221,16 @@ need editing.)
 
 `make installer-signed`
 
-This is the one that goes to transcribers: the `Setup.exe`, and the uninstaller it leaves on
-their machine, are both signed, so Windows and antivirus can see who made them. Everyday
+This is the one that goes to transcribers: the macros, the `Setup.exe`, and the uninstaller it
+leaves on their machine are all signed, so Windows and antivirus can see who made them. Everyday
 `make installer` builds stay unsigned — they are for testing on the build box.
 
-It stops straight away, before using up a version number, if signing is not set up on the build
-box. See `docs/Code-Signing.md`.
+**Be at the VistaBuild window, with the signing card in its reader.** Near the end it asks for the
+card's PIN 5 times: 3 for the macros and 2 for the installer. If the PIN is refused, stop and ask
+Claude rather than guessing — too many wrong PINs lock the card.
+
+It stops straight away, before using up a version number, if the card is missing or VistaBuild is
+locked. See `docs/Code-Signing.md`.
 
 ### Step 4 — Install it and test it
 

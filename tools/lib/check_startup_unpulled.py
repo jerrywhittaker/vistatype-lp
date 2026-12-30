@@ -18,11 +18,12 @@ cries wolf every time a real Setup.exe is installed, because installing rewrites
 date with no edit involved. The installer ships the same bytes `make try` copies, so a hash gives
 the right answer in both cases.
 
-TWO hashes are acceptable, not one, and the second was learned the hard way: `make installer`
+THREE hashes are acceptable, not one (the third, 12/30/2026, is the signed add-in that
+`make installer-signed` packages: dist/.signed-hash), and the second was learned the hard way: `make installer`
 rebuilds dist/ WITHOUT touching the STARTUP folder, so from that moment the two legitimately
 differ and every later `make try` was stopped. `make try` therefore records what it actually put
 there (dist/.startup-hash, --stamp), and either answer passes. A form edited in the VBA editor
-matches neither.
+matches none of them.
 
 Word LOCKS that file while it is open, so it cannot be hashed then. That is not a problem for
 `make try`, which needs Word closed anyway -- this just says so before the build rather than
@@ -46,6 +47,9 @@ BUILT = Path("dist") / DOTM
 # What `make try` last copied INTO the STARTUP folder. dist/ is gitignored, so this is per
 # machine and never travels. See main() for why one hash is not enough.
 STAMP = Path("dist") / ".startup-hash"
+# The signed add-in inside the last `make installer-signed` Setup.exe. Signing changes the file, so
+# once that installer has been run the STARTUP copy matches neither of the two above.
+SIGNED = Path("dist") / ".signed-hash"
 
 
 def die(msg):
@@ -136,7 +140,7 @@ def main():
 
     theirs = box.get("HASH", "").lower()
 
-    # TWO acceptable answers, not one, or this cries wolf on an ordinary day.
+    # Several acceptable answers, not one, or this cries wolf on an ordinary day.
     #
     #   dist/LPandBRL.dotm -- what this repo last built. Matches after `make try` copies it, and
     #                         after the user installs a Setup.exe, which lays down the same bytes.
@@ -146,10 +150,13 @@ def main():
     #                         against dist/ stopped every later `make try`. Seen 8/26/2026, on the
     #                         first installer built after this guard existed.
     #
-    # A form edited in the VBA editor matches NEITHER, which is the whole point.
+    # A form edited in the VBA editor matches NONE of them, which is the whole point.
     if theirs and theirs == hashlib.sha256(BUILT.read_bytes()).hexdigest():
         return 0
     if STAMP.is_file() and theirs and theirs == STAMP.read_text().strip().lower():
+        return 0
+
+    if SIGNED.is_file() and theirs and theirs == SIGNED.read_text().strip().lower():
         return 0
 
     if os.environ.get("ALLOW_STARTUP_OVERWRITE", "").strip():

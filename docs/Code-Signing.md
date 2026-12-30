@@ -3,10 +3,49 @@
 Written 8/13/2026, after Windows Defender began deleting the installer.
 Rewritten 8/15/2026 after a proper look at what was happening.
 
-## Signing with Azure Artifact Signing — 11/22/2026
+## Signing with the Certum card — 12/30/2026
 
-**Certum was abandoned on 11/22/2026.** The installer will be signed with Azure Artifact Signing
-instead. Everything below about the Certum card is kept for the record.
+**This is how VistaType LP is signed.** Certum issued the certificate on 12/30/2026: *Open Source
+Developer Jerry Whittaker*, code signing, **expires 12/30/2027**. Its key was made on the card and
+cannot leave it.
+
+**`make installer-signed` signs three things:** the macros inside the add-in, the uninstaller, and
+the `Setup.exe`. All three are timestamped by Certum and then checked, and the build fails if any
+check does. `make installer` and `make try` stay unsigned and never need the card.
+
+**Somebody has to be at the VistaBuild window**, signed in and unlocked, because the card asks for
+its PIN **5 times** near the end: 3 for the macros (Word wants three signature formats), 1 for the
+uninstaller and 1 for the `Setup.exe`. Jerry counted 5 on the first signed installer. Each signing
+step waits 10 minutes.
+
+**A failed signature is never tried again.** Too many wrong PINs lock the card. The PIN and PUK are
+in Jerry's password manager, and never belong in a file here.
+
+**How it works.** Windows refuses the card to an SSH session, so `tools/windows/Sign-WithCard.ps1`
+runs each signature as a scheduled task on the build box's own desktop and waits for it. The settings
+are `WIN_SIGNTOOL` and `WIN_SIGN_THUMBPRINT` in `build.config`. Everything is checked before a
+version number is used: the tools, the certificate, the card in its reader, and the desktop.
+
+**What is not signed:** the add-in inside the Manual Install and Script Install `.zip` files. The
+signed add-in exists only on the build box and inside the `Setup.exe` (see *Where signing lands in
+the build*).
+
+**Editing a form in an installed signed add-in** makes Word sign it again when it is saved, so Word
+may ask for the card PIN. That was measured with a test certificate on 9/20/2026, not with the card.
+
+**Tested 12/30/2026: 3.0.841 is the first signed installer.** All three signatures were verified,
+Defender on VistaBuild scanned the `Setup.exe` and found no threats, and Jerry installed it there with
+no warnings. **Not tested yet:** a download on another computer, VirusTotal, and Word set to allow only
+signed macros. That last one needs care: the installer makes Word trust the STARTUP folder, so the
+add-in would probably load there signed or not.
+
+**When the certificate is renewed**, put the new one on the card and into Windows' Personal store on
+the build box, and change `WIN_SIGN_THUMBPRINT`.
+
+## Azure Artifact Signing, 11/22/2026 — replaced, kept for the record
+
+**Never used for a real build, and taken out of the Makefile on 12/30/2026.** What follows describes
+how it was wired; the target and settings it names now belong to the card.
 
 **What it signs:** the `Setup.exe` and the uninstaller it leaves on a transcriber's machine. Not
 the VBA project inside the `.dotm` — Azure Artifact Signing cannot do that (see *The options*,
@@ -507,6 +546,9 @@ prints every `signtool.exe` it can find, with versions; the SDK moves on and thi
 both right and neither is a typo, so resist tidying one to match the other.)
 
 ### The card is here. What is left, in this order
+
+**All done as of 12/30/2026** — see the top of this page. Step 6 was not needed: linking the certificate
+to the card's key when it was added to Windows did the same job. Kept for the next renewal.
 
 **Status, 9/20/2026.** The Certum card and its ACR40T reader are on the build box and reachable
 from an SSH session — the whole point of moving the VM from Hyper-V to VirtualBox that day. The
