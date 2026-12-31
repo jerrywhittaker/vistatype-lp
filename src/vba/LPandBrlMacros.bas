@@ -1,6 +1,6 @@
 Attribute VB_Name = "LPandBrlMacros"
 ' VistaType LP - Large Print Template and Macros and Macros for the BANA template of the Duxbury Braille Translator
-' Copyright (C) 2015-2026 Jerry Whittaker
+' Copyright (C) 2015-2027 Jerry Whittaker
 ' jerry@vistatypelp.org
 '
 ' This program is free software: you can redistribute it and/or modify it under
@@ -18,7 +18,12 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
-' Notes:    - Sh  - 12/30/2026 - SAVING TO ONEDRIVE, 5825 (issue #55), REPRODUCED by Jerry on 3.0.841: Word swaps
+' Notes:    - Sh  - 12/31/2026 - VERSION & UPDATES OPENS THE WEB SITE (Jerry): the current version button on
+'           - Sh  - 12/31/2026 - Software Agreement (343) opens vistatypelp.org with this version number on the
+'           - Sh  - 12/31/2026 - address, not a PDF on Dropbox. The braille tab opens 343 too; the braille
+'           - Sh  - 12/31/2026 - Software Agreement (328) and its message 314 are gone. TESTS.
+'           - Sh  - 12/31/2026 - The copyright years on 343 read 2015-2027, on the form and in its text.
+'           - Sh  - 12/30/2026 - SAVING TO ONEDRIVE, 5825 (issue #55), REPRODUCED by Jerry on 3.0.841: Word swaps
 '           - Sh  - 12/30/2026 - the document for a fresh one during a Save As to OneDrive, and the attach went on
 '           - Sh  - 12/30/2026 - holding the old one. New Sh_Doc_After_Save_As finds the live one, by the name just
 '           - Sh  - 12/30/2026 - saved; the attach and the DAISY/NIMAS converter use it. An error after the save
@@ -3479,8 +3484,6 @@ Attribute VB_Name = "LPandBrlMacros"
 '           - Braille - added a "?" to open-ended equations in the cleanup - 3+4=(para mark) becomes 3+4=?(para mark)
 '
 ' versions and dates are displayed in:
-'                 Dx_About_Title_And_Agreement_Form
-'                      and
 '                 Lp_About_Title_And_Agreement_Form
 '
 '**************************************************************************************************************************
@@ -4003,7 +4006,7 @@ Private Const VT_SUPPORT_EMAIL As String = "jerry@vistatypelp.org"
 ' box is not open when a macro fails.
 '
 ' STAMPED AT BUILD TIME. tools/windows/Import-Vba.ps1 replaces the line below inside the built
-' .dotm, exactly as it replaces the two About dialog captions, and THIS SOURCE KEEPS THE
+' .dotm, exactly as it replaces the About dialog's caption, and THIS SOURCE KEEPS THE
 ' PLACEHOLDER FOR EVER. That is deliberate: the version bumps on every `make try`, so a real
 ' number here would show as a change in git all day and get committed by accident. A log line
 ' reading "unstamped" means the build did not stamp it, which is itself worth knowing.
@@ -7858,16 +7861,12 @@ Sub Dx_About()
 ' Dx_About Macro
 '
 ' Author: Jerry Whittaker -  jerry@vistatypelp.org
+'  Version: 1.4  Date: 12/31/2026 - opens the same form as the large print tab (343); 328 is gone
 '  Version: 1.3  Date 12/10/2019 - added code for alternative short URL in the user form code
 '  Version: 1.2  Date: 3/17/2017
 '
-    'With Dx_About_Title_And_Agreement
-        '.Version.Caption = "Version Beta .9.8  February 1, 2018"
-        '.Version.ControlTipText = "This is BANA Macros Version Beta .9.8 February 1, 2018"
-        '.Version.TextAlign = fmTextAlignCenter
-    'End With
-    Dx_About_Title_And_Agreement.Show
-    Unload Dx_About_Title_And_Agreement
+    Lp_About_Title_And_Agreement.Show
+    Unload Lp_About_Title_And_Agreement
     
 End Sub  '***** end of Dx_About Macro *****
 Sub Dx_Video_Links()
@@ -41228,9 +41227,8 @@ End Sub  '*** end of Sh_Is_Doc_Open macro ***
 
 Function Sh_Software_Agreement_Text() As String
 '
-' The Software Agreement shown in BOTH About dialogs, Lp_About_Title_And_Agreement and
-' Dx_About_Title_And_Agreement. One copy, here, so the two can never drift apart and so the
-' wording lives in git-tracked text rather than inside a form's binary .frx.
+' The Software Agreement shown in the About dialog, Lp_About_Title_And_Agreement (343), which
+' both tabs open. It is kept here so the wording lives in git-tracked text rather than inside a form's binary .frx.
 '
 ' Replaces the old permissive agreement, which granted use "at no cost to others" and read
 ' like an MIT license. It never matched what this software actually ships under. The canonical
@@ -41238,7 +41236,7 @@ Function Sh_Software_Agreement_Text() As String
 '
 ' This is a plain-English summary, not the license itself. The full GNU General Public License
 ' is what the installer displays and what it writes to %AppData%\VistaType LP\LICENSE.txt --
-' the "View Full License" button on each dialog opens that copy. See Sh_Show_Full_License.
+' the "View Full License" button on the dialog opens that copy. See Sh_Show_Full_License.
 '
 ' Version: 1.0  Date: 8/2/2026
 '
@@ -41270,7 +41268,7 @@ Function Sh_Software_Agreement_Text() As String
     s = s & "By installing, running, or otherwise using this Software you acknowledge these " _
           & "terms." & vbCrLf & vbCrLf
 
-    s = s & ChrW(169) & " 2015-2026 Jerry Whittaker  -  jerry@vistatypelp.org"
+    s = s & ChrW(169) & " 2015-2027 Jerry Whittaker  -  jerry@vistatypelp.org"
 
     Sh_Software_Agreement_Text = s
 
@@ -41282,7 +41280,7 @@ Sub Sh_Show_Full_License()
 ' %AppData%\VistaType LP\LICENSE.txt so the user "receives a copy of the license" as the GPL
 ' requires -- as a READ-ONLY Word document.
 '
-' Shared by the "View Full License" button on both About dialogs.
+' Shared by the "View Full License" button on the About dialog (343).
 '
 ' Why a Word document and not a box on a form. Jerry, 8/3/2026: an MSForms text box does not
 ' respond to the mouse wheel. The control has no wheel handling and there is no property to

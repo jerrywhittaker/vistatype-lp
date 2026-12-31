@@ -1,7 +1,7 @@
-# Software Agreement text (for the About dialogs)
+# Software Agreement text (for the About dialog)
 
 This is the canonical wording for the **Software Agreement** shown in the
-`Lp_About_Title_And_Agreement` and `Dx_About_Title_And_Agreement` UserForms, updated to
+`Lp_About_Title_And_Agreement` UserForm (343, opened from both tabs), updated to
 match the project's GPLv3 license. It replaces the older permissive wording ("…at no cost
 to others…").
 
@@ -34,13 +34,14 @@ form's binary layout — see **Implementation** below.
 >
 > By installing, running, or otherwise using this Software you acknowledge these terms.
 >
-> © 2015–2026 Jerry Whittaker · jerry@vistatypelp.org
+> © 2015–2027 Jerry Whittaker · jerry@vistatypelp.org
 
 ---
 
 ## Implementation — **DONE 8/2/2026**
 
-Both forms now carry this wording. The steps below are kept as the record of what was done.
+Both forms carried this wording from that date; the braille one (328) was removed 12/31/2026 and
+both tabs open 343. The steps below are kept as the record of what was done.
 
 What actually shipped differs from the plan in two ways, both improvements:
 

@@ -280,7 +280,7 @@ Do not add it again.
 `Sh_Replace_Small_Caps_With_All_Caps`, `Lp_Replace_Tabs_With_Single_Space`,
 `Lp_Fix_Para_Space_Errors` (4), `Lp_Convert_Auto_List_To_Text` (3).
 
-**Changes nothing, so needs no undo:** `Sh_Doc_Info`, both About boxes, both Video Links (they
+**Changes nothing, so needs no undo:** `Sh_Doc_Info`, the About box, both Video Links (they
 only open a web page), `Dx_Save_Braille_File`, `MS_Reset_Word_Configuration`,
 `Sh_Show_Recommended_Styles_Pane`, the whole `Sh_PgVal_*` validation walk-through (checked every
 write in `ShNonModalMessage.bas` — there are none; the list document is closed

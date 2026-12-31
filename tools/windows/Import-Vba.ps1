@@ -25,7 +25,7 @@ param(
     [Parameter(Mandatory=$true)][string]$Shell,     # existing .dotm used as the base
     [Parameter(Mandatory=$true)][string]$SrcRoot,
     [Parameter(Mandatory=$true)][string]$OutDotm,
-    [string]$AppVer  = "",                          # stamp this version into both About dialogs
+    [string]$AppVer  = "",                          # stamp this version into the About dialog
     [string]$VerDate = "",                          # date shown beside it, e.g. 7/26/2026
     [string]$ProjectName = "LPandBRL"               # VBA project name of the built add-in
 )
@@ -197,7 +197,7 @@ try {
         }
     }
 
-    # Stamp the version into both About dialogs.
+    # Stamp the version into the About dialog.
     #
     # The caption lives in the binary .frx, not in code, so it cannot be edited as text on
     # Linux. We are already inside Word with the project open, so set it here through the
@@ -210,12 +210,11 @@ try {
     if ($AppVer) {
         $stamp = "This computer is running Version $AppVer"
         if ($VerDate) { $stamp += "    $VerDate" }
-        foreach ($aboutName in @("Lp_About_Title_And_Agreement", "Dx_About_Title_And_Agreement")) {
+        foreach ($aboutName in @("Lp_About_Title_And_Agreement")) {
             $about = $proj.VBComponents | Where-Object { $_.Name -eq $aboutName }
             if (-not $about) { Write-Host "WARNING: About form $aboutName not found - version not stamped"; continue }
-            # The two forms do NOT use the same control name: the LP one is "VersionLabel",
-            # the Braille one is "Label5". Match on the caption instead, so this keeps working
-            # if either is renamed and does not need a per-form lookup table.
+            # Match on the caption, not the control name ("VersionLabel"), so this keeps
+            # working if the control is renamed. The braille form (328) went on 12/31/2026.
             #
             # EVERY matching control, not just the first. This stopped at the first one until
             # 8/7/2026, and the Braille form carries TWO version captions - so one was stamped

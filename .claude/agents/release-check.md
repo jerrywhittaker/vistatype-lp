@@ -29,13 +29,12 @@ Read `CLAUDE.md` — the "Git workflow and releases" section is the specificatio
 
 Report each as a plain pass or fail with the evidence.
 
-**Version numbers agree in all four places:**
+**Version numbers agree in all three places:**
 - `APPVER` in `Makefile`
 - `AppVer` in `installer/vistatype.iss`
-- the LP About dialog caption (control `VersionLabel`)
-- the Braille About dialog caption (control `Label5`)
+- the About dialog caption, form 343 (control `VersionLabel`; both tabs open it)
 
-The two captions live in binary `.frx` and are stamped during the build by `Import-Vba.ps1`,
+The caption lives in a binary `.frx` and is stamped during the build by `Import-Vba.ps1`,
 which matches on the caption text `"This computer is running Version…"`, not the control
 name. Read them with `tools/lib/decompress_vba.py` or `strings` rather than guessing.
 

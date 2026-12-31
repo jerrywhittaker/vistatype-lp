@@ -207,17 +207,14 @@ Everything committed, and you're happy with the change-set.
 
 Your working number (say `3.0.8`) becomes the release number, `3.1`.
 
-It lives in **four** places that must all agree. Say **"let's release 3.1"** and Claude
-updates all four:
+It lives in **three** places that must all agree. Say **"let's release 3.1"** and Claude
+updates all three:
 
 1. `Makefile` — names the installer file
 2. `installer/vistatype.iss` — what Windows shows in *Programs & Features*
-3. The **LP About dialog** caption
-4. The **Braille About dialog** caption
+3. The **About dialog** caption, Software Agreement (343), which both tabs open
 
-(The two About captions are separate places even though Claude stamps them in one pass.
-`CLAUDE.md` used to be listed here as the fourth; it never held a live number and does not
-need editing.)
+(The braille tab had an About dialog of its own, 328, until 12/31/2026.)
 
 ### Step 3 — Build the installer
 

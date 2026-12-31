@@ -49,7 +49,7 @@
 ; The literal here is the fallback for building this script by hand, and is kept in step
 ; with the Makefile by "make bump".
 #ifndef AppVer
-  #define AppVer      "3.0.845"
+  #define AppVer      "3.0.847"
 #endif
 #define DotmName    "LPandBRL.dotm"
 #define DotxName    "LargePrintTemplate.dotx"
@@ -113,7 +113,7 @@ AppPublisherURL=mailto:jerry@vistatypelp.org
 ; transcriber who has lost the download can find it from their own machine.
 AppSupportURL={#RepoUrl}
 AppUpdatesURL={#RepoUrl}/releases/latest
-AppCopyright=Copyright (C) 2015-2026 Jerry Whittaker (GNU GPL v3.0)
+AppCopyright=Copyright (C) 2015-2027 Jerry Whittaker (GNU GPL v3.0)
 ; Show the GPLv3 during install. (GPL governs copying/modifying, not mere use, so this
 ; page is informational; switch to InfoBeforeFile if you'd rather not require "I accept".)
 LicenseFile={#SrcDir}\LICENSE.txt
@@ -194,7 +194,7 @@ VersionInfoTextVersion={#AppVer}
 VersionInfoProductName=VistaType LP + Braille Macros
 VersionInfoDescription=VistaType LP + Braille Macros Setup
 VersionInfoCompany=Jerry Whittaker
-VersionInfoCopyright=Copyright (C) 2015-2026 Jerry Whittaker (GNU GPL v3.0)
+VersionInfoCopyright=Copyright (C) 2015-2027 Jerry Whittaker (GNU GPL v3.0)
 VersionInfoOriginalFileName={#OutputBase}.exe
 
 ; ----------------------------------------------------------------------------

@@ -71,7 +71,7 @@ DOTM      := LPandBRL.dotm
 DOTX      := LargePrintTemplate.dotx
 RIBBON    := Word.officeUI
 PROJNAME  := LPandBRL
-APPVER    := 3.0.845
+APPVER    := 3.0.847
 SETUP_EXE := VistaType LP and Braille Macros Setup $(APPVER).exe
 # The no-installer route, built beside every Setup.exe from the same dist/ files (Jerry, 12/8/2026).
 MANUAL_ZIP := VistaType LP $(APPVER) Manual Install.zip
@@ -309,9 +309,9 @@ check-branding:
 
 build: check-config test build-dispatch check-frm-eol check-vba-lines check-vba-structure check-form-calls check-style-guards check-qat check-tabs push-src
 	$(SSH) '$(WIN_PWSH) -ExecutionPolicy Bypass -File $(WSCRIPTS)/Import-Vba.ps1 -Shell "$(WIN_DIR)/$(DOTM)" -SrcRoot "$(WIN_DIR)/src" -OutDotm "$(WIN_DIR)/dist/$(DOTM)" -ProjectName $(PROJNAME) -AppVer $(APPVER) -VerDate "$(VERDATE)"'
-	@# The two About forms carry the version in their binary .frx, so bring them home if the
+	@# The About form carries the version in its binary .frx, so bring it home if the
 	@# stamp changed them. -u: only if newer, so an unchanged build copies nothing.
-	@for f in Lp_About_Title_And_Agreement Dx_About_Title_And_Agreement; do \
+	@for f in Lp_About_Title_And_Agreement; do \
 	  scp -q "$(WIN_HOST):$(WIN_DIR)/src/forms/$$f.frm" src/forms/ 2>/dev/null || true; \
 	  scp -q "$(WIN_HOST):$(WIN_DIR)/src/forms/$$f.frx" src/forms/ 2>/dev/null || true; \
 	done
@@ -319,7 +319,7 @@ build: check-config test build-dispatch check-frm-eol check-vba-lines check-vba-
 	@# the end, every single time it exports one. These two are re-exported on EVERY build, so
 	@# the runs grow without limit - they had reached 50 and 43 lines by 8/1/2026 - and make a
 	@# one-word caption change look like a real edit. Collapse them back to one each.
-	@python3 tools/lib/trim_frm_blanks.py src/forms/Lp_About_Title_And_Agreement.frm src/forms/Dx_About_Title_And_Agreement.frm
+	@python3 tools/lib/trim_frm_blanks.py src/forms/Lp_About_Title_And_Agreement.frm
 	mkdir -p dist
 	scp -q "$(WIN_HOST):$(WIN_DIR)/dist/$(DOTM)" dist/$(DOTM)
 	@# Word signs a project by itself when it saves one that was signed before and can reach the
@@ -487,7 +487,7 @@ bump: check-config
 	 maj=$${cur%.*}; pat=$${cur##*.}; new="$$maj.$$((pat+1))"; \
 	 sed -i "s/^APPVER    := .*/APPVER    := $$new/" Makefile; \
 	 sed -i "s/^\( *\)#define AppVer      \".*\"/\1#define AppVer      \"$$new\"/" installer/vistatype.iss; \
-	 echo "version $$cur -> $$new (Makefile + vistatype.iss; both About dialogs stamped during the build)"
+	 echo "version $$cur -> $$new (Makefile + vistatype.iss; the About dialog stamped during the build)"
 
 # make installer bumps, then re-enters make so the recipe below sees the NEW APPVER.
 installer: check-startup-unpulled-soft

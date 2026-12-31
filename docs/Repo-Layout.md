@@ -217,7 +217,7 @@ tools/windows/  Export-Vba.ps1 / Import-Vba.ps1 / New-UserForm.ps1 / Run-VbaTest
                 Set-FormCaption.ps1 — changes the CAPTION of one control on an existing UserForm and
                  rewrites the .frm/.frx pair, headlessly. A caption set in the designer lives in the
                  BINARY .frx, so it cannot be edited from Linux — this is the technique Import-Vba.ps1
-                 uses to stamp the two About dialogs' version captions, made general. Matches on the
+                 uses to stamp the About dialog's version caption, made general. Matches on the
                  control's CURRENT CAPTION by default (-OldCaption), the way the version stamper does,
                  or on -Name when the words are not unique. REFUSES when it matches nothing, and prints
                  every caption on the form so the near-miss is obvious; refuses on more than one match
@@ -362,7 +362,7 @@ tools/lib/      vm_up.py (starts the VirtualBox VM when the box is not answering
                 inject_keymap.py (keyboard shortcuts -> .dotx/.dotm); build_ribbon_tabs.py
                 (ribbon tabs -> installer/ribbon-tabs.officeUI, plus the shipped-button-id
                 guard); trim_frm_blanks.py (collapses the blank lines Word adds to a form's code
-                section on every export — the two About forms are re-exported by the version
+                section on every export — the About form is re-exported by the version
                 stamper on EVERY build, so the runs grow without limit; runs as part of `make build`);
                 build_branding.py (`make branding` — turns the two artwork PNGs in
                 assets/branding/ into installer/branding/: vistatype.ico at nine sizes, four

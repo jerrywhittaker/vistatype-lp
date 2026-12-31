@@ -238,7 +238,7 @@ is not locked for viewing, so Debug opens the source on their machine.
   call their macros directly and are still unguarded.
 - **`VT_VERSION` says which build produced a fault.** A placeholder in `src/vba` forever
   (`"unstamped"`); `Import-Vba.ps1` replaces it inside the **built** `.dotm`, the same pass that
-  stamps the two About captions. Never put a real number in the source: the version bumps on
+  stamps the About caption. Never put a real number in the source: the version bumps on
   every `make try` and it would be committed by accident. A log line reading `unstamped` means
   the build did not stamp it.
 - **The log is newest-first and capped at 50 lines** (Jerry, 8/26/2026): the line anyone needs is
