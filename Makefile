@@ -71,7 +71,7 @@ DOTM      := LPandBRL.dotm
 DOTX      := LargePrintTemplate.dotx
 RIBBON    := Word.officeUI
 PROJNAME  := LPandBRL
-APPVER    := 3.0.848
+APPVER    := 3.0.849
 SETUP_EXE := VistaType LP and Braille Macros Setup $(APPVER).exe
 # The no-installer route, built beside every Setup.exe from the same dist/ files (Jerry, 12/8/2026).
 MANUAL_ZIP := VistaType LP $(APPVER) Manual Install.zip
