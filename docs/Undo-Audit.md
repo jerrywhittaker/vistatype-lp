@@ -216,7 +216,8 @@ when the TOC ends the book), `Lp_Horz_To_Vert_Hidden` (`:15292`, 1),
 `Lp_Exercise_Levels_Hidden` (`:14612`, 1), `Dx_Exercise_Levels_Hidden` (`:7092`, 1 — **the
 worked example on the braille side**), both Import Exported Selection macros (1 each).
 
-> **10/27/2026, issue #44:** Word 16.0.20527 stopped replacing on a `FormattedText` assignment,
+> **10/27/2026, issue #44:** Word does not replace on a `FormattedText` assignment when
+> "Typing replaces selected text" is off (first put down to the 16.0.20527 update),
 > so Format TOC, both Exercise Levels and Horizontal to Vertical now put the new text in and
 > then delete the old (`Sh_Replace_With_Formatted_Text`) — **one press more each: 2, 5 when the
 > TOC ends the book, 2, 2, 2.** Inferred from the two edits, not measured. The imports are

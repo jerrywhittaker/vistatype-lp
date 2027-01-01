@@ -17,6 +17,10 @@ Attribute VB_Exposed = False
 
 'Dx_Type_Dashes_Form (Code)
 
+' Version: 1.7  Date: 12/31/2026 - every button that types replaces the selected text, whatever Word's
+'                                "Typing replaces selected text" says (Jerry), and Enter Fraction
+'                                turns the formatting marks on before it types, so its codes go in
+'                                in order (issue #71)
 ' Version: 1.6  Date: 8/29/2026 - Encode Fractions leaves the DBT codes HIDDEN AND PLUM, as it always
 '                                meant to (Jerry). It hid them in three passes and then un-hid them
 '                                all again on the last two statements - see CmdEncode_Click. Also
@@ -32,12 +36,14 @@ Private Sub CmdCancel_Click()
 End Sub
 
 Private Sub CmdEm_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="2014"
     Selection.ToggleCharacterCode
     Unload Me
 End Sub
 
 Private Sub CmdEn_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="2013"
     Selection.ToggleCharacterCode
     Unload Me
@@ -61,30 +67,35 @@ Private Sub CmdEncode_Click()
 End Sub
 
 Private Sub CmdLong_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="2015"
     Selection.ToggleCharacterCode
     Unload Me
 End Sub
 
 Private Sub CmdMinus_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="2012"
     Selection.ToggleCharacterCode
     Unload Me
 End Sub
 
 Private Sub CmdSingle_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="2032"
     Selection.ToggleCharacterCode
     Unload Me
 End Sub
 
 Private Sub CmdDouble_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="2033"
     Selection.ToggleCharacterCode
     Unload Me
 End Sub
 
 Private Sub Button_Five_Eighths_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="215D"
     Selection.ToggleCharacterCode
     Selection.TypeText Text:=" "
@@ -92,6 +103,7 @@ Private Sub Button_Five_Eighths_Click()
 End Sub
 
 Private Sub Button_Five_Sixths_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="215A"
     Selection.ToggleCharacterCode
     Selection.TypeText Text:=" "
@@ -99,6 +111,7 @@ Private Sub Button_Five_Sixths_Click()
 End Sub
 
 Private Sub Button_Four_Fifths_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="2158"
     Selection.ToggleCharacterCode
     Selection.TypeText Text:=" "
@@ -106,6 +119,7 @@ Private Sub Button_Four_Fifths_Click()
 End Sub
 
 Private Sub Button_One_Eighth_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="215B"
     Selection.ToggleCharacterCode
     Selection.TypeText Text:=" "
@@ -113,6 +127,7 @@ Private Sub Button_One_Eighth_Click()
 End Sub
 
 Private Sub Button_One_Fifth_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="2155"
     Selection.ToggleCharacterCode
     Selection.TypeText Text:=" "
@@ -120,6 +135,7 @@ Private Sub Button_One_Fifth_Click()
 End Sub
 
 Private Sub Button_One_Fourth_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="00BC"
     Selection.ToggleCharacterCode
     Selection.TypeText Text:=" "
@@ -127,6 +143,7 @@ Private Sub Button_One_Fourth_Click()
 End Sub
 
 Private Sub Button_One_Half_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="00BD"
     Selection.ToggleCharacterCode
     Selection.TypeText Text:=" "
@@ -134,6 +151,7 @@ Private Sub Button_One_Half_Click()
 End Sub
 
 Private Sub Button_One_Ninth_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="2151"
     Selection.ToggleCharacterCode
     Selection.TypeText Text:=" "
@@ -141,6 +159,7 @@ Private Sub Button_One_Ninth_Click()
 End Sub
 
 Private Sub Button_One_Seventh_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="2150"
     Selection.ToggleCharacterCode
     Selection.TypeText Text:=" "
@@ -148,6 +167,7 @@ Private Sub Button_One_Seventh_Click()
 End Sub
 
 Private Sub Button_One_Sixth_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="2159"
     Selection.ToggleCharacterCode
     Selection.TypeText Text:=" "
@@ -155,6 +175,7 @@ Private Sub Button_One_Sixth_Click()
 End Sub
 
 Private Sub Button_One_Thenth_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="2152"
     Selection.ToggleCharacterCode
     Selection.TypeText Text:=" "
@@ -162,6 +183,7 @@ Private Sub Button_One_Thenth_Click()
 End Sub
 
 Private Sub Button_One_Third_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="2153"
     Selection.ToggleCharacterCode
     Selection.TypeText Text:=" "
@@ -169,6 +191,7 @@ Private Sub Button_One_Third_Click()
 End Sub
 
 Private Sub Button_Seven_Eighths_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="215E"
     Selection.ToggleCharacterCode
     Selection.TypeText Text:=" "
@@ -176,6 +199,7 @@ Private Sub Button_Seven_Eighths_Click()
 End Sub
 
 Private Sub Button_Three_Eighths_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="215C"
     Selection.ToggleCharacterCode
     Selection.TypeText Text:=" "
@@ -183,6 +207,7 @@ Private Sub Button_Three_Eighths_Click()
 End Sub
 
 Private Sub Button_Three_Fifths_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="2157"
     Selection.ToggleCharacterCode
     Selection.TypeText Text:=" "
@@ -190,6 +215,7 @@ Private Sub Button_Three_Fifths_Click()
 End Sub
 
 Private Sub Button_Three_Fourths_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="00BE"
     Selection.ToggleCharacterCode
     Selection.TypeText Text:=" "
@@ -197,6 +223,7 @@ Private Sub Button_Three_Fourths_Click()
 End Sub
 
 Private Sub Button_Two_Fifths_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="2156"
     Selection.ToggleCharacterCode
     Selection.TypeText Text:=" "
@@ -204,6 +231,7 @@ Private Sub Button_Two_Fifths_Click()
 End Sub
 
 Private Sub Button_Two_Thirds_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="2154"
     Selection.ToggleCharacterCode
     Selection.TypeText Text:=" "
@@ -211,6 +239,7 @@ Private Sub Button_Two_Thirds_Click()
 End Sub
 
 Private Sub Hyphen_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="2010"
     Selection.ToggleCharacterCode
     Selection.TypeText Text:=" "
@@ -218,6 +247,7 @@ Private Sub Hyphen_Click()
 End Sub
 
 Private Sub NonBreakHyphen_Click()
+    Sh_Clear_Selection_To_Type
     Selection.TypeText Text:="2011"
     Selection.ToggleCharacterCode
     Selection.TypeText Text:=" "
@@ -255,6 +285,10 @@ Private Sub EnterFractionButton_Click()
         MsgBox "Invalid Fraction Values", , "Braille Macros (304)"
         Exit Sub
     Else
+        ' Marks on BEFORE the codes are typed, not only after. With them off the codes, which are
+        ' hidden text, went in out of order (issue #71).
+        ActiveWindow.View.ShowAll = True
+        Sh_Clear_Selection_To_Type
         With Selection.Font
             .Hidden = True
             .Color = wdColorPlum
@@ -277,7 +311,6 @@ Private Sub EnterFractionButton_Click()
             .Color = wdColorAutomatic
             Selection.TypeText Text:=" "
         End With
-        ActiveWindow.View.ShowAll = True
     End If
     Unload Me
 End Sub

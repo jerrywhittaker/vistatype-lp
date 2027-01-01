@@ -22,7 +22,7 @@ into one entry and loses no text, and it is intended.
 
 ONE DELETE IS ALLOWED, and only in Lp_TOC_CleanAndFormat_TOC itself: `homeRng.Delete`, on a TOC
 that ends the book, immediately before the formatted TOC is assigned into the same place (issue
-#44, 10/27/2026). Word 16.0.20527 stopped replacing on a FormattedText assignment, so the copy
+#44, 10/27/2026). With "Typing replaces selected text" off Word does not replace there, so the copy
 home has to take the old TOC out itself. It removes the TOC that is being REPLACED, not a line of
 it - every line comes back in the assignment that follows. COPY_HOME below holds both halves, and
 the allowance stands only while the assignment is there.

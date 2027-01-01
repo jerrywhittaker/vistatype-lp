@@ -18,7 +18,13 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
-' Notes:    - Sh  - 12/31/2026 - VERSION & UPDATES OPENS THE WEB SITE (Jerry): the current version button on
+' Notes:    - BRL - 12/31/2026 - DASHES/PRIMES/FRACTIONS (issue #71, Jerry): with Word's "Typing replaces
+'           - BRL - 12/31/2026 - selected text" off, its buttons left the selected text in. New
+'           - BRL - 12/31/2026 - Sh_Clear_Selection_To_Type deletes the selection first. Enter Fraction
+'           - BRL - 12/31/2026 - turns formatting marks on before typing, or its codes went in out of order.
+'           - Sh  - 12/31/2026 - That setting, not a Word update, explains issue #44: comments corrected.
+'           - Sh  - 12/31/2026 - TESTS.
+'           - Sh  - 12/31/2026 - VERSION & UPDATES OPENS THE WEB SITE (Jerry): the current version button on
 '           - Sh  - 12/31/2026 - Software Agreement (343) opens vistatypelp.org with this version number on the
 '           - Sh  - 12/31/2026 - address, not a PDF on Dropbox. The braille tab opens 343 too; the braille
 '           - Sh  - 12/31/2026 - Software Agreement (328) and its message 314 are gone. TESTS.
@@ -558,8 +564,8 @@ Attribute VB_Name = "LPandBrlMacros"
 '           - LP  - 10/27/2026 - line ending in a page number is an entry (Lp_TOC_Bold_Line_Is_Entry). A bold
 '           - LP  - 10/27/2026 - line with no page number stays a heading.
 ' Notes:    - LP  - 10/27/2026 - FORMAT TOC LEFT THE ORIGINAL UNDERNEATH (issue #44, Jerry, 3.0.612):
-'           - LP  - 10/27/2026 - Word 16.0.20527 no longer REPLACES on a FormattedText assignment onto a range
-'           - LP  - 10/27/2026 - that holds text - it puts the new text in front and leaves the old. New
+'           - LP  - 10/27/2026 - with "Typing replaces selected text" off, Word does not REPLACE on a
+'           - LP  - 10/27/2026 - FormattedText assignment onto a range that holds text - it puts the new text in front and leaves the old. New
 '           - LP  - 10/27/2026 - Sh_Replace_With_Formatted_Text puts the new text in at the range's start, then
 '           - LP  - 10/27/2026 - deletes the old by position; Format TOC (a TOC ending the book is deleted first
 '           - LP  - 10/27/2026 - and its last paragraph styled while empty), both Exercise Levels and Horizontal
@@ -9468,9 +9474,9 @@ End Sub  '***** end of Dx_Format_Exercise_Lv_1_and_Lv_2 Macro *****
 ' styles this macro applies - Exercise1, Exercise2, Ex2Nemeth2, DBT Code - resolve exactly as
 ' they do in the transcriber's own book. That is the job Dx_Attach_Same_BANA_Template did.
 '
-' Version: 1.3  Date: 10/27/2026 - the list comes home through Sh_Replace_With_Formatted_Text: Word
-'                                16.0.20527 inserts in front on a FormattedText assignment instead
-'                                of replacing, which would leave the old list under the new one
+' Version: 1.3  Date: 10/27/2026 - the list comes home through Sh_Replace_With_Formatted_Text: with
+'                                "Typing replaces selected text" off, Word inserts in front on a
+'                                FormattedText assignment instead of replacing, which would leave the old list under the new one
 '                                (issue #44). Two undo steps now, not one.
 ' Version: 1.2  Date: 10/20/2026 - the MathML is no longer set aside around the passes: braille gets
 '                                Word equations (OMML) now, not MathML text (Jerry)
@@ -9539,8 +9545,8 @@ Public Sub Dx_Exercise_Levels_Hidden(ByVal src As Range)
     Sh_Last_Activity = "Exercise levels: restoring the paragraph marks"
     Sh_Set_Trailing_Para_Marks tempDoc, srcTrail
 
-    ' Home: the new list in, then the old one out - two undo steps since issue #44, when Word
-    ' 16.0.20527 stopped replacing on a FormattedText assignment. See
+    ' Home: the new list in, then the old one out - two undo steps since issue #44, because
+    ' a FormattedText assignment replaces only with "Typing replaces selected text" on. See
     ' Sh_Replace_With_Formatted_Text. The scratch document's own final paragraph mark is never
     ' part of the text and is left behind.
     Sh_Last_Activity = "Exercise levels: copying the list home"
@@ -18857,9 +18863,9 @@ End Sub  '***** end of Lp_Format_Exercise_Lv_1_and_Lv_2 Macro *****
 '     any third document open that is a guess. The range this is handed is the range the text
 '     goes back into.
 '
-' Version: 1.1  Date: 10/27/2026 - the list comes home through Sh_Replace_With_Formatted_Text: Word
-'                                16.0.20527 inserts in front on a FormattedText assignment instead
-'                                of replacing, which would leave the old list under the new one
+' Version: 1.1  Date: 10/27/2026 - the list comes home through Sh_Replace_With_Formatted_Text: with
+'                                "Typing replaces selected text" off, Word inserts in front on a
+'                                FormattedText assignment instead of replacing, which would leave the old list under the new one
 '                                (issue #44). Two undo steps now, not one.
 ' Version: 1.0  Date: 9/1/2026
 Public Sub Lp_Exercise_Levels_Hidden(ByVal src As Range)
@@ -18922,8 +18928,8 @@ Public Sub Lp_Exercise_Levels_Hidden(ByVal src As Range)
     Sh_Last_Activity = "Exercise levels: restoring the paragraph marks"
     Sh_Set_Trailing_Para_Marks tempDoc, srcTrail
 
-    ' Home: the new list in, then the old one out - two undo steps since issue #44, when Word
-    ' 16.0.20527 stopped replacing on a FormattedText assignment. See
+    ' Home: the new list in, then the old one out - two undo steps since issue #44, because
+    ' a FormattedText assignment replaces only with "Typing replaces selected text" on. See
     ' Sh_Replace_With_Formatted_Text. The scratch document's own final paragraph mark is never
     ' part of the text and is left behind.
     Sh_Last_Activity = "Exercise levels: copying the list home"
@@ -19543,9 +19549,9 @@ End Function
 ' resolve the same way on both sides. That is why this needs no separate braille route: a BANA
 ' document gets a BANA temporary document.
 '
-' Version: 1.1  Date: 10/27/2026 - the list comes home through Sh_Replace_With_Formatted_Text: Word
-'                                16.0.20527 inserts in front on a FormattedText assignment instead
-'                                of replacing, which would leave the old list under the new one
+' Version: 1.1  Date: 10/27/2026 - the list comes home through Sh_Replace_With_Formatted_Text: with
+'                                "Typing replaces selected text" off, Word inserts in front on a
+'                                FormattedText assignment instead of replacing, which would leave the old list under the new one
 '                                (issue #44). Two undo steps now, not one.
 ' Version: 1.0  Date: 8/12/2026
 Public Sub Lp_Horz_To_Vert_Hidden(ByVal src As Range, ByVal listKind As String, _
@@ -19614,8 +19620,8 @@ Public Sub Lp_Horz_To_Vert_Hidden(ByVal src As Range, ByVal listKind As String, 
     ' Put the trailing mark count back to what the selection had - see above.
     Sh_Set_Trailing_Para_Marks tempDoc, srcTrail
 
-    ' Home: the new list in, then the old one out - two undo steps since issue #44, when Word
-    ' 16.0.20527 stopped replacing on a FormattedText assignment. See
+    ' Home: the new list in, then the old one out - two undo steps since issue #44, because
+    ' a FormattedText assignment replaces only with "Typing replaces selected text" on. See
     ' Sh_Replace_With_Formatted_Text. The temporary document's own final paragraph mark is never
     ' part of the text and is left behind.
     Set body = tempDoc.Range(0, tempDoc.Content.End - 1)
@@ -19737,10 +19743,13 @@ End Sub
 
 ' Puts formatted text in the place of what a range in the book holds.
 '
-' WORD 16.0.20527 STOPPED REPLACING (issue #44, measured on the build box 10/27/2026). Assigning
-' FormattedText to a range that holds text used to replace it. From that update it puts the new
-' text IN FRONT and leaves the old text where it was - Format TOC came back with the original TOC
-' still sitting under the formatted one. Assigning to an EMPTY range inserts, on every Word.
+' WORD REPLACES ONLY IF THE USER'S SETTING SAYS SO. "Typing replaces selected text", in Word's
+' Advanced options (Options.ReplaceSelection), governs macros too. Measured on Word 16.0.20625,
+' 12/31/2026: with it on, assigning FormattedText to a range that holds text replaces the text; with
+' it off, the new text goes IN FRONT and the old text stays. Selection.Paste, Range.Paste and
+' Selection.TypeText do the same. Assigning to an EMPTY range inserts either way. Format TOC came
+' back with the original TOC under the formatted one (issue #44, 10/27/2026), which was put down to
+' the Word 16.0.20527 update at the time; the build box has the setting off.
 '
 ' So the new text goes in at the target's start, and then the old text - now just after it - is
 ' deleted. In that order, not delete-first, for two reasons:
@@ -19780,6 +19789,15 @@ Public Sub Sh_Replace_With_Formatted_Text(ByVal target As Range, ByVal source As
         oldRng.Delete
     End If
 End Sub   '*** end of Sh_Replace_With_Formatted_Text ***
+
+' Deletes the selected text, if there is any, so that what is typed next takes its place whatever
+' Word's "Typing replaces selected text" says. Call it before Selection.TypeText or Selection.Paste
+' wherever the user may have something selected. The setting itself is the user's, and is left alone.
+'
+' Version: 1.0  Date: 12/31/2026 - new (issue #71).
+Public Sub Sh_Clear_Selection_To_Type()
+    If Selection.start <> Selection.End Then Selection.Delete Unit:=wdCharacter, count:=1
+End Sub   '*** end of Sh_Clear_Selection_To_Type ***
 
 ' Version: 1.0  Date: 8/12/2026
 Private Sub Lp_Hv_Repl(ByVal doc As Document, ByVal findText As String, ByVal replText As String)
@@ -31508,9 +31526,9 @@ End Function   '***** end of Lp_Same_Pic_Is_Picture *****
 ' table.
 '
 ' Version: 3.1  Date: 10/27/2026 - the hidden document is emptied before each picture goes in.
-'                                It is used for every picture in a run, and Word 16.0.20527
-'                                puts FormattedText IN FRONT of what a range holds instead of
-'                                replacing it (issue #44), so from the second picture on it held
+'                                It is used for every picture in a run, and with "Typing
+'                                replaces selected text" off Word puts FormattedText IN FRONT of
+'                                what a range holds instead of replacing it (issue #44), so from the second picture on it held
 '                                two pictures and the count below called every one unreadable.
 '                                Found by reading, not tested.
 ' Version: 3.0  Date: 9/15/2026 - one way of reading a picture, the hidden document, for every
@@ -36577,8 +36595,8 @@ Sub Lp_TOC_CleanAndFormat_TOC()
     ' Version: 3.5  Date: 10/27/2026 - THE ORIGINAL TOC WAS LEFT UNDER THE FORMATTED ONE (issue #44).
     '                                Jerry, 10/27/2026: "missing the page numbers which appear
     '                                below the bold items" - they were in the leftover original.
-    '                                Word 16.0.20527 puts FormattedText in front of a range that
-    '                                holds text instead of replacing it. The new TOC now goes in
+    '                                With "Typing replaces selected text" off, Word puts
+    '                                FormattedText in front of the text instead of replacing it. The new TOC now goes in
     '                                and the old one comes out, through
     '                                Sh_Replace_With_Formatted_Text; a TOC that ends the book is
     '                                deleted first and its last paragraph styled while empty.
@@ -37485,8 +37503,8 @@ tidy:
     ' HOME, IN TWO EDITS - and that is the whole undo. Everything above happened in another
     ' document, so none of it is in this book's undo stack.
     '
-    ' It was ONE assignment over homeRng until 10/27/2026 (issue #44). Word 16.0.20527 stopped
-    ' replacing on a FormattedText assignment: the formatted TOC went in FRONT of the original
+    ' It was ONE assignment over homeRng until 10/27/2026 (issue #44). With "Typing replaces
+    ' selected text" off, Word does not replace on a FormattedText assignment: the formatted TOC went in FRONT of the original
     ' and the original stayed, page numbers on the line below and all - measured on the build box
     ' on Jerry's "Problem TOC" files, 29 paragraphs became 44. Now the new TOC goes in and the old
     ' one comes out, as two edits. See Sh_Replace_With_Formatted_Text.

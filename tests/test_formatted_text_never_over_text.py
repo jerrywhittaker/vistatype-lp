@@ -1,7 +1,8 @@
 """FormattedText is never assigned onto a range that may still hold text.
 
-Issue #44, 10/27/2026. From Word 16.0.20527, `rng.FormattedText = other.FormattedText` onto a
-range that HOLDS TEXT no longer replaces it: the new text goes in FRONT and the old text stays.
+Issue #44, 10/27/2026. With Word's "Typing replaces selected text" off, `rng.FormattedText =
+other.FormattedText` onto a range that HOLDS TEXT does not replace it: the new text goes in FRONT
+and the old text stays (measured on and off, Word 16.0.20625, 12/31/2026).
 Measured on the build box - Format TOC turned Jerry's 29-paragraph "Problem TOC 1" into 44, the
 formatted TOC with the whole original still under it. Assigning onto an EMPTY range inserts, on
 every Word, so that is the only kind of assignment this allows.
@@ -154,7 +155,7 @@ def test_a_delete_of_a_different_range_does_not_count():
 def test_no_formatted_text_assignment_over_text(repo_root):
     found = assignments_over_text(source_modules(repo_root))
     assert found == [], (
-        "FormattedText assigned onto a range that may hold text - on Word 16.0.20527 that "
+        "FormattedText assigned onto a range that may hold text - with \"Typing replaces selected text\" off that "
         "inserts in front and leaves the old text (issue #44). Use "
         "Sh_Replace_With_Formatted_Text, or Delete/Collapse first:\n"
         + "\n".join(f"  {m}.{p}: {line}" for m, p, _, line in found))
