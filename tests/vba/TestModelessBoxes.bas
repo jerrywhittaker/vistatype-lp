@@ -4,12 +4,16 @@ Attribute VB_Name = "TestModelessBoxes"
 '@uses Sh_Box_Top
 '@uses Sh_Box_AltKeys
 '@uses Sh_Box_AltName
+'@uses Sh_Box_Press_Means
+'@uses Sh_Box_Own_Buttons
+'@uses Sh_Box_Way_Out
 '@uses Lp_Box_Sel_Is_A_Spot
 '
 ' The list of boxes that stay open, which decides who has F6 and who watches the cursor - Jerry's
 ' rule, 9/23/2026 (docs/UI-Conventions.md). The newest box up is the one; closing it hands both to
 ' the box opened before. Strings in and out, because anything reaching Word hangs this runner.
 '
+' Version: 1.3  Date: 1/2/2027 - what a ribbon press means while a box is up (Sh_Box_Press_Means)
 ' Version: 1.2  Date: 10/30/2026 - the other five boxes' Alt keys, and Sh_Box_AltName for the
 '                                two $pg menus
 ' Version: 1.1  Date: 10/30/2026 - the Alt keys each box binds in Word while it is the newest
@@ -108,6 +112,49 @@ Public Function TestModelessBoxes_Suite() As TestSuite
     With Suite.Test("a stretch of text being selected is not")
         .NotOk Lp_Box_Sel_Is_A_Spot(wdSelectionNormal)
         .NotOk Lp_Box_Sel_Is_A_Spot(wdSelectionColumn)
+    End With
+
+    ' --- one box at a time, 1/2/2027
+    With Suite.Test("during a $pg validation the template and the cleanups are refused")
+        .IsEqual Sh_Box_Press_Means("pg", "Lp_Attach_Lp_Template", True, False), "refuse"
+        .IsEqual Sh_Box_Press_Means("pg", "Dx_Attach_BANA_Template", True, False), "refuse"
+        .IsEqual Sh_Box_Press_Means("pg", "Lp_File_Fix_Sequence", True, False), "refuse"
+        .IsEqual Sh_Box_Press_Means("pg", "Dx_File_Fix_Sequence", False, True), "refuse"
+    End With
+
+    With Suite.Test("Manual Tag Ref Page runs in the book, not over the tag list or another document")
+        .IsEqual Sh_Box_Press_Means("pg", "Lp_Manual_Tag_with_Dollar_pg", True, False), "run"
+        .IsEqual Sh_Box_Press_Means("pg", "Dx_Manual_Tag_with_Dollar_pg", True, False), "run"
+        .IsEqual Sh_Box_Press_Means("pg", "LP_MANUAL_TAG_WITH_DOLLAR_PG", True, False), "run"
+        .IsEqual Sh_Box_Press_Means("pg", "Lp_Manual_Tag_with_Dollar_pg", False, True), "list"
+        .IsEqual Sh_Box_Press_Means("pg", "Lp_Manual_Tag_with_Dollar_pg", False, False), "refuse"
+    End With
+
+    With Suite.Test("Manual Tag Ref Page is refused with any other box up")
+        .IsEqual Sh_Box_Press_Means("fil", "Lp_Manual_Tag_with_Dollar_pg", True, False), "refuse"
+        .IsEqual Sh_Box_Press_Means("msg", "Dx_Manual_Tag_with_Dollar_pg", True, False), "refuse"
+    End With
+
+    With Suite.Test("a box's own button brings it forward; another box's is refused")
+        .IsEqual Sh_Box_Press_Means("pg", "Lp_Validate_Dollar_PG", False, True), "front"
+        .IsEqual Sh_Box_Press_Means("pg", "Dx_Ref_Pg_Number_Sequence_Menu", True, False), "front"
+        .IsEqual Sh_Box_Press_Means("fil", "Lp_Type_Fill_In_Line", False, False), "front"
+        .IsEqual Sh_Box_Press_Means("rst", "Lp_Picture_Tools_Menu_Starter", False, False), "front"
+        .IsEqual Sh_Box_Press_Means("fil", "Lp_Picture_Tools_Menu_Starter", False, False), "refuse"
+    End With
+
+    With Suite.Test("the paragraph buttons, and a button nobody has listed, are refused")
+        .IsEqual Sh_Box_Press_Means("fil", "Lp_Keep_With_Next_Para", False, False), "refuse"
+        .IsEqual Sh_Box_Press_Means("pg", "Lp_Toggle_Space_After_Current_Para", True, False), "refuse"
+        .IsEqual Sh_Box_Press_Means("hv", "A_Button_Added_Later", False, False), "refuse"
+        .IsEqual Sh_Box_Press_Means("msg", "DN_Menu_Starter", False, False), "refuse"
+        .IsEqual Sh_Box_Press_Means("msg", "", False, False), "refuse"
+    End With
+
+    With Suite.Test("the message names the button that closes the box")
+        .IsEqual Sh_Box_Way_Out("pg"), "'Done - Exit validation'"
+        .IsEqual Sh_Box_Way_Out("msg"), "Okay or Cancel"
+        .IsEqual Sh_Box_Way_Out("fil"), "Done"
     End With
 
     Set TestModelessBoxes_Suite = Suite

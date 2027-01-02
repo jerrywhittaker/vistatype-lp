@@ -16,6 +16,14 @@ one inventory had already drifted apart.
 > `tools/lib/build_ribbon_test_list.py` beside them would end it. The dialog button lists
 > below are also still truncated ("+22 more"), which a generator would fix for free.
 
+## One box at a time (from 1/2/2027)
+
+With any box that stays open on screen, every other VistaType LP button and shortcut is refused:
+**LP user message "VistaType LP" (457)**, or **Braille user message "Braille Macros" (457)**, names
+the open box and Okay goes back to it. The box's own button brings it forward with no message.
+Manual Tag Ref Page is the one button that still runs, during Validate $pg Tags with the book in
+front; over the tag list it gives 458. While the progress bar (373) is up, a press only beeps.
+
 ## How to test the cursor fix
 
 For every item marked **RETURNS YOU**, do this:

@@ -43,6 +43,10 @@ End Sub
 Public Sub RibbonAction(ByVal control As IRibbonControl)
     ' control.Tag holds the name of the macro to run (set in customUI14.xml).
     '
+    ' A BOX THAT STAYS OPEN IS UP, or a job is running: nothing else starts (Jerry, 1/2/2027). Asked
+    ' before anything below is touched, because the job still running may be using Sh_Pos_Depth.
+    If Sh_Box_Blocks(control.Tag) Then Exit Sub
+
     ' Sh_Pos_Depth is the nesting counter for Sh_Save_User_Position /
     ' Sh_Return_User_To_Start_Position. A macro that stops on an error never runs its
     ' closing Sh_Return_User_To_Start_Position, so the counter would stay above zero and
@@ -90,7 +94,15 @@ Failed:
     Sh_Pos_Depth = 0
     Sh_Pos_Saved = False
 
-    Sh_Report_Error control.Tag, Err.Number, Err.Description
+    ' A progress bar the macro left up comes down, or Sh_Box_Blocks would take the job for one still
+    ' running and refuse every button. The error is read first: closing the bar clears Err.
+    Dim errNum As Long
+    Dim errText As String
+    errNum = Err.Number
+    errText = Err.Description
+    Sh_Progress_Close
+
+    Sh_Report_Error control.Tag, errNum, errText
 End Sub
 
 ' Called by Word for the two visible embedded tabs. Show them only when the user does NOT

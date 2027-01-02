@@ -93,6 +93,10 @@ Private Sh_Progress_Up As Boolean
 Private Sh_Progress_Lo As Single
 Private Sh_Progress_Hi As Single
 Private Sh_Progress_Doc As Document
+' The user has pressed the bar's X (1/2/2027). A job that is still running takes this back down the
+' next time it says something or lets Word paint, so the other buttons stay refused (Sh_Box_Blocks).
+' On a bar left behind by a macro that has gone, nothing does, and the buttons work again.
+Private Sh_Progress_Dismissed As Boolean
 
 ' STAGE TIMING, for finding out where a slow macro spends its time. Added 9/20/2026 for issue 13:
 ' Re-attach LP Template took 75 seconds of fixed cost on any book, whatever its length, and
@@ -156,6 +160,27 @@ Private Sh_Timing_Last As Double       ' Timer at the stage before
         (ByVal hwnd As Long, ByVal nIndex As Long, ByVal dwNewLong As Long) As Long
 #End If
 Private Const SH_GWL_HWNDPARENT As Long = -8
+
+' Added 1/2/2027 for Sh_Box_Raise: a box that stays open belongs to one document's window, and
+' Windows hides it while that window is minimized. These find the owner and put it back.
+' GW_OWNER (4) asks for a window's owner; SW_RESTORE (9) undoes a minimize.
+#If VBA7 Then
+    Private Declare PtrSafe Function Sh_GetWindowApi Lib "user32" Alias "GetWindow" _
+        (ByVal hwnd As LongPtr, ByVal uCmd As Long) As LongPtr
+    Private Declare PtrSafe Function Sh_IsIconicApi Lib "user32" Alias "IsIconic" _
+        (ByVal hwnd As LongPtr) As Long
+    Private Declare PtrSafe Function Sh_ShowWindowApi Lib "user32" Alias "ShowWindow" _
+        (ByVal hwnd As LongPtr, ByVal nCmdShow As Long) As Long
+#Else
+    Private Declare Function Sh_GetWindowApi Lib "user32" Alias "GetWindow" _
+        (ByVal hwnd As Long, ByVal uCmd As Long) As Long
+    Private Declare Function Sh_IsIconicApi Lib "user32" Alias "IsIconic" _
+        (ByVal hwnd As Long) As Long
+    Private Declare Function Sh_ShowWindowApi Lib "user32" Alias "ShowWindow" _
+        (ByVal hwnd As Long, ByVal nCmdShow As Long) As Long
+#End If
+Private Const SH_GW_OWNER As Long = 4
+Private Const SH_SW_RESTORE As Long = 9
 
 ' Sh_SleepApi, added 10/28/2026 for Sh_Ask_Modeless: the wait while a question stays open sleeps
 ' between DoEvents, so the loop costs next to nothing and Word keeps up with typing and clicks.
@@ -260,6 +285,8 @@ Public Sub Sh_Spin_DoEvents()
     If Sh_Progress_Up Then Sh_Convert_Progress_Form.Advance
     On Error GoTo 0
     DoEvents
+    ' After the DoEvents, which is when a press of the bar's X is taken: only a running job gets here.
+    Sh_Progress_Dismissed = False       ' the job is alive, whatever became of its bar
 End Sub
 
 Public Sub Sh_Show_Please_Wait(ByVal sMessage As String)
@@ -795,6 +822,250 @@ End Sub  '***** end of Sh_Box_Closed *****
 Public Function Sh_Box_On_Top() As String
     Sh_Box_On_Top = Sh_Box_Top(Sh_Box_Stack)
 End Function  '***** end of Sh_Box_On_Top *****
+
+' --- ONE AT A TIME: no other macro starts while a box that stays open is up ------------------
+'
+' Jerry, 1/2/2027. A box that stays open leaves the ribbon working, so during a $pg validation the
+' user could attach the template or run Full File Cleanup on the book being validated. The same
+' was true of every box on the list, and of the progress bar while a macro lets Word take clicks.
+'
+' ASKED IN ONE PLACE: RibbonAction (RibbonCallbacks), which every ribbon and Quick Access Toolbar
+' button goes through, and at the top of each macro that src/keymap gives a shortcut, because a
+' shortcut goes straight to its macro. Not asked by a box's own buttons or Alt keys.
+'
+' EVERYTHING IS REFUSED UNLESS Sh_Box_Press_Means SAYS OTHERWISE, so a button added later is
+' refused without anyone remembering to list it.
+'
+' True means the press has been dealt with and the caller stops.
+'
+' NOBODY MAY BE LOCKED OUT. Windows is asked whether the box is really there; one that is not is
+' taken off the list and the macro runs. Any error in here lets the macro run too. A progress bar
+' left behind stops blocking once its X is pressed (Sh_Progress_Dismiss).
+'
+' The buttons are not grayed instead: many macros stop with End, which wipes the ribbon handle
+' (gRibbon), and a grayed button could then not be put back until Word is restarted.
+'
+' Version: 1.0  Date: 1/2/2027
+Public Function Sh_Box_Blocks(ByVal macroName As String) As Boolean
+    Dim who As String
+    Dim boxTitle As String
+    Dim appTitle As String
+    Dim bookInFront As Boolean
+    Dim listInFront As Boolean
+
+    On Error GoTo LetItRun
+
+    Do
+        who = Sh_Box_Top(Sh_Box_Stack)
+        If Len(who) = 0 Then Exit Do
+        boxTitle = Sh_Box_Title(who, Sh_PgVal_MenuIsOn, Sh_AskBox_Title)
+        If Sh_Box_Is_There(boxTitle) Then Exit Do
+        Sh_Box_Closed who
+    Loop
+
+    ' A job is running: a beep and nothing else, because a message here would hold the job up. Not
+    ' while the question that stays open (402) is up - the job is waiting for the user then.
+    If who <> "msg" And Sh_Progress_Up Then
+        If Not Sh_Progress_Dismissed Then
+            Beep
+            Sh_Box_Blocks = True
+            Exit Function
+        End If
+        ' Its X was pressed and no job has been heard from since: a bar left behind. Put it away.
+        Sh_Progress_Close
+    End If
+
+    If Len(who) = 0 Then Exit Function
+
+    If who = "pg" And Documents.count > 0 Then
+        If Sh_PgVal_DocIsOpen(Sh_PgVal_SourceDoc) Then
+            bookInFront = (ActiveDocument.FullName = Sh_PgVal_SourceDoc.FullName)
+        End If
+        If Sh_PgVal_DocIsOpen(Sh_PgVal_TempDoc) Then
+            listInFront = (ActiveDocument.FullName = Sh_PgVal_TempDoc.FullName)
+        End If
+    End If
+
+    appTitle = "VistaType LP"
+    If LCase$(Left$(macroName, 3)) = "dx_" Then appTitle = "Braille Macros"
+
+    Select Case Sh_Box_Press_Means(who, macroName, bookInFront, listInFront)
+        Case "run"
+            Exit Function
+        Case "front"
+            Sh_Box_Blocks = True
+        Case "list"
+            Sh_Box_Blocks = True
+            Sh_Say "Manual Tag Ref Page works in the document, not in this list of tags." & vbCr & vbCr _
+                 & "Press 'Locate the selected $pg code in the document' to go to the document, then " _
+                 & "put the cursor on the line with the page number and try again.", appTitle & " (458)"
+        Case Else
+            Sh_Box_Blocks = True
+            Sh_Say "This box is still open:" & vbCr & vbCr & "    " & boxTitle & vbCr & vbCr _
+                 & "Press " & Sh_Box_Way_Out(who) & " there first, then try again.", appTitle & " (457)"
+    End Select
+
+    Sh_Box_Bring_Front who, boxTitle
+    Exit Function
+
+LetItRun:
+    ' Whatever was decided before the error stands: False until a refusal has been decided on.
+    Err.Clear
+End Function  '***** end of Sh_Box_Blocks *****
+
+' What a press means while the box who is up. Apart from the rest so that it can be tested:
+' strings and True/False only (tests/vba/TestModelessBoxes.bas).
+'
+'   run      let the macro go ahead
+'   front    the button that opened this box: bring the box forward, nothing to say
+'   list     Manual Tag Ref Page with the $pg tag list in front: say where it works (458)
+'   refuse   anything else: say which box is open (457)
+'
+' MANUAL TAG REF PAGE IS THE ONLY ONE ALLOWED, and only during a $pg validation with the book in
+' front: the validation's own directions tell the user to add missing tags with it. Jerry decided
+' against allowing the small paragraph buttons, 1/2/2027.
+'
+' Version: 1.0  Date: 1/2/2027
+Public Function Sh_Box_Press_Means(ByVal who As String, ByVal macroName As String, _
+                                   ByVal bookInFront As Boolean, ByVal listInFront As Boolean) As String
+    Dim m As String
+
+    m = LCase$(macroName)
+    Sh_Box_Press_Means = "refuse"
+
+    If who = "pg" Then
+        If m = "lp_manual_tag_with_dollar_pg" Or m = "dx_manual_tag_with_dollar_pg" Then
+            If listInFront Then
+                Sh_Box_Press_Means = "list"
+            ElseIf bookInFront Then
+                Sh_Box_Press_Means = "run"
+            End If
+            Exit Function
+        End If
+    End If
+
+    If Len(m) > 0 And InStr(1, Sh_Box_Own_Buttons(who), "|" & m & "|", vbBinaryCompare) > 0 Then
+        Sh_Box_Press_Means = "front"
+    End If
+End Function  '***** end of Sh_Box_Press_Means *****
+
+' The ribbon buttons that lead to each box, in lower case. The question that stays open (402) has
+' none: pressing DAISY or NIMAS to Word again while a conversion waits is refused like the rest.
+'
+' Version: 1.0  Date: 1/2/2027
+Public Function Sh_Box_Own_Buttons(ByVal who As String) As String
+    Select Case who
+        Case "pg"
+            Sh_Box_Own_Buttons = "|lp_validate_dollar_pg|dx_ref_pg_number_sequence_menu|"
+        Case "tocb"
+            Sh_Box_Own_Buttons = "|lp_table_tools|"
+        Case "rst", "locp"
+            Sh_Box_Own_Buttons = "|lp_picture_tools_menu_starter|"
+        Case "fil"
+            Sh_Box_Own_Buttons = "|lp_type_fill_in_line|"
+        Case "hv"
+            Sh_Box_Own_Buttons = "|lp_horz_list_to_vertical|"
+        Case "rvp"
+            ' The large print Prodnotes menu can open the braille review as well
+            Sh_Box_Own_Buttons = "|dx_prodnotes_alt_text_menu_starter|lp_prodnotes_menu_starter|"
+        Case "dalt"
+            Sh_Box_Own_Buttons = "|dx_prodnotes_alt_text_menu_starter|"
+        Case "lrvp", "lalt"
+            Sh_Box_Own_Buttons = "|lp_prodnotes_menu_starter|"
+        Case "eqr"
+            Sh_Box_Own_Buttons = "|lp_equation_review_menu_starter|dx_equation_review_menu_starter|"
+    End Select
+End Function  '***** end of Sh_Box_Own_Buttons *****
+
+' Each box's whole window title, which is both what Windows is asked for and what the user is
+' told. tests/test_one_box_at_a_time.py holds each one to its form's caption. A name that is not
+' here gives "", which is never found, so it can never block anything.
+'
+' Version: 1.0  Date: 1/2/2027
+Public Function Sh_Box_Title(ByVal who As String, ByVal pgMenu As Long, ByVal askTitle As String) As String
+    Select Case who
+        Case "pg"
+            If pgMenu = 2 Then Sh_Box_Title = SH_PGVAL_TITLE_LIST
+            If pgMenu = 4 Then Sh_Box_Title = SH_PGVAL_TITLE_DOC
+        Case "tocb"
+            Sh_Box_Title = "Format TOC - Add/Remove Color Bars (354)"
+        Case "rst"
+            Sh_Box_Title = "Resize Pictures in a Selected Range (375)"
+        Case "locp"
+            Sh_Box_Title = "Locate This Picture (404)"
+        Case "rvp"
+            Sh_Box_Title = "Review Prodnotes (418)"
+        Case "lrvp"
+            Sh_Box_Title = "Review Prodnotes (426)"
+        Case "lalt"
+            Sh_Box_Title = "Review Alt-Text (440)"
+        Case "dalt"
+            Sh_Box_Title = "Review Alt-Text (454)"
+        Case "eqr"
+            Sh_Box_Title = "Review Equations (432)"
+        Case "fil"
+            Sh_Box_Title = "Type Fill-In Lines (357)"
+        Case "hv"
+            Sh_Box_Title = "Convert Horizontal List to Vertical List (348)"
+        Case "msg"
+            Sh_Box_Title = askTitle
+    End Select
+End Function  '***** end of Sh_Box_Title *****
+
+' The button that closes each box, as the user sees it.
+'
+' Version: 1.0  Date: 1/2/2027
+Public Function Sh_Box_Way_Out(ByVal who As String) As String
+    Select Case who
+        Case "pg"
+            Sh_Box_Way_Out = "'Done - Exit validation'"
+        Case "msg"
+            Sh_Box_Way_Out = "Okay or Cancel"
+        Case Else
+            Sh_Box_Way_Out = "Done"
+    End Select
+End Function  '***** end of Sh_Box_Way_Out *****
+
+' Is there a window with this title? Not "is it visible": a box is hidden by Windows while its
+' document is minimized, and it is still open then.
+'
+' Version: 1.0  Date: 1/2/2027
+Private Function Sh_Box_Is_There(ByVal titleText As String) As Boolean
+    If Len(titleText) = 0 Then Exit Function
+    Sh_Box_Is_There = (Sh_FindWindowApi("ThunderDFrame", titleText) <> 0)
+End Function  '***** end of Sh_Box_Is_There *****
+
+' Brings the box forward with the keyboard on it. Its document's window is put back first if it is
+' minimized. The $pg menus sit over one document each, so that document comes forward as well.
+'
+' Version: 1.0  Date: 1/2/2027
+Private Sub Sh_Box_Bring_Front(ByVal who As String, ByVal titleText As String)
+#If VBA7 Then
+    Dim h As LongPtr
+    Dim owner As LongPtr
+#Else
+    Dim h As Long
+    Dim owner As Long
+#End If
+
+    On Error Resume Next
+    h = Sh_FindWindowApi("ThunderDFrame", titleText)
+    If h <> 0 Then
+        owner = Sh_GetWindowApi(h, SH_GW_OWNER)
+        If owner <> 0 Then
+            If Sh_IsIconicApi(owner) <> 0 Then Sh_ShowWindowApi owner, SH_SW_RESTORE
+        End If
+    End If
+
+    If who = "pg" Then
+        If Sh_PgVal_MenuIsOn = 2 Then Sh_PgVal_FocusDocument Sh_PgVal_TempDoc
+        If Sh_PgVal_MenuIsOn = 4 Then Sh_PgVal_FocusDocument Sh_PgVal_SourceDoc
+        Sh_PgVal_FocusMenu
+    Else
+        Sh_Focus_Modeless_Form titleText
+    End If
+    Err.Clear
+End Sub  '***** end of Sh_Box_Bring_Front *****
 
 ' What F6 and Shift+F6 run while any box is up and the book has the keyboard. Each box's own
 ' ToggleFocus does the move, and its own safety net: fired for a box that is not really up, it
@@ -1694,6 +1965,7 @@ Public Sub Sh_Progress_Open(ByVal boxTitle As String)
     ' The number is appended HERE and not in the form's designer caption, because that
     ' caption is overwritten on every open by whatever the caller names the job. 373 is
     ' the progress box itself, whatever job it happens to be showing (Jerry, 9/17/2026).
+    Sh_Progress_Dismissed = False
     Sh_Convert_Progress_Form.Caption = boxTitle & " (373)"
     Sh_Convert_Progress_Form.SetProgress 0, ""
     Sh_Convert_Progress_Form.Show vbModeless
@@ -1730,6 +2002,7 @@ Public Sub Sh_Progress_Say(ByVal pct As Single, ByVal what As String)
     If Len(what) > 0 Then Sh_Last_Activity = what
 
     If Not Sh_Progress_Up Then Exit Sub
+    Sh_Progress_Dismissed = False       ' the job is alive, whatever became of its bar
 
     ' Written with the percentage the CALLER gave, not the mapped one, so a stage inside a span
     ' reads the way its own code numbers it. Costs nothing when timing is off.
@@ -1813,6 +2086,7 @@ Public Sub Sh_Progress_Show()
 ' Version: 1.0  Date: 9/6/2026
 
     If Not Sh_Progress_Up Then Exit Sub
+    Sh_Progress_Dismissed = False       ' the job is alive, whatever became of its bar
 
     On Error Resume Next
     Sh_Convert_Progress_Form.Show vbModeless
@@ -1888,6 +2162,18 @@ Public Sub Sh_Progress_Rehome(ByVal d As Document)
     On Error GoTo 0
 
 End Sub  '*** end of Sh_Progress_Rehome ***
+
+Public Sub Sh_Progress_Dismiss()
+' The bar's X, from its QueryClose. The bar is hidden, not unloaded: unloaded, the job's next step
+' would load a fresh one with the wrong title. The job itself carries on.
+'
+' Version: 1.0  Date: 1/2/2027
+
+    If Not Sh_Progress_Up Then Exit Sub
+    Sh_Progress_Dismissed = True
+    Sh_Progress_Hide
+
+End Sub  '*** end of Sh_Progress_Dismiss ***
 
 Public Sub Sh_Progress_Close()
 ' Takes the bar off screen. Unload rather than Hide, so the next Open starts from a fresh form

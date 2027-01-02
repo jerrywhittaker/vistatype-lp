@@ -18,7 +18,12 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
-' Notes:    - BRL - 12/31/2026 - DASHES/PRIMES/FRACTIONS (issue #71, Jerry): with Word's "Typing replaces
+' Notes:    - Sh  - 1/2/2027 - ONE BOX AT A TIME (Jerry): while a box that stays open is up, no other ribbon
+'           - Sh  - 1/2/2027 - button, toolbar button or shortcut starts a macro. A message names the box
+'           - Sh  - 1/2/2027 - (457); the box's own button brings it forward. Only Manual Tag Ref Page runs,
+'           - Sh  - 1/2/2027 - during $pg validation, in the book (458 over the tag list). While the progress
+'           - Sh  - 1/2/2027 - bar is up, a beep. New Sh_Box_Blocks in ShNonModalMessage. TESTS.
+'           - BRL - 12/31/2026 - DASHES/PRIMES/FRACTIONS (issue #71, Jerry): with Word's "Typing replaces
 '           - BRL - 12/31/2026 - selected text" off, its buttons left the selected text in. New
 '           - BRL - 12/31/2026 - Sh_Clear_Selection_To_Type deletes the selection first. Enter Fraction
 '           - BRL - 12/31/2026 - turns formatting marks on before typing, or its codes went in out of order.
@@ -16379,10 +16384,13 @@ Sub Lp_Manual_Tag_with_Dollar_pg()
 '
 ' Lp_Manual_Tag_with_Dollar_pg Macro
 '
+' Version: 1.6  Date: 1/2/2027 - does not start while a box that stays open is up (Sh_Box_Blocks, Jerry)
 ' Version: 1.5  Date: 3/16/2017
 '
 ' Author: Jerry Whittaker - jerry@vistatypelp.org
 '
+    If Sh_Box_Blocks("Lp_Manual_Tag_with_Dollar_pg") Then Exit Sub   ' the shortcut comes straight here
+
     Application.Run MacroName:="Sh_Is_Doc_Open"
 
     Application.Run MacroName:="Sh_Remove_DollarPG_For_Retag"
@@ -18555,6 +18563,7 @@ Sub Lp_Type_Fill_In_Line()
 '
 ' Author: Jerry Whittaker jerry@vistatypelp.org
 '
+' Version: 1.7  Date: 1/2/2027 - does not start while a box that stays open is up (Sh_Box_Blocks, Jerry)
 ' Version: 1.6  Date: 9/23/2026 - the box (357) STAYS OPEN - Jerry. Started through Lp_Fil_Start;
 '                                 a second press while it is up brings it to the front. A book
 '                                 without the Box Black style now leaves with Exit Sub, not End:
@@ -18566,6 +18575,8 @@ Sub Lp_Type_Fill_In_Line()
 '
 ' Shows Fill-in menu
 '
+    If Sh_Box_Blocks("Lp_Type_Fill_In_Line") Then Exit Sub   ' the shortcut comes straight here
+
     ' Already up: bring it to the front, and it is the box being worked in (Sh_Box_Opened).
     If Lp_Fil_IsOn Then
         Sh_Box_Opened "fil"
@@ -19857,6 +19868,7 @@ Sub Lp_Horz_List_To_Vertical()
     '
     ' Author: Jerry Whittaker -  jerry@vistatypelp.org
     '
+    ' Version: 1.6: Date: 1/2/2027 - does not start while a box that stays open is up (Sh_Box_Blocks, Jerry)
     ' Version: 1.5: Date: 9/23/2026 - the box (348) STAYS OPEN - Jerry. Started through Lp_Hvb_Start;
     '                                 Okay converts whatever is selected at that moment, so nothing
     '                                 is selected or checked here any more. A second press while it
@@ -19869,6 +19881,8 @@ Sub Lp_Horz_List_To_Vertical()
     '
     ' Shared by BOTH ribbon tabs from 8/11/2026 - see the note where Dx_Horz_List_To_Vertical
     ' used to be. No template check on either side: this macro does not care what is attached.
+
+    If Sh_Box_Blocks("Lp_Horz_List_To_Vertical") Then Exit Sub   ' the shortcut comes straight here
 
     ' Already up: bring it to the front, and it is the box being worked in (Sh_Box_Opened).
     If Lp_Hvb_IsOn Then
@@ -20078,6 +20092,7 @@ End Sub  '***** end of Lp_Hvb_AltKey *****
 
 Sub Lp_Table_Tools()
 '
+' Version: 1.10  Date: 1/2/2027 - does not start while a box that stays open is up (Sh_Box_Blocks, Jerry)
 ' Version: 1.9  Date: 10/9/2026 - no End anywhere (issue #18). End unloaded every box that stays
 '                                 open - Resize Pictures (375), the $pg menus, the fill-in line box -
 '                                 so pressing Table and TOC Tools, or Cancel on the table box, closed
@@ -20107,6 +20122,11 @@ Sub Lp_Table_Tools()
     Dim i As Integer
     Dim tbl As Table
 
+    If Sh_Box_Blocks("Lp_Table_Tools") Then Exit Sub   ' the shortcut comes straight here
+
+    ' From 1/2/2027 the line above brings the TOC box forward, in a table or out of one: one box at a
+    ' time. What follows is for a TOC run whose box has gone without ending it.
+    '
     ' The TOC box is already up. A second start would hold a second range and nobody could tell
     ' which one Okay was working in, so the box the transcriber already has comes to the front.
     ' Checked FIRST, so a second press never starts a second TOC run.
@@ -22121,6 +22141,7 @@ End Sub
 
 Sub Lp_Compress_Linear_Math()
 '
+'  Version: 1.3  Date: 1/2/2027 - does not start while a box that stays open is up (Sh_Box_Blocks, Jerry)
 '  Version: 1.2  Date: 2/27/2003 - set spacing using "hare space"
 '  Version: 1.1  Date: 2/22/2020 - no need to be in large print
 '  Version: 1.0  Date: ???
@@ -22152,6 +22173,8 @@ Sub Lp_Compress_Linear_Math()
 '  Version: 1.1  Date:  1/27/2019 - keep spaces before and after signs of comparison
 '  Version: 1.0  Date:  1/26/2019
 '
+    If Sh_Box_Blocks("Lp_Compress_Linear_Math") Then Exit Sub   ' the shortcut comes straight here
+
     Application.Run MacroName:="Sh_Is_Doc_Open"
     Application.Run MacroName:="Lp_Is_Lp_Template_Attached"
 
@@ -24680,7 +24703,10 @@ End Sub '** end of Lp_Remove_Space_After_Para **
 
 Sub Lp_Picture_Tools_Menu_Starter()
 '
+'  Version: 1.1  Date: 1/2/2027 - does not start while a box that stays open is up (Sh_Box_Blocks, Jerry)
 '  Version: 1.0  Date: ??
+    If Sh_Box_Blocks("Lp_Picture_Tools_Menu_Starter") Then Exit Sub   ' the shortcut comes straight here
+
     Application.Run MacroName:="Sh_Is_Doc_Open"
     Application.Run MacroName:="Lp_Is_Lp_Template_Attached"
     Lp_Bakgrnd_Picture_Menu_Form.Show

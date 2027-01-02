@@ -154,3 +154,13 @@ Public Sub Advance()
     Me.Repaint
     If Application.ScreenUpdating <> su_Prev Then Application.ScreenUpdating = su_Prev
 End Sub
+
+' The X hides the bar and the job carries on. Unloaded, the job's next step would load a fresh bar
+' with the wrong title. Only the X: Unload from code, and Word closing, go through as they are.
+'
+' Version: 1.0  Date: 1/2/2027
+Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
+    If CloseMode <> vbFormControlMenu Then Exit Sub
+    Cancel = True
+    Sh_Progress_Dismiss
+End Sub

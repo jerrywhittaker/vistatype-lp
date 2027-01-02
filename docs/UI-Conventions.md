@@ -152,6 +152,15 @@ wait" notice are not boxes the transcriber works in, and are not covered.
   every click in the other's range. Join the list before the box first moves the selection, and
   leave it after the box last does.
 
+- **One at a time: nothing else starts while a box is open** — Jerry, 1/2/2027. Every ribbon and
+  toolbar button asks `Sh_Box_Blocks` first (`RibbonAction`), and so does each macro that
+  `src/keymap` gives a shortcut. Everything is refused, with message 457 naming the open box,
+  except the box's own button, which brings it forward, and Manual Tag Ref Page during a $pg
+  validation with the book in front. While the progress bar is up a press only beeps. **A new box
+  needs its title in `Sh_Box_Title` and its button in `Sh_Box_Own_Buttons`**; without the title it
+  blocks nothing. A new shortcut needs the check as the macro's first line. Word's own commands,
+  MathType's and SWIFT's are not blocked and cannot be.
+
 A gray selection does **not** mean the box has the keyboard. Word draws the selection the same
 gray whichever of the two has it (measured 9/23/2026). Press Down arrow to tell: the cursor moves
 in the book, or the choice moves in the box.
