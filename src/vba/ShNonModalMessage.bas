@@ -376,6 +376,119 @@ Public Sub Sh_PgVal_Start(ByVal SourceDoc As Document, ByVal TempDoc As Document
     Sh_PgVal_CursorToTopOfList
 End Sub
 
+' --- "Validate $pg Tags" pressed while a validation is already open --------------------------
+'
+' Jerry, 1/1/2027. The ribbon stays usable while Validate $pg Tags (364) or Delete/change/add $pg
+' (366) is up, and neither button macro looked. Over the tag list it would have made a list of the
+' list and lost the book; over the book it would have made a second list and left the first open.
+' Now the button brings the tag list that is already there to the front, whichever menu is up.
+'
+' True means the press has been dealt with and the button macro stops. False means there is no
+' validation in the way, and it goes on to start one.
+'
+' THE CURSOR STAYS ON THE TAG BEING WORKED ON. Return (366) moves on to the next one; this must
+' not, because the user may not have finished with it. Sh_PgVal_LastParaStart is left alone too.
+'
+' Version: 1.0  Date: 1/1/2027
+Public Function Sh_PgVal_Already_Open() As Boolean
+    Dim hereDoc As Document
+    Dim listOpen As Boolean
+    Dim bookOpen As Boolean
+    Dim inThisBook As Boolean
+
+    If Sh_PgVal_MenuIsOn = 0 Then Exit Function
+
+    ' Read FIRST: Sh_PgVal_Done brings the book forward.
+    Set hereDoc = ActiveDocument
+    listOpen = Sh_PgVal_DocIsOpen(Sh_PgVal_TempDoc)
+    bookOpen = Sh_PgVal_DocIsOpen(Sh_PgVal_SourceDoc)
+    If listOpen Then inThisBook = (hereDoc.FullName = Sh_PgVal_TempDoc.FullName)
+    If bookOpen And Not inThisBook Then inThisBook = (hereDoc.FullName = Sh_PgVal_SourceDoc.FullName)
+
+    Select Case Sh_PgVal_Press_Means(Sh_PgVal_MenuIsOn, listOpen, bookOpen, inThisBook)
+        Case "start"
+            ' The list was closed by hand. Clear its menu away, and start on the document the user
+            ' pressed the button in, which is not always the book that list was made from.
+            Sh_PgVal_Done
+            Sh_Focus_Document hereDoc
+            Exit Function
+
+        Case "bookgone"
+            ' Says so (372), closes the list and ends the validation.
+            Sh_PgVal_Ready
+
+        Case "otherbook"
+            Sh_Say "You are still validating the $pg tags in this document:" & vbCr & vbCr _
+                 & "    " & Sh_PgVal_SourceDoc.Name & vbCr & vbCr _
+                 & "Its tag list will open next. To validate a different document, press " _
+                 & "'Done - Exit validation' there first, then go to the other document and " _
+                 & "press Validate $pg Tags again.", Sh_PgVal_TitleText & " (457)"
+            Sh_PgVal_Show_List
+
+        Case Else
+            Sh_PgVal_Show_List
+    End Select
+
+    Sh_PgVal_Already_Open = True
+End Function  '***** end of Sh_PgVal_Already_Open *****
+
+' AutoTag Ref Pages has just changed the tags and the user said Yes to validating them (182, 267).
+' A list made before that is out of date, so it is closed here and a new one is made; going back to
+' it, as the ribbon button does, would show a list without the new tags. Found in review.
+'
+' Version: 1.0  Date: 1/1/2027
+Public Sub Sh_PgVal_Close_Old_List()
+    Dim hereDoc As Document
+
+    If Sh_PgVal_MenuIsOn = 0 Then Exit Sub
+
+    ' Read FIRST: Sh_PgVal_Done brings the old list's book forward, and the document just tagged
+    ' may be a different one.
+    Set hereDoc = ActiveDocument
+    Sh_PgVal_Done
+    Sh_Focus_Document hereDoc
+End Sub
+
+' Which of the cases above this press is. Apart from the rest so that it can be tested: nothing that
+' touches a form or the document on screen can be (tests/vba/TestPgValAlreadyOpen.bas).
+'
+'   start      no validation is in the way: none is open, or its list has been closed
+'   bookgone   the list is there and the book it was made from is not
+'   otherbook  pressed from a document that is neither the list nor its book
+'   list       go to the tag list
+'
+' Version: 1.0  Date: 1/1/2027
+Public Function Sh_PgVal_Press_Means(ByVal menuIsOn As Long, ByVal listOpen As Boolean, _
+                                     ByVal bookOpen As Boolean, ByVal inThisBook As Boolean) As String
+    If menuIsOn = 0 Or Not listOpen Then
+        Sh_PgVal_Press_Means = "start"
+    ElseIf Not bookOpen Then
+        Sh_PgVal_Press_Means = "bookgone"
+    ElseIf Not inThisBook Then
+        Sh_PgVal_Press_Means = "otherbook"
+    Else
+        Sh_PgVal_Press_Means = "list"
+    End If
+End Function  '***** end of Sh_PgVal_Press_Means *****
+
+' Bring the tag list to the front, with its own menu (364) over it. The list is made active BEFORE
+' the swap, because the menu places itself over the active document. With 364 already up there is
+' nothing to swap, and the box stays wherever the user has dragged it.
+'
+' Version: 1.0  Date: 1/1/2027
+Private Sub Sh_PgVal_Show_List()
+    On Error Resume Next
+    If Sh_PgVal_TempDoc.ActiveWindow.WindowState = wdWindowStateMinimize Then
+        Sh_PgVal_TempDoc.ActiveWindow.WindowState = wdWindowStateNormal
+    End If
+    Sh_PgVal_TempDoc.Activate
+    If Sh_PgVal_MenuIsOn = 4 Then
+        Sh_PgVal_SwapToTempForm
+    Else
+        Sh_PgVal_FocusDocument Sh_PgVal_TempDoc
+    End If
+End Sub
+
 ' --- form 2 (temp document): "Locate the selected $pg code in the document" ---------------
 '
 ' Version: 1.1  Date: 10/16/2026 - on a warning line (or the count at the top) it locates the entry
