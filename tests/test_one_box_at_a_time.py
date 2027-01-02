@@ -16,9 +16,6 @@ from test_box_alt_keys_in_book import BOXES
 from test_form_caption_constants_match import caption, constant_value
 from test_toc_never_deletes_a_line import module_text, procedures
 
-# In the large print template's keymap, but deleted from the add-in 10/6/2026 (issue #9).
-GONE = {"lp_picture_color_change_menu"}
-
 
 def procs(repo_root, module):
     return procedures((repo_root / "src/vba" / module).read_bytes().decode("latin-1"))
@@ -45,9 +42,15 @@ def test_the_ribbon_asks_first(repo_root):
     assert re.match(r"If Sh_Box_Blocks\(control\.Tag\) Then Exit Sub", first), first
 
 
+def test_every_shortcut_has_its_macro(repo_root):
+    """Ctrl+Alt+Shift+P, C outlived the macro it ran by three months (issue #73)."""
+    have = {k.lower() for k in procedures(module_text(repo_root))}
+    assert shortcut_macros(repo_root) <= have, shortcut_macros(repo_root) - have
+
+
 def test_every_shortcut_asks_first(repo_root):
     by_lower = {k.lower(): (k, v) for k, v in procedures(module_text(repo_root)).items()}
-    macros = shortcut_macros(repo_root) - GONE
+    macros = shortcut_macros(repo_root)
     assert len(macros) >= 6
     for m in macros:
         name, lines = by_lower[m]
