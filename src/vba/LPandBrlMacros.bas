@@ -18,13 +18,7 @@ Attribute VB_Name = "LPandBrlMacros"
 ' Released 7/19/2026 - Version 3.0 - performance pass (ScreenUpdating discipline, O(n) loops, DoEvents throttle), save-once/stabilize, idempotent config, QAT installer fix
 ' This code changed 2/22/2026 12:20 AM - Not Released - Fixes for new Version 2.2.3
 '
-' Notes:    - Sh  - 1/1/2027 - VALIDATE $pg TAGS PRESSED WHILE A VALIDATION IS OPEN (364 or 366 on
-'           - Sh  - 1/1/2027 - screen) goes back to the tag list already there, on the same tag (Jerry).
-'           - Sh  - 1/1/2027 - It started a second validation, of the list itself when 364 was up. From
-'           - Sh  - 1/1/2027 - another document it says which one is being validated first (457). New
-'           - Sh  - 1/1/2027 - Sh_PgVal_Already_Open, called by both tabs' buttons. Yes to validating after
-'           - Sh  - 1/1/2027 - AutoTag Ref Pages (182, 267) closes the old list and makes a new one. TESTS.
-'           - BRL - 12/31/2026 - DASHES/PRIMES/FRACTIONS (issue #71, Jerry): with Word's "Typing replaces
+' Notes:    - BRL - 12/31/2026 - DASHES/PRIMES/FRACTIONS (issue #71, Jerry): with Word's "Typing replaces
 '           - BRL - 12/31/2026 - selected text" off, its buttons left the selected text in. New
 '           - BRL - 12/31/2026 - Sh_Clear_Selection_To_Type deletes the selection first. Enter Fraction
 '           - BRL - 12/31/2026 - turns formatting marks on before typing, or its codes went in out of order.
@@ -7985,7 +7979,6 @@ End Sub   '***** End of Dx_Spelling_List Macro *****
 
 Sub Dx_AutoTag_Page_Numbers()
 '
-' Version: 3.8  Date: 1/1/2027 - Yes to validating closes a tag list already open and makes a new one
 ' Version: 3.7  Date: 10/20/2026 - the MathML is no longer set aside around the spacing pass: braille
 '                                gets Word equations (OMML) now, not MathML text (Jerry). The
 '                                error handler added for it (MathFailed) is gone, and the spacing
@@ -8809,8 +8802,6 @@ LoopEnd:
     Else
         If MsgBox("There are " + Trim(Str(TagCounter)) + " page numbers in the document." + vbCr + vbCr _
                 + "Do you want to validate the tagged page numbers?", vbYesNo, "Braille Macros (267)") = vbYes Then
-            ' The tags have just changed: a list already open is out of date (1/1/2027).
-            Sh_PgVal_Close_Old_List
             Sh_Validation_Choices_Form.Show
         End If
     End If
@@ -11014,7 +11005,6 @@ Sub Dx_Ref_Pg_Number_Sequence_Menu()
 '
 ' Author:   Jerry Whittaker     jerry@vistatypelp.org
 '
-' Version: 1.3  Date: 1/1/2027 - goes back to the tag list when a validation is already open (Jerry)
 ' Version: 1.2  Date: 10/6/2026 - no longer checks for the BANA template, so it never attaches one
 '                                and runs on a book with the Normal template too: the validation
 '                                boxes are the same Sh_ ones the large print tab uses (Jerry, issue #8)
@@ -11023,8 +11013,6 @@ Sub Dx_Ref_Pg_Number_Sequence_Menu()
 
 '
     Application.Run MacroName:="Sh_Is_Doc_Open"
-    ' A validation already open: back to its tag list, not a second one (Jerry, 1/1/2027).
-    If Sh_PgVal_Already_Open() Then Exit Sub
     Sh_Validation_Choices_Form.Show
     Unload Sh_Validation_Choices_Form
     Application.ScreenUpdating = True    ' Turn screen updating on
@@ -15867,7 +15855,6 @@ End Function   '*** end of Lp_Is_Hyphen_Char function ***
 
 Sub Lp_AutoTag_Page_Numbers()
 '
-' Version: 3.1  Date: 1/1/2027 - Yes to validating closes a tag list already open and makes a new one
 ' Version: 3.0  Date: 10/16/2026 - the "letter, hyphen, letter" pass had lost its hyphen (^045), so it
 '                                would have tagged any paragraph made only of letters - "Introduction",
 '                                "Contents" - as a page number. The hyphen is back, as in the braille
@@ -16382,8 +16369,6 @@ LoopEnd:
     Else
         If MsgBox("There are " + Trim(Str(TagCounter)) + " page numbers in the document." + vbCr + vbCr _
         + "Do you want to validate the tagged page numbers?", vbYesNo, "VistaType LP (182)") = vbYes Then
-            ' The tags have just changed: a list already open is out of date (1/1/2027).
-            Sh_PgVal_Close_Old_List
             Application.Run MacroName:="Lp_Validate_Dollar_pg"
         End If
     End If
@@ -19243,8 +19228,6 @@ Sub Lp_Validate_Dollar_PG()
 '
 ' Author: Jerry Whittaker -  jerry@vistatypelp.org
 '
-' Version: 1.7  Date: 1/1/2027 - goes back to the tag list when a validation is already open. BEFORE the
-'                               count: its End would wipe out the open validation (Jerry)
 ' Version: 1.6  Date: 11/7/2023 - added count of $pg
 ' Version: 1.5  Date: 1/3/2019 - removed requirment to have LP template attached
 ' Version: 1.4  Date: 9/27/2019 - Added Calls to Sh_Validation_Choices_Form Form
@@ -19252,8 +19235,6 @@ Sub Lp_Validate_Dollar_PG()
 ' Version: 1.2  Date: 3/22/2018
 '
     Application.Run MacroName:="Sh_Is_Doc_Open"
-    ' A validation already open: back to its tag list, not a second one (Jerry, 1/1/2027).
-    If Sh_PgVal_Already_Open() Then Exit Sub
     
     'Count the tags
     Dim TagCounter As Integer
